@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Creature Battle roster",
+  "description": "Every creature in the game. Editors such as VS Code use this file to spot typos and suggest names while you edit roster.json.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": ["name", "rarity", "hp", "dmg", "cls"],
+    "additionalProperties": false,
+    "properties": {
+      "name": {"type": "string", "minLength": 1, "description": "The creature's name. It must be unique, and the sprite in src/sprites.js uses the same name."},
+      "rarity": {"enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Exotic", "Mythic", "Eternal"], "description": "Which slice of the rarity wheel the creature is on."},
+      "hp": {"type": "number", "exclusiveMinimum": 0, "description": "Health points."},
+      "dmg": {"type": "number", "minimum": 0, "description": "Damage per attack."},
+      "cls": {"enum": [1, 2, 3, null], "description": "Class 1, 2 or 3 on the class wheel. null means not chosen yet (the creature is never on the wheels)."},
+      "burn": {"$ref": "#/definitions/roundsChance", "description": "Burning: sets the target on fire for some rounds. Doesn't stack; landing again resets the rounds."},
+      "freeze": {"$ref": "#/definitions/roundsChanceCooldown", "description": "Freeze: the target can't attack for some rounds. Doesn't stack; landing again resets the rounds."},
+      "blizzard": {"$ref": "#/definitions/roundsChance", "description": "Blizzard: frostbite and a 40% attack miss chance for some rounds."},
+      "venom": {
+        "type": "object", "additionalProperties": false, "required": ["rounds", "chance", "damage"],
+        "description": "Venom: poison damage each round and a miss chance.",
+        "properties": {"rounds": {"$ref": "#/definitions/rounds"}, "chance": {"$ref": "#/definitions/chance"}, "damage": {"type": "number", "minimum": 0, "description": "Poison damage per round."}}
+      },
+      "thorns": {"type": "number", "exclusiveMinimum": 0, "description": "Thorns: damage returned to each attacker."},
+      "rebirth": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Rebirth: revives once with this share of its HP (0.25 = 25%)."},
+      "pounce": {"$ref": "#/definitions/chanceCooldown", "description": "Pounce: 25% damage and a stun until the target escapes or is eliminated."},
+      "grab": {"$ref": "#/definitions/chanceCooldown", "description": "Grab: 25% damage and a stun until the target escapes or is eliminated."},
+      "strangle": {"$ref": "#/definitions/chanceCooldown", "description": "Strangle: 25% damage and a stun until the target escapes or is eliminated."},
+      "slam": {"$ref": "#/definitions/chanceCooldown", "description": "Slam: 150% damage and one round of stun."},
+      "flashbang": {"$ref": "#/definitions/chanceOnly", "description": "Flashbang: the target has a 50% miss chance for one round."},
+      "darkMagic": {"$ref": "#/definitions/chanceOnly", "description": "Dark Magic."},
+      "mirror": {
+        "type": "object", "additionalProperties": false,
+        "description": "Mirror. Without a cooldown it waits 2 rounds between uses.",
+        "properties": {"cooldown": {"$ref": "#/definitions/cooldown"}}
+      }
+    }
+  },
+  "definitions": {
+    "chance": {"type": "number", "minimum": 0, "maximum": 1, "description": "Chance from 0 to 1 (0.1 = 10%)."},
+    "rounds": {"type": "integer", "minimum": 1, "description": "How many rounds the effect lasts."},
+    "cooldown": {"type": "integer", "minimum": 0, "description": "Rounds to wait before it can be used again."},
+    "roundsChance": {"type": "object", "additionalProperties": false, "required": ["rounds", "chance"],
+      "properties": {"rounds": {"$ref": "#/definitions/rounds"}, "chance": {"$ref": "#/definitions/chance"}}},
+    "roundsChanceCooldown": {"type": "object", "additionalProperties": false, "required": ["rounds", "chance"],
+      "properties": {"rounds": {"$ref": "#/definitions/rounds"}, "chance": {"$ref": "#/definitions/chance"}, "cooldown": {"$ref": "#/definitions/cooldown"}}},
+    "chanceCooldown": {"type": "object", "additionalProperties": false,
+      "properties": {"chance": {"$ref": "#/definitions/chance"}, "cooldown": {"$ref": "#/definitions/cooldown"}}},
+    "chanceOnly": {"type": "object", "additionalProperties": false, "required": ["chance"],
+      "properties": {"chance": {"$ref": "#/definitions/chance"}}}
+  }
+}

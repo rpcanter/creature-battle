@@ -23,7 +23,7 @@
   #status { min-height: 3em; padding: 10px 0; color: #c7d0de; }
   #status[data-error="true"] { color: #ffb1a3; }
   .table-frame { overflow: auto; max-height: 66vh; border: 1px solid #333b48; border-radius: 12px; }
-  table { width: 100%; min-width: 860px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+  table { width: 100%; min-width: 960px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
   caption { text-align: left; padding: 10px 12px; font-size: .9rem; }
   thead th { position: sticky; top: 0; z-index: 1; background: #232a35; color: #d3dae4; font-size: .9rem; text-align: left; }
   th, td { padding: 8px 10px; border-bottom: 1px solid #303846; }
@@ -38,19 +38,20 @@
   .settings { display: flex; gap: 8px; align-items: center; }
   .settings label { display: grid; flex: 1; gap: 2px; min-width: 0; color: #b7bfcc; font-size: .76rem; }
   .settings input { font-size: 1rem; color: #eef0f4; }
+  .sprite { width: 32px; height: 32px; image-rendering: pixelated; display: block; }
+  button.delete { min-height: 32px; padding: 2px 10px; color: #ffb1a3; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   @media (max-width: 600px) { main { padding: 24px 12px; } .table-frame { max-height: 63vh; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Creature Roster Editor <small>v5</small></h1>
-  <p class="muted">The table shows the creatures in this version of the game. To change them, open <strong>src/data/roster.json</strong> from your copy of the game, edit, then save.</p>
+  <h1>Creature Roster Editor <small>v6</small></h1>
+  <p class="muted">Changes save straight into <strong>src/data/roster.json</strong>. This page works while <strong>npm run dev</strong> runs, and it is not part of the published game.</p>
   <div class="actions">
-    <button id="open" class="primary" type="button">Open roster.json</button>
-    <button id="save" type="button" disabled>Save roster.json</button>
-    <button id="download" type="button" disabled>Download updated file</button>
-    <input id="file" type="file" accept=".json,application/json" hidden>
+    <button id="save" class="primary" type="button" disabled>Save</button>
+    <button id="add" type="button" disabled>Add creature</button>
   </div>
   <p id="status" role="status" aria-live="polite"></p>
   <form id="form" hidden>
@@ -58,8 +59,8 @@
       <div class="table-frame" tabindex="0" role="region" aria-label="Creature roster">
         <table>
           <caption id="caption"></caption>
-          <colgroup><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:9%"><col style="width:9%"><col></colgroup>
-          <thead><tr><th scope="col">Creature</th><th scope="col">Rarity</th><th scope="col">Class</th><th scope="col">HP</th><th scope="col">Damage</th><th scope="col">Abilities</th></tr></thead>
+          <colgroup><col style="width:56px"><col style="width:14%"><col style="width:13%"><col style="width:12%"><col style="width:8%"><col style="width:8%"><col><col style="width:52px"></colgroup>
+          <thead><tr><th scope="col"><span class="sr">Picture</span></th><th scope="col">Creature</th><th scope="col">Rarity</th><th scope="col">Class</th><th scope="col">HP</th><th scope="col">Damage</th><th scope="col">Abilities</th><th scope="col"><span class="sr">Delete</span></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>

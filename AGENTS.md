@@ -15,6 +15,9 @@ This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is h
 ## How the code is organised
 
 - `src/data/roster.json`: creatures, one per line. Keep that format (the roster editor reads and writes it).
+- `src/data/roster.schema.json`: JSON schema for the roster. When you add an ability or a field, add it here and in the editor (`src/editor.js`) and the save check (`tools/roster-plugin.js`).
+- `roster-editor.html`, `src/editor.js`, `tools/roster-plugin.js`: the roster editor. It saves through the dev server, so it is never part of the build.
+- `src/check-roster.js`: the roster typo check, shared by the game, the editor and the dev server.
 - `src/config.js`: all tunable numbers.
 - `src/battle.js`: battle rules only, **no DOM code**, so the tests can run it.
 - `src/campaign.js`: computer team drafting and saving (no DOM).
