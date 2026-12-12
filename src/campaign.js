@@ -1,32 +1,75 @@
 // ===== YOU VS COMPUTER: computer team and saving =====
-import {RARITIES, CLASSES, MAX_PET_LEVEL, SAVE_KEY, cpuSpins} from './config.js';
-import {wheelRoster} from './roster.js';
+import {
+  RARITIES, CLASSES, DRAGON_EVOLUTIONS, MAX_PET_LEVEL, TEAM_LIMIT, SAVE_KEY,
+  ROBOT_LEVEL_WAVE, ROBOT_LEVEL_CHANCE, ROBOT_WAVE_BANDS,
+} from './config.js';
+import {byName, wheelRoster} from './roster.js';
 import {newMember} from './battle.js';
 import {pick, randomItem} from './util.js';
 
-// The rarities Red can draw on a stage: a window of 4 that moves up as stages are cleared
-export function redTiers(level) {
-  const ceiling = Math.min(level, RARITIES.length - 1);
-  return RARITIES.slice(Math.max(0, ceiling - 3), ceiling + 1);
-}
-export const redPetLevel = level => Math.min(MAX_PET_LEVEL, Math.floor((level - 1) / 2));
+const waveBand = wave => ROBOT_WAVE_BANDS.find(band => wave <= band.through);
 
-// Builds Red's team for a stage. Returns {team, spins, empty}.
-export function draftRed(g, level) {
-  const spins = cpuSpins(level), tiers = redTiers(level), petLevel = redPetLevel(level);
+export function redTiers(wave) {
+  const {from, to} = waveBand(wave);
+  return RARITIES.slice(RARITIES.findIndex(r => r.n === from), RARITIES.findIndex(r => r.n === to) + 1);
+}
+
+export function draftRed(g, wave) {
+  const {from, to, slots} = waveBand(wave);
+  const allowed = redTiers(wave);
+  const tiers = allowed.filter(r => wheelRoster.some(c => c.rarity === r.n && c.cls !== null));
+  const forms = DRAGON_EVOLUTIONS.filter(name => allowed.some(r => r.n === byName(name)?.rarity));
   const team = [];
-  let empty = 0;
-  const spin = () => {
-    const r = pick(tiers), c = pick(CLASSES);
-    const pool = wheelRoster.filter(x => x.rarity === r.n && x.cls === c.v);
-    if (!pool.length) return false; // empty rarity and class: no creature
-    team.push(newMember(g, randomItem(pool).name, petLevel));
-    return true;
-  };
-  for (let i = 0; i < spins; i++) if (!spin()) empty++;
-  // An empty team can't fight, so Red spins again (same wheels) until it gets a creature.
-  for (let tries = 0; !team.length && tries < 1000; tries++) spin();
-  return {team, spins, empty, tiers, petLevel};
+  // Red drafts from eligible pools. The player's two wheels still allow empty rolls.
+  for (let i = 0; tiers.length && i < (wave === 1 ? 2 : slots); i++) {
+    const rarity = pick(tiers);
+    const matching = wheelRoster.filter(c => c.rarity === rarity.n && c.cls !== null);
+    const cls = pick(CLASSES.filter(c => matching.some(pet => pet.cls === c.v)));
+    const pet = randomItem(matching.filter(c => c.cls === cls.v));
+    let level = wave >= ROBOT_LEVEL_WAVE && Math.random() < ROBOT_LEVEL_CHANCE
+      ? 1 + Math.floor(Math.random() * MAX_PET_LEVEL) : 0;
+    if (pet.name === 'Dragon' && !forms.length) level = Math.min(level, 2);
+    team.push(newMember(g, pet.name, level, forms));
+  }
+  return {team, from, to};
+}
+
+export function equipPet(blue, reserve, id, swapId) {
+  const index = reserve.findIndex(m => m.id === id);
+  if (index < 0) return false;
+  if (blue.length < TEAM_LIMIT) {
+    blue.push(...reserve.splice(index, 1));
+  } else {
+    const slot = blue.findIndex(m => m.id === swapId);
+    if (slot < 0) return false;
+    [blue[slot], reserve[index]] = [reserve[index], blue[slot]];
+  }
+  return true;
+}
+
+export function unequipPet(blue, reserve, id) {
+  const index = blue.findIndex(m => m.id === id);
+  if (index < 0) return false;
+  reserve.push(...blue.splice(index, 1));
+  return true;
+}
+
+export const saleValue = member => RARITIES.findIndex(r => r.n === byName(member.name).rarity) + 1;
+
+export function sellPet(blue, reserve, id, run) {
+  const group = blue.some(m => m.id === id) ? blue : reserve;
+  const index = group.findIndex(m => m.id === id);
+  if (index < 0 || group[index].loaner) return null;
+  const [member] = group.splice(index, 1);
+  const coins = saleValue(member);
+  run.coins += coins;
+  run.earned += coins;
+  return {member, coins};
+}
+
+export function makeLoaner(g) {
+  const starter = wheelRoster.find(c => c.rarity === 'Common' && c.cls !== null);
+  return starter ? {...newMember(g, starter.name), loaner: true} : null;
 }
 
 // ----- Saving in the browser -----

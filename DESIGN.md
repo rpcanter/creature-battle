@@ -132,7 +132,7 @@ they live in `src/data/roster.json`.
   Ant            Common         1        1      2
   Slime          Common         5        1      3
   Rat            Uncommon       3        1      1
-  Snake          Uncommon      25        5      2  Strangle 5%
+  Snake          Uncommon      25        5      2  Venom 3 rounds, 20%, 3 damage; Strangle 5%
   Necromancer    Uncommon      50        3      3
   Boar           Rare          50        2      2
   Archer         Rare          25        3      1
@@ -141,17 +141,17 @@ they live in `src/data/roster.json`.
   Flamethrower   Epic          35        2      1  Burning 3 rounds, 100%
   Cheetah        Epic          30        4      2  Pounce 5%
   Porcupine      Legendary     40        2      1  Thorns 1
-  Ape            Legendary     50        5      3  Slam 5%
-  Alligator      Legendary     60       10      2  Grab 5%
+  Ape            Legendary     50        5      3  Slam 5%, 5-round cooldown
+  Alligator      Legendary     60       10      2  Grab 5%, 2-round cooldown
   Ninja          Exotic        50        5      1
-  Sniper         Exotic        40       50      3
+  Sniper         Exotic        40       50      3  Flashbang 10%
   Knight         Exotic       100       10      2
   Yeti           Mythic        45        8      1  Freeze 3 rounds, 10%
   Giant          Mythic       384       30      3  Slam 10%
-  Mage           Mythic        35       10      2
+  Mage           Mythic        35       10      2  Dark Magic 10%; Mirror, 5-round cooldown
   Zombie         Eternal       30        3      1
-  Dragon         Eternal     1000       50      2  Burning 10 rounds, 100%
-  Ice Dragon     Eternal     1000       50      2  Blizzard 3 rounds, 10% (evolution only)
+  Dragon         Eternal      100        5      2  Pounce 5%, 2-round cooldown
+  Ice Dragon     Eternal     1000       50      2  Blizzard 3 rounds, 10%; Freeze 2 rounds, 25% (evolution only)
   Fire Dragon    Eternal     1000       50      2  Burning 10 rounds, 100% (evolution only)
   Phoenix        Eternal     1000       50      3  Rebirth 25% HP, Burning 5 rounds, 25%
 
@@ -229,7 +229,8 @@ Current Burning creatures:
   Creature         Burning duration   Chance to apply
   -------------- ------------------ -----------------
   Flamethrower             3 rounds              100%
-  Dragon                  10 rounds              100%
+  Fire Dragon             10 rounds              100%
+  Phoenix                  5 rounds               25%
 
 ### Freeze
 
@@ -242,11 +243,12 @@ Freeze prevents a creature from acting.
 -   Freeze does not stack; applying it again must not add another
     duration on top of the current one.
 
-Current Freeze creature:
+Current Freeze creatures:
 
   Creature     Freeze duration   Chance to apply
   ---------- ----------------- -----------------
   Yeti                3 rounds               10%
+  Ice Dragon          2 rounds               25%
 
 ### Other abilities
 
@@ -266,8 +268,10 @@ it is dodged or missed).
     (3 for fire creatures) and a 40% chance to miss. Yeti and Ice Dragon
     are immune.
 -   **Immunities:** Phoenix and Fire Dragon never burn.
--   Built into the game but not used by any creature yet: **Venom**,
-    **Dark Magic** and **Mirror**.
+-   **Infection** works like Dark Magic. The target becomes **Infected**
+    and duels its next living ally until either is defeated. Its cooldowns
+    reset when it becomes infected. Creatures with Infection or Dark Magic
+    are immune to both effects.
 
 Abilities can have a cooldown (rounds before they can trigger again).
 
@@ -389,27 +393,32 @@ settings in `src/config.js`.
 
 -   Choose **One life** (the run ends at the first loss) or **Infinite
     lives** (a loss costs up to 5 coins, and Red drafts a new team for
-    the same stage).
--   The player starts on **stage 1** with **6 spins**. Each spin uses
-    the rarity wheel and class wheel as normal. An empty spin is lost.
-    If the team is still empty after the last spin, the player gets a
-    bonus spin.
--   The player cannot pick or remove creatures by hand, but can change
-    the attack order (drag, or the arrow buttons).
+    the same wave).
+-   The player gets **up to 3 spins per wave**, including wave 1.
+    Empty results still use a spin. If the inventory is empty after all
+    spins are spent, Blue borrows a Common pet for that wave.
+-   Spun pets go into the inventory. Blue can equip **up to 6 pets**.
+    Between waves, equip, unequip, swap, or sell pets. Drag equipped pets
+    or use the arrow buttons to set their attack order.
 
 ### The computer
 
--   Red gets **2 + 4 × stage** spins: 6 on stage 1, 10 on stage 2.
--   Red only draws from a window of 4 rarities that moves up each
-    stage: Common to Uncommon on stage 1, Common to Rare on stage 2, up
-    to Legendary to Eternal from stage 7. Within that window it uses the
-    normal odds relative to each other.
--   Red's pets are pet level ⌊(stage − 1) ÷ 2⌋, up to level 5.
--   If Red ends up with no creatures, it spins again until it gets one.
+| Wave | Red rarity range | Equipped pets |
+|---|---|---|
+| 1–5 | Common through Rare | 2 on wave 1, then 3 |
+| 6–10 | Common through Legendary | 4 |
+| 11–20 | Rare through Exotic | 5 |
+| 21–50 and later | Epic through Eternal | 6 |
+
+-   Red drafts from eligible rarity and class pools. From wave 30,
+    each pet has a **35%** chance to start at a random pet level from
+    1 to 5. Abilities unlock at pet level 3 on both teams.
 
 ### Coins and pet levels
 
 -   Every Red creature defeated earns **5 coins**.
+-   Pets sell for **1 coin for Common** through **8 for Eternal**.
+    Loaners cannot be sold or upgraded.
 -   Coins upgrade one pet at a time:
 
   Pet level   HP and damage   Cost   Extra
@@ -425,8 +434,8 @@ settings in `src/config.js`.
 
 ### Results
 
--   **Win:** the stage is cleared. The team is healed and revived and
-    gets **3 more spins** for the next stage.
+-   **Win:** the wave is cleared. Equipped and reserve pets heal and
+    the next wave starts with **3 spins**.
 -   **Lose:** see One life and Infinite lives above.
 -   **Draw:** the same teams fight again.
 -   The run is saved in the browser, so reloading the page continues it.
@@ -436,6 +445,4 @@ settings in `src/config.js`.
 
 -   Unlocking abilities costs 175 coins (35 defeated creatures) for one
     pet. Is that too slow?
--   From stage 7, Red only gets Legendary to Eternal creatures, often
-    1000 HP dragons and the Phoenix. Is that too hard?
 -   Should "Calvary" be "Cavalry"?
