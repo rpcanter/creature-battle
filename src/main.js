@@ -543,12 +543,14 @@ function showSpinButtons() {
   const again = $('spinAgain'), cpu = g.mode === 'cpu';
   const canSpin = !S.spinning && !locked() && (!cpu || (canManage() && S.spinsLeft > 0));
   again.hidden = !canSpin;
-  const team = S.spinTeam ?? 'blue';
+  const team = spinTarget();
   again.textContent = cpu ? `Spin again (${S.spinsLeft} left)` : `Spin again for ${TN[team]}`;
   if ($('spinDialog').classList.contains('viewing')) again.textContent = cpu ? `Spin (${S.spinsLeft} left)` : 'Spin for Blue';
   $('spinDone').disabled = S.spinning;
 }
-$('spinAgain').onclick = () => spinFor($('spinDialog').classList.contains('viewing') && g.mode !== 'cpu' ? 'blue' : S.spinTeam ?? 'blue');
+// You vs Computer always spins for Blue; Free battle repeats the last team (Blue when just viewing)
+const spinTarget = () => g.mode === 'cpu' || $('spinDialog').classList.contains('viewing') ? 'blue' : S.spinTeam ?? 'blue';
+$('spinAgain').onclick = () => spinFor(spinTarget());
 $('spinDone').onclick = () => $('spinDialog').close();
 // Escape closes the pop-up, but not while the wheels are still turning
 $('spinDialog').addEventListener('cancel', e => { if (S.spinning) e.preventDefault(); });
