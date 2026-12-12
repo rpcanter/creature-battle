@@ -157,3 +157,18 @@ describe('You vs Computer pets', () => {
     expect(g.teams.red[0].burn).toBe(0);
   });
 });
+
+describe('sprites', () => {
+  it('every creature has a 16 x 16 sprite using only colours from its palette', async () => {
+    const {SPRITES} = await import('../src/sprites.js');
+    for (const c of ROSTER) {
+      const s = SPRITES[c.name];
+      expect(s, `${c.name} has no sprite`).toBeTruthy();
+      expect(s.px.length, `${c.name} rows`).toBe(16);
+      s.px.forEach((row, y) => {
+        expect(row.length, `${c.name} row ${y + 1}`).toBe(16);
+        for (const ch of row) if (ch !== '.') expect(s.pal[ch], `${c.name} row ${y + 1} letter ${ch}`).toBeTruthy();
+      });
+    }
+  });
+});

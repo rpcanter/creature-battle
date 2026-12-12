@@ -99,6 +99,7 @@ function tickDamage(g, t, m, key, amount, description) {
   if (!m[key]) return false;
   m[key]--;
   damage(g, m, amount);
+  g.events.push({type: 'tick', id: m.id, dealt: amount, kind: key === 'burn' ? 'burn' : key === 'blizzard' ? 'ice' : ''});
   g.log(`${tag(g, t, m)} takes ${amount} ${description} damage (${m.hp}/${m.max} HP).`, 'ef');
   if (m.hp > 0 || rebirth(g, t, m)) return false;
   defeat(g, t, m, ` by ${description}`);

@@ -33,6 +33,8 @@ All green means the game rules still work. A red test tells you which rule broke
 | How a fight works | `src/battle.js` |
 | How the computer builds its team, or saving | `src/campaign.js` |
 | What's on the screen, buttons | `src/main.js` and `index.html` |
+| A creature's picture | `src/sprites.js` |
+| The battle stage animations | `src/stage.js` |
 | Colours and layout | `src/style.css` |
 
 ## Creatures: `src/data/roster.json`
@@ -57,6 +59,23 @@ The abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`
 ### The roster editor
 
 With `npm run dev` running, open http://localhost:5173/roster-editor.html. Click **Open roster.json**, pick `src/data/roster.json` in your project folder, change things in the table and click **Save roster.json**. Saving straight to the file works in Chrome and Edge; other browsers download a new `roster.json` that you put in place of the old one.
+
+## Creature pictures: `src/sprites.js`
+
+Each creature is drawn as 16 rows of 16 letters. Every letter is a colour from the sprite's `pal` (palette), and a dot `.` is see-through. This is part of the Slime:
+
+```js
+'......kkkk......',
+'....kkllllkk....',
+'...kllwwlllgk...',
+// k = outline, l = light green, g = green, w = white shine
+```
+
+- **Change a creature:** edit its letters, or change a colour in its `pal`.
+- **New creature:** copy a sprite, rename it to the creature's exact name and draw. Creatures face right; Red's are flipped automatically.
+- **Draw it instead:** use a free pixel editor such as Piskel (piskelapp.com) at 16 × 16, then ask Codex or Claude to turn the picture into letters.
+
+A new creature without a sprite shows a grey question mark, and `npm test` reminds you it's missing.
 
 ## Settings: `src/config.js`
 

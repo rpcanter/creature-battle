@@ -19,6 +19,8 @@ This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is h
 - `src/battle.js`: battle rules only, **no DOM code**, so the tests can run it.
 - `src/campaign.js`: computer team drafting and saving (no DOM).
 - `src/main.js`: screen, buttons and game flow.
+- `src/sprites.js`: 16 x 16 pixel-art sprites (letters + palette). Every roster creature needs one; the tests check this.
+- `src/stage.js`: battle stage. It only displays `g.events` and member state from battle.js; it never changes the fight.
 - `tests/battle.test.js`: Vitest tests of the rules.
 
 ## When you change something

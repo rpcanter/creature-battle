@@ -1,0 +1,144 @@
+// ===== PIXEL-ART SPRITES =====
+// Each creature is 16 rows of 16 letters. Every letter is a colour from its "pal"
+// (palette), and a dot "." is see-through. Creatures face right; Red's are flipped.
+// To draw a new one: copy a sprite, change the letters, and give it the creature's name.
+// You can also draw it in Piskel (piskelapp.com) at 16 x 16 and ask an AI helper to
+// turn the picture into letters. The test checks every creature has a sprite.
+
+const DRAGON_SHAPE = ['...........kw...','..........krrk..','.kk......krrerk.','kRRk....krrrrrkk','kRRRk..krrrrwwk.','.kRRRkkrrrkkkf.f','..kRRRrrrrk..ff.','..krRrrrrrrk..f.','.krrrryyyyrrk...','krrrryyyyyyrrk..','krrrryyyyyyrrk..','.krrrryyyyrrk...','..krrrrrrrrk....','...krrk..krrk...','..kwrrk.kwrrk...','..kkkk..kkkk....'];
+const B = '................'; // a blank row
+
+export const SPRITES = {
+  Soldier: {
+    pal: {k: '#141414', g: '#5a7d3a', G: '#3f5a28', s: '#f1c27d', e: '#141414', u: '#6b8e3f', b: '#4a3020', m: '#8a8f96', w: '#7a5230'},
+    px: [B, '.....kkkkkk.....', '....kggggggk....', '...kgGggggggk...', '...kkkkkkkkkkk..', '....ksssssssk...', '....ksssssesk...', '....ksssssssk...', '.....kkkkkkk....', '....kuuuuuuuk...', '...kuuuuuuuukmmm', '...ksuubbbuuswwk', '....kuuuuuuuk...', '....kuuk.kuuk...', '....kbbk.kbbk...', '....kkkk.kkkk...'],
+  },
+  Ant: {
+    pal: {k: '#141414', r: '#c0302a', e: '#ffe14a'},
+    px: [B, B, B, B, B, B, '..........k..k..', '...........kk...', '..kkk..kkk.kkk..', '.krrrk.krrkrerk.', '.krrrrkkrrkrrrk.', '.krrrk.kkk.kkk..', '..kkk.k.k.k.....', '.....k..k..k....', B, B],
+  },
+  Slime: {
+    pal: {k: '#0f2a14', l: '#8ff07a', g: '#3fb34f', d: '#2a8a3a', w: '#ffffff', e: '#0f2a14'},
+    px: [B, B, B, B, B, B, '......kkkk......', '....kkllllkk....', '...kllwwlllgk...', '..kllwlllllggk..', '..klllllelelgk..', '.kgllllllllgggk.', '.kgglllllllgddk.', '.kdggggggggdddk.', '..kkkkkkkkkkkk..', B],
+  },
+  Rat: {
+    pal: {k: '#1e1e24', g: '#9a9aa6', p: '#f2a0b0', e: '#141414', n: '#f2a0b0'},
+    px: [B, B, B, B, B, B, B, '...........kk...', '..........kpgk..', '......kkkkkgggk.', '.....kgggggggegk', 'p..kgggggggggggn', '.p.kggggggggggk.', '..pkkgggggggkk..', '....kgk...kgk...', '....kkk...kkk...'],
+  },
+  Snake: {
+    pal: {k: '#0e2a12', g: '#3fae4a', y: '#d8e86a', e: '#141414', r: '#e8322a'},
+    px: [B, B, B, B, B, B, '..........kkkk..', '.........kggegk.', '.........kgggggr', '..........kggk..', '....kkkkkkgggk..', '...kgyyyyyggk...', '..kgggggggggk...', '..kgyyyyyyyggk..', '...kkgggggggk...', '.....kkkkkkk....'],
+  },
+  Necromancer: {
+    pal: {k: '#0a0610', N: '#2a2238', g: '#7aff6a', p: '#6a3a9a', w: '#e8e4d8', s: '#6a5a4a', h: '#c8c0b0'},
+    px: ['.....kkkkk......', '....kNNNNNk.....', '...kNNNNNNNk..w.', '...kNkkkkkNk.www', '...kNkgkgkNk.wkw', '...kNkkkkkNk.www', '...kNNNNNNNk..s.', '..kNNNNNNNNNk.s.', '..kNNpNNNpNNkhs.', '..kNNNpNpNNNk.s.', '..kNNNNpNNNNk.s.', '.kNNNNNNNNNNNks.', '.kNNNNNNNNNNNks.', 'kNNNNNNNNNNNNNk.', 'kNNNNNNNNNNNNNk.', 'kkkkkkkkkkkkkkk.'],
+  },
+  Boar: {
+    pal: {k: '#1a0f08', b: '#8a5a35', B: '#6e4528', e: '#141414', s: '#e89a8a', w: '#fffbe8', d: '#3a2618'},
+    px: [B, B, B, B, B, '...kkkkkkkk.....', '..kbbBbBbbbkk...', '.kbbbbbbbbbbbk..', '.kbbbbbbbbbbebk.', 'kbbbbbbbbbbbbbsk', 'kbbbbbbbbbbbbwsk', '.kbbbbbbbbbbbwk.', '.kbbBbbbbbBbbk..', '..kbbk...kbbk...', '..kddk...kddk...', '..kkkk...kkkk...'],
+  },
+  Archer: {
+    pal: {k: '#141414', g: '#3f7d3a', G: '#2c5a28', s: '#f1c27d', e: '#141414', b: '#8a5a2a', w: '#e8e8e8'},
+    px: [B, '....kkkkkk...b..', '...kggggggk...b.', '..kgggggggGk..wb', '..kggsssssgk..wb', '..kgssesesgk..wb', '..kgsssssgk...wb', '...kkkkkkk....wb', '...kgggggk...swb', '..kgggggggkssswb', '..kgggbgggk...wb', '..kgggbgggk...b.', '...kgggggk...b..', '...kggkggk......', '...kbbkbbk......', '...kkkkkkk......'],
+  },
+  Calvary: {
+    pal: {k: '#1a1208', m: '#c8ccd2', e: '#141414', b: '#3d6fd6', l: '#d8b070', H: '#a0703a'},
+    px: ['......kkk.......', '.....kmmmk......', '.....kmeek......', '.....kmmmk....l.', '....kbbbbbk..l..', '....kbbbbbkll...', '....kbbbbbk.....', '..kkkkkkkkkk.kk.', '.kHHHHHHHHHHkHHk', 'kHHHHHHHHHHHHHek', 'kHHHHHHHHHHHHHHk', 'kkHHHHHHHHHHkkk.', '.kHHk.....kHHk..', '.kHk.......kHk..', '.kHk.......kHk..', '.kkk.......kkk..'],
+  },
+  Lion: {
+    pal: {k: '#2a1606', y: '#e8b23a', M: '#9a5a1a', e: '#141414', n: '#5a2a10'},
+    px: [B, B, B, '.........kkkk...', '........kMMMMk..', '.......kMMyyyMk.', '.......kMyeyeyMk', '.......kMyyyynMk', '.kkkkkkkMMyyyMk.', 'kyyyyyyyyMMMMk..', 'kyyyyyyyyyyyk...', 'kyyyyyyyyyyyk...', '.kyyyyyyyyyk....', '.kyyk...kyyk....', '.kyyk...kyyk....', '.kkkk...kkkk....'],
+  },
+  Flamethrower: {
+    pal: {k: '#141414', o: '#e8742a', O: '#b8541a', v: '#6fd3ff', g: '#8a8f96', G: '#55595f', r: '#d93a2a', f: '#ffd23f', F: '#ff7a1a'},
+    px: [B, '....kkkkkk......', '...kooooook.....', '...koovvvvk.....', '...koovvvvk.....', '...kookkkkk.....', '..rkoooooook....', '.rrkoooooookgggf', '.rrkoOoooookGGFf', '.rrkoooooook.FfF', '..rkoooooook..F.', '...kOOOOOOOk....', '...kook..kook...', '...kook..kook...', '...kGGk..kGGk...', '...kkkk..kkkk...'],
+  },
+  Cheetah: {
+    pal: {k: '#2a1a08', y: '#f0c050', o: '#3a2410', e: '#141414', n: '#3a2410'},
+    px: [B, B, B, B, B, '...........kkk..', '..........kyyyk.', '..........kyeyyk', 'k.........kyyynk', '.k.kkkkkkkkyyk..', '..kyyoyyoyyyyk..', '..kyoyyoyyoyyk..', '...kyyyyyyyyk...', '...kyk....kyk...', '...kyk....kyk...', '...kkk....kkk...'],
+  },
+  Porcupine: {
+    pal: {k: '#1a1008', q: '#f0ead8', Q: '#3a2a1a', b: '#8a6038', e: '#141414', n: '#2a1a10'},
+    px: [B, B, B, B, B, '...q.q.q.q......', '..qQqQqQqQq.....', '.qQqQqQqQqQqk...', 'qQqQqQqQqQqkbbk.', 'qQqQqQqQqQkbbebk', 'kbbbbbbbbbbbbbbn', '.kbbbbbbbbbbbbk.', '..kbbk....kbbk..', '..kkkk....kkkk..', B, B],
+  },
+  Giant: {
+    pal: {k: '#1a1008', s: '#d8a070', e: '#141414', m: '#6a3a2a', b: '#7a5a3a', B: '#4a3020', c: '#6a4a2a'},
+    px: ['....kkkkkkk.....', '...kssssssskk...', '...kssesssesk...', '...ksssssssk....', '...kssmmmmsk....', '..kkkkkkkkkkk...', '.kbbbbbbbbbbbk..', 'kssbbbbbbbbbssk.', 'kssbbbbbbbbbssck', 'kskbbbbbbbbbkscc', '.k.kbbBBBbbk.ccc', '...kbbbbbbbk.cc.', '...kbbk.kbbk....', '...kssk.kssk....', '..kssk...kssk...', '..kkkk...kkkk...'],
+  },
+  Ape: {
+    pal: {k: '#0e0c0e', A: '#3a3438', f: '#8a7a70', e: '#141414', n: '#1a1a1a'},
+    px: [B, B, '.....kkkkk......', '....kAAAAAk.....', '...kAAffffAk....', '...kAfefefAk....', '...kAffnffAk....', '..kkAAAAAAAkk...', '.kAAAAAAAAAAAk..', 'kAAAAffffAAAAAk.', 'kAAkAffffAAkAAk.', 'kffkAAAAAAAkffk.', '.kk.kAAAAAk.kk..', '....kAAkAAk.....', '...kAAk.kAAk....', '...kkkk.kkkk....'],
+  },
+  Alligator: {
+    pal: {k: '#0e1a0a', g: '#4a8a3a', G: '#2a5a24', e: '#ffd23f', w: '#ffffff', y: '#c8d070'},
+    px: [B, B, B, B, B, B, B, '...........kk...', '..........kgekkk', 'kkkkkkkkkggggggk', 'gGgGgGgGgGgwgwgk', 'kggggggggggggggk', 'kyyyyyyyyyyyyyk.', '.kgk.kgk..kgk...', '.kkk.kkk..kkk...', B],
+  },
+  Ninja: {
+    pal: {k: '#000000', N: '#24242e', r: '#d93a2a', s: '#f1c27d', e: '#141414', m: '#c8ccd2'},
+    px: [B, '.....kkkkkk.....', '....kNNNNNNk....', '...kNNNNNNNNk...', '...krrrrrrrrkrr.', '...kNNsssssNk..r', '...kNNseseNNk...', '...kNNNNNNNNk...', '....kkkkkkkk....', '...kNNNNNNNNk...', '..kNNNNNNNNNNkmm', '..ksNNrrrrNNskm.', '...kNNNNNNNNk...', '...kNNk..kNNk...', '...kNNk..kNNk...', '...kkkk..kkkk...'],
+  },
+  Sniper: {
+    pal: {k: '#141414', c: '#5a6a3a', C: '#3a4a24', s: '#d8a878', e: '#7ad0ff', g: '#2a2a2e', G: '#5a5a60', b: '#3a2a1a'},
+    px: [B, '....kkkkkk......', '...kccCcccck....', '...kcccccccck...', '...kcssssssk....', '...ksssseeek....', '...kssssssk.....', '....kkkkkk......', '...kcCcccCk.....', '..kcccccccck....', '..ksccccccsgggGG', '..kcccgggggggk..', '...kcCcccck.....', '...kcck.kcck....', '...kbbk.kbbk....', '...kkkk.kkkk....'],
+  },
+  Knight: {
+    pal: {k: '#141414', s: '#d8dee6', S: '#9aa6b2', p: '#e53b3b', y: '#ffd23f', b: '#3d6fd6', e: '#141414'},
+    px: ['......ppp.......', '.....pppkk......', '.....kssssk.....', '....kssssssk....', '....ksseeeek..s.', '....kssssssk..s.', '....kSssssSk..s.', '.kbbbkssssssk.s.', '.kbybkssssssk.s.', '.kyyykssssssyyy.', '.kbybkSSSSSSk.y.', '..kbk.kssssk....', '......kskksk....', '......kskksk....', '.....kSSkkSSk...', '.....kkkkkkkk...'],
+  },
+  Yeti: {
+    pal: {k: '#1b2433', w: '#f4f8ff', W: '#c3d2e6', b: '#7fa8d6', e: '#141414', m: '#2b3a55', t: '#ffffff'},
+    px: [B, '.....kkkkkk.....', '....kwwwwwwk....', '...kwwwwwwwwk...', '...kwwbbbbbwk...', '...kwbbebbebk...', '...kwbbbbbbbk...', '...kwbmtmtmbk...', '..kwwwwwwwwwwk..', '.kwwWwwwwwwWwwk.', '.kwWkwwwwwwkWwk.', '.kkk.kwwwwk.kkk.', '....kwwwwwwk....', '....kwwk.kwwk...', '....kWWk.kWWk...', '....kkkk.kkkk...'],
+  },
+  Mage: {
+    pal: {k: '#160a24', p: '#7a3ac8', y: '#ffd23f', s: '#f1c27d', e: '#141414', o: '#6fe8ff', O: '#ffffff', w: '#8a5a2a'},
+    px: ['.......k........', '......kpk.....o.', '.....kpppk...oOo', '....kppyppk...o.', '...kpppppppk..w.', '..kkkkkkkkkkk.w.', '....kssssk....w.', '....kseesk....w.', '....kssssk...sw.', '...kpppppppkssw.', '..kppppyppppk.w.', '..kpppppppppk.w.', '.kppppypppppk...', '.kpppppppppppk..', 'kppppppppppppppk', 'kkkkkkkkkkkkkkkk'],
+  },
+  Zombie: {
+    pal: {k: '#141a10', z: '#7ab85a', r: '#e83a2a', t: '#4a6aa8', T: '#2a3a6a', b: '#5a4a3a'},
+    px: [B, '.....kkkkkk.....', '....kzzzzzzk....', '....kzzzzzzk....', '....kzrzzrzk....', '....kzzzzzzk....', '....kzkkkkzk....', '.....kkkkkk.....', '....kttttttkkkk.', '....kttTtttzzzzk', '....kttttttkkkk.', '....ktTttttk....', '....kbbbbbbk....', '....kbbk.kbk....', '....kzzk.kzzk...', '....kkkk.kkkk...'],
+  },
+  Dragon: {
+    pal: {k: '#1a0a08', r: '#d9302a', R: '#8f1c18', y: '#ffd23f', w: '#f4f4f4', e: '#ffe14a', f: '#ff7a1a'},
+    px: DRAGON_SHAPE,
+  },
+  'Ice Dragon': {
+    pal: {k: '#0a1a2a', r: '#7ad0f0', R: '#3a8ab8', y: '#e8f8ff', w: '#ffffff', e: '#2a5aff', f: '#bff0ff'},
+    px: DRAGON_SHAPE,
+  },
+  'Fire Dragon': {
+    pal: {k: '#1a0400', r: '#ff6a1a', R: '#c8300a', y: '#ffe14a', w: '#fff4c0', e: '#ffffff', f: '#ffd23f'},
+    px: DRAGON_SHAPE,
+  },
+  Phoenix: {
+    pal: {k: '#5a0a04', f: '#ff4a1a', F: '#ff9a1a', y: '#ffe14a', r: '#e8302a', e: '#141414', b: '#ffd23f'},
+    px: ['..f.........f...', '.fF........fF...', '.fFf......fFf...', '.fFFf....fFFf...', '..fFFf..fFFf.kk.', '..fFyFffFyFfkrek', '...fFyyrryyFkrrb', '....fyrrrrrrkrk.', '.....krrrrrrrk..', '.....kryyyyrrk..', '......kryyyrk...', '.......krrrk....', '......fFkykFf...', '.....fFyf.fyFf..', '......fFf.fFf...', '.......f...f....'],
+  },
+};
+
+// A small flame drawn over burning creatures
+export const FLAME = {
+  pal: {f: '#ff4a1a', F: '#ff9a1a', y: '#ffe14a'},
+  px: ['...f....', '..fFf...', '..fFf.f.', '.fFyFfF.', '.fFyyFf.', 'fFyyyyFf', 'fFyyyyFf', '.fFFFFf.'],
+};
+
+// A grey question mark for a creature that has no sprite yet
+const UNKNOWN = {
+  pal: {k: '#141414', g: '#9aa0a8'},
+  px: [B, B, '.....kkkkkk.....', '....kggggggk....', '...kggkkkkggk...', '...kgk....kgk...', '.........kggk...', '........kggk....', '.......kggk.....', '.......kgk......', '.......kgk......', '........k.......', '.......kgk......', '.......kgk......', '........k.......', B],
+};
+
+// Turns a sprite into a picture (a data: URL), once per creature
+const cache = new Map();
+export function spriteUrl(name, sprite = SPRITES[name] ?? UNKNOWN) {
+  if (cache.has(name)) return cache.get(name);
+  const size = sprite.px.length, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  sprite.px.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== '.' && sprite.pal[ch]) { ctx.fillStyle = sprite.pal[ch]; ctx.fillRect(x, y, 1, 1); }
+  }));
+  const url = canvas.toDataURL();
+  cache.set(name, url);
+  return url;
+}
+export const flameUrl = () => spriteUrl('__flame', FLAME);

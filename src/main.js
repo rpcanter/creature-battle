@@ -13,6 +13,8 @@ import {
 } from './battle.js';
 import {draftRed, loadSave, writeSave} from './campaign.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
+import {spriteUrl} from './sprites.js';
+import {renderStage, animateRound} from './stage.js';
 import {esc, percent, stat, pick, randomItem, total} from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -36,6 +38,9 @@ const canUpgrade = m => g.mode === 'cpu' && S.run && !S.choosingLives && !locked
   m.petLevel < MAX_PET_LEVEL && S.run.coins >= UPGRADE_COST[m.petLevel + 1];
 const livesLabel = lives => lives === 'one' ? 'One life' : 'Infinite lives';
 const finishedRun = () => S.run?.lives === 'one' && S.outcome === 'loss';
+// A creature's picture in its rarity frame
+const portrait = (name, rarity) =>
+  `<div class="fr ${rarity.toLowerCase()}" style="--c:${rarityColor(rarity)}"><div class="in"><img src="${spriteUrl(name)}" alt=""></div></div>`;
 const cooldownLabel = ability => ability.cooldown ? `, ${ability.cooldown} round cooldown` : '';
 
 function abilityChips(c) {
@@ -109,7 +114,7 @@ function renderTeam(t) {
     if (abilitiesUnlocked(g, m) && c.rebirth) fx.push(`<span class="chip ab">Rebirth ${m.rebirthUsed ? 'used' : 'ready'}</span>`);
     const cls = ['mem', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
-      <div class="badge">${esc(m.name.slice(0, 2))}</div>
+      ${portrait(m.name, c.rarity)}
       <div><div class="nm">${name}${m.hp <= 0 ? ' (defeated)' : ''}</div>
         <div class="sub">${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${boosted(c.dmg, m.petLevel)} damage</div>
         <div class="bar"><span style="width:${m.hp / m.max * 100}%"></span></div>
@@ -133,6 +138,7 @@ function renderTeam(t) {
 
 function render() {
   renderTeam('blue'); renderTeam('red');
+  renderStage(g, $('stage'));
   g.hits.clear();
   $('roundLbl').textContent = 'Round ' + g.round;
   const cpu = g.mode === 'cpu';
@@ -193,6 +199,7 @@ function playRound() {
   nextRound(g);
   if (g.over) finishBattle();
   render();
+  animateRound(g, ROUND_MS);
 }
 
 function finishBattle() {
@@ -426,7 +433,7 @@ function renderPicker() {
     .map(n => `<button data-f="${n}" aria-pressed="${n === S.filter}">${n}</button>`).join('');
   $('picker').innerHTML = ROSTER.filter(c => S.filter === 'All' || c.rarity === S.filter).map(c => `
     <div class="card" style="--rc:${rarityColor(c.rarity)}">
-      <div class="badge">${esc(c.name.slice(0, 2))}</div>
+      ${portrait(c.name, c.rarity)}
       <div><div class="nm">${esc(c.name)}</div><div class="rar">${c.rarity}</div></div>
       <div class="st"><span><b>${c.hp}</b> HP</span><span><b>${c.dmg}</b> damage</span>
         <span>${c.cls ? 'Class <b>' + c.cls + '</b>' : 'No class yet'}</span>

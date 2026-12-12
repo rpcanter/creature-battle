@@ -21,6 +21,8 @@ There are two modes:
 | `src/campaign.js` | How the computer builds its team, and saving |
 | `src/main.js` | The screen and buttons |
 | `src/wheels.js` | Drawing and spinning the wheels |
+| `src/sprites.js` | The pixel-art pictures of every creature |
+| `src/stage.js` | The battle stage where the teams face each other |
 | `src/style.css` | How the game looks |
 | `index.html` | The page itself |
 | `roster-editor.html`, `src/editor.js` | A table for editing the creatures |
