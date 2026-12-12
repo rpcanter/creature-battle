@@ -1,0 +1,381 @@
+# Creature Battle Game --- Current Design Document
+
+*Last updated: 12 December 2026*
+
+## 1. Game overview
+
+The game is a creature-collection and team-battle game. Players build
+two teams, **Blue** and **Red**, by adding creatures manually or by
+using two weighted wheels:
+
+1.  A **rarity wheel** chooses a creature rarity.
+2.  A **class wheel** chooses a class within that rarity.
+
+The teams then fight in rounds. Each living creature attacks the first
+living creature on the opposing team. Creatures can have special
+abilities such as Burning or Freeze.
+
+The game is intended to run as a standalone HTML game in a browser if
+automatic round timing is required. The desired automatic battle speed
+is **one round every 1.5 seconds**. An in-chat version can instead use a
+manual **Next Round** control because it cannot reliably run a
+continuous timer.
+
+The deck tracker is a separate feature and should remain separate from
+the battle game so that battles do not change deck counts.
+
+------------------------------------------------------------------------
+
+## 2. Teams and team management
+
+There are two teams:
+
+-   **Blue Team**
+-   **Red Team**
+
+Each team can contain multiple copies of the same creature.
+
+Players should be able to:
+
+-   Add a creature to either team.
+-   Remove an individual creature from either team.
+-   See every creature currently on each team.
+-   See each creature's current HP during battle.
+-   See the team's combined current HP and maximum HP.
+-   See a team HP bar.
+
+The team HP bar represents the sum of the current HP of all living team
+members compared with the sum of their maximum HP.
+
+Team changes should be made before a battle starts. Once a battle is
+running, team changes should be locked until the battle is reset.
+
+------------------------------------------------------------------------
+
+## 3. Creature rarity
+
+Every creature has one rarity. The rarity wheel uses these exact
+probabilities:
+
+  Rarity          Chance
+  ----------- ----------
+  Eternal           0.5%
+  Mythic              1%
+  Exotic              5%
+  Legendary          10%
+  Epic             13.5%
+  Rare               15%
+  Uncommon           25%
+  Common             29%
+  **Total**     **100%**
+
+The wheel should be a visible, animated spinning wheel with coloured
+slices. It must use the probabilities above to determine the result; the
+displayed percentages are not merely decorative.
+
+Better creatures should generally be rarer.
+
+------------------------------------------------------------------------
+
+## 4. Class wheel
+
+After the rarity wheel selects a rarity, the class wheel selects a
+class:
+
+  Class           Chance
+  ----------- ----------
+  Class 1            60%
+  Class 2            30%
+  Class 3            10%
+  **Total**     **100%**
+
+The creature added to the team must match **both** the selected rarity
+and the selected class.
+
+Only creatures whose class has actually been assigned should be
+eligible. Do not silently substitute a creature from another class if
+the selected rarity/class combination has no creature assigned yet.
+Instead, show a clear message such as:
+
+> No creature has been assigned to this rarity and class yet.
+
+The rarity and class wheels should be usable separately for Blue and
+Red, and the resulting creature should be added to the team whose wheel
+was used.
+
+### Current known class assignments
+
+  Creature       Rarity        Class
+  -------------- ----------- -------
+  Soldier        Common            1
+  Archer         Epic              1
+  Flamethrower   Legendary         2
+  Ninja          Uncommon          2
+  Ant            Common            2
+  Sniper         Mythic            3
+  Knight         Eternal           3
+  Slime          Common            3
+
+All other creatures currently have **no class assigned**. Their class
+should not be guessed or automatically filled in.
+
+Because some rarity/class combinations currently have no assigned
+creature, a wheel result may legitimately produce an empty-pool message.
+The rarity and class probabilities should not be changed to hide this.
+
+------------------------------------------------------------------------
+
+## 5. Creature roster and stats
+
+HP and damage values below are the current agreed values.
+
+  -------------------------------------------------------------------------------
+  Creature       Rarity                 HP        Damage         Class Ability
+  -------------- ----------- ------------- ------------- ------------- ----------
+  Soldier        Common                 40             1             1 None
+
+  Flamethrower   Legendary              35             2             2 Burning: 3
+                                                                       rounds,
+                                                                       100%
+                                                                       chance
+
+  Sniper         Mythic                 40            50             3 None
+
+  Knight         Eternal               100            10             3 None
+
+  Archer         Epic                   25             3             1 None
+
+  Ninja          Uncommon               50             5             2 None
+
+  Boar           Rare                   50             2  Not assigned None
+
+  Rat            Uncommon                3             1  Not assigned None
+
+  Ant            Common                  1             1             2 None
+
+  Ape            Mythic                 50             5  Not assigned None
+
+  Alligator      Eternal                60            10  Not assigned None
+
+  Snake          Rare                   25             5  Not assigned None
+
+  Cheetah        Exotic                 30             4  Not assigned None
+
+  Zombie         Mythic                 30             3  Not assigned None
+
+  Slime          Common                  5             1             3 None
+
+  Mage           Exotic                 35            10  Not assigned None
+
+  Giant          Legendary             384            30  Not assigned None
+
+  Dragon         Eternal              1000            50  Not assigned Burning:
+                                                                       10 rounds,
+                                                                       100%
+                                                                       chance
+
+  Necromancer    Rare                   50             3  Not assigned None
+
+  Yeti           Uncommon               45             8  Not assigned Freeze: 2
+                                                                       rounds,
+                                                                       10% chance
+  -------------------------------------------------------------------------------
+
+**Important:** "Not assigned" means the creature's class has not been
+supplied yet. It does not mean Class 1, 2, or 3.
+
+------------------------------------------------------------------------
+
+## 6. Battle rules
+
+### Round structure
+
+-   A battle is made up of rounds.
+-   Every living creature gets an opportunity to attack during a round
+    unless an effect prevents it.
+-   A creature attacks the **first living enemy** in the opposing team's
+    list.
+-   A creature cannot attack if it has been defeated.
+-   A defeated creature cannot use abilities.
+-   The battle continues until one team has no living creatures left.
+-   When a team wins, automatic round advancement stops.
+
+### Damage
+
+A creature's normal attack deals the damage listed in its roster entry.
+
+Damage reduces the target's current HP. HP cannot go below zero. A
+creature at zero HP is defeated.
+
+### Battle display
+
+The battle screen should show:
+
+-   Blue and Red teams.
+-   Each creature's name, rarity, current HP, maximum HP, and damage.
+-   Team HP bars.
+-   Active status effects and their remaining duration.
+-   A battle log explaining attacks, damage, ability activations,
+    defeats, and the winner.
+
+### Round timing
+
+For the standalone browser version, the desired automatic speed is:
+
+-   **1 round every 1.5 seconds.**
+-   Include Start and Pause controls.
+-   Include a manual Next Round control for testing or step-by-step
+    play.
+-   Include a Reset Battle control.
+-   Stop automatically when a winner is determined.
+
+For an in-chat version, use manual round advancement rather than
+claiming that a continuous 1.5-second timer is running.
+
+------------------------------------------------------------------------
+
+## 7. Special abilities
+
+### Burning
+
+Burning is a damage-over-time effect.
+
+-   A creature with Burning can apply it when its attack hits.
+-   The target takes **1 extra damage per round** while Burning is
+    active.
+-   Burning does not stack.
+-   If Burning is applied again while already active, refresh the
+    duration to the full duration rather than adding durations together.
+-   The Burning effect remains on the target even if the creature that
+    applied it is defeated.
+
+Current Burning creatures:
+
+  Creature         Burning duration   Chance to apply
+  -------------- ------------------ -----------------
+  Flamethrower             3 rounds              100%
+  Dragon                  10 rounds              100%
+
+### Freeze
+
+Freeze prevents a creature from acting.
+
+-   A frozen creature cannot deal attack damage.
+-   A frozen creature cannot use its abilities.
+-   Yeti has a **10% chance** to apply Freeze when its attack hits.
+-   Freeze lasts **2 rounds**.
+-   Freeze does not stack; applying it again must not add another
+    duration on top of the current one.
+
+Current Freeze creature:
+
+  Creature     Freeze duration   Chance to apply
+  ---------- ----------------- -----------------
+  Yeti                2 rounds               10%
+
+### Timing convention to use in implementation
+
+The exact timing of status-effect ticks has not yet been separately
+confirmed. A consistent implementation should make the duration easy to
+understand in the battle log.
+
+A sensible convention is:
+
+1.  Resolve the attacks for the current round.
+2.  Apply any newly triggered status effects after those attacks.
+3.  On each following round, process active effects before the affected
+    creature acts.
+4.  Burning deals its extra 1 damage during that processing.
+5.  Freeze prevents the affected creature from acting during that round.
+6.  Reduce the remaining duration after the effect has been processed.
+
+Under this convention, an effect applied during a round begins affecting
+the target on the next round. The interface and battle log should
+display the remaining rounds clearly.
+
+------------------------------------------------------------------------
+
+## 8. Wheel and creature-picker interface
+
+The creature picker should:
+
+-   List the available creatures.
+-   Show each creature's rarity using a matching rarity colour.
+-   Show the creature's HP and damage.
+-   Show its class if one has been assigned.
+-   Allow a creature to be added to Blue or Red.
+-   Allow an individual creature to be removed from a team.
+
+The wheel interface should:
+
+-   Show a real visual spinning rarity wheel.
+-   Display the exact rarity odds.
+-   Spin the rarity wheel first.
+-   Then spin the class wheel.
+-   Show both results clearly.
+-   Add the matching creature to the selected team if that rarity/class
+    pool contains a creature.
+-   Clearly report when the selected pool is empty.
+-   Keep Blue and Red team rolls separate.
+
+------------------------------------------------------------------------
+
+## 9. Reset and battle controls
+
+The game should provide:
+
+-   **Start:** begin automatic rounds.
+-   **Pause:** stop automatic rounds without clearing the battle.
+-   **Next Round:** advance exactly one round manually.
+-   **Reset Battle:** restore all team members to their maximum HP,
+    clear active effects, reset the round counter, and stop the timer.
+-   **Add Creature:** add a selected creature to a team before battle.
+-   **Remove Creature:** remove one selected team member before battle.
+-   **Spin for Blue:** roll rarity and class, then add the result to
+    Blue if available.
+-   **Spin for Red:** roll rarity and class, then add the result to Red
+    if available.
+
+Resetting a battle should not change the separate deck tracker.
+
+------------------------------------------------------------------------
+
+## 10. Design principles and decisions still open
+
+These points should be preserved rather than guessed:
+
+1.  **Unassigned classes:** The user will assign classes to the
+    remaining creatures. Do not invent assignments.
+2.  **Empty wheel pools:** If a rarity/class combination has no
+    creature, show that no creature is assigned. Do not silently choose
+    another creature.
+3.  **Future creature stats:** The user has said the assistant can
+    suggest HP and damage for future creatures based on their rarity and
+    quality, but the existing values in this document should not be
+    changed without the user's direction.
+4.  **Status-effect timing:** Use one consistent timing convention and
+    show it in the battle log. The convention in the abilities section
+    is a proposed implementation rule, not a separately confirmed
+    game-design choice.
+5.  **Deck tracker:** Keep it separate from the battle game.
+6.  **Platform:** A standalone HTML page opened in a browser is the
+    intended route for reliable automatic 1.5-second rounds. An in-chat
+    version should use manual advancement.
+
+------------------------------------------------------------------------
+
+## 11. Current roster count
+
+There are currently **20 creatures** in the roster:
+
+-   3 Common
+-   2 Uncommon
+-   3 Rare
+-   2 Epic
+-   3 Legendary
+-   3 Mythic
+-   2 Exotic
+-   2 Eternal
+
+The roster contains 8 creatures with known classes and 12 creatures
+whose classes have not yet been assigned.

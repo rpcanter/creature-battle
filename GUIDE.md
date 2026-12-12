@@ -1,0 +1,70 @@
+# How to change the game
+
+The whole game is one file, `index.html`. Every change you save on GitHub goes live at
+https://rpcanter.github.io/creature-battle/ about a minute later.
+
+## The quickest way: edit on the GitHub website
+
+1. Open `index.html` in the project on GitHub.
+2. Click the pencil icon ("Edit this file").
+3. Make your change.
+4. Click **Commit changes**, write a short note about what you changed (for example "Give Boar class 1"), and confirm.
+5. Wait about a minute, then reload the game page.
+
+Made a mistake? Every saved version is kept. Open the file's **History** to see old versions and copy back the bit that worked.
+
+## Where things are in `index.html`
+
+Scroll down to the line `// ===== CREATURE ROSTER =====`. Everything below is the game's data, and it's the easiest place to start.
+
+### Give a creature a class
+
+Find the creature and change `cls:null` to `cls:1`, `cls:2` or `cls:3`:
+
+```js
+{name:'Boar',         rarity:'Rare',      hp:50,   dmg:2,  cls:1},
+```
+
+It can now come out of the wheels.
+
+### Change HP or damage
+
+Change the numbers after `hp:` and `dmg:`.
+
+### Add a new creature
+
+Copy a line, paste it below, and change the values. Keep the comma at the end of the line.
+
+```js
+{name:'Wolf',         rarity:'Rare',      hp:30,   dmg:6,  cls:2},
+```
+
+The rarity must be spelt exactly like one on the wheel: `Common`, `Uncommon`, `Rare`, `Epic`, `Legendary`, `Exotic`, `Mythic` or `Eternal`.
+
+### Give a creature Burning or Freeze
+
+Add `burn:{...}` or `freeze:{...}` at the end of its line. `chance:1` means 100%, `chance:0.25` means 25%.
+
+```js
+{name:'Wolf', rarity:'Rare', hp:30, dmg:6, cls:2, freeze:{rounds:2, chance:0.25}},
+```
+
+### Change the wheel odds
+
+Just below the roster you'll find `RARITIES` and `CLASSES`. The `p:` numbers are the percentages. Each list must still add up to 100.
+
+### Change the battle speed
+
+`const ROUND_MS = 1500;` is the time between rounds in milliseconds. 1500 is 1.5 seconds.
+
+## If the game stops working after a change
+
+Usually it's a missing comma, quote mark or bracket. Compare your line with the one above it. In the browser, press **F12** and open the **Console** tab: a red message there tells you the line number with the problem.
+
+## Testing before you publish
+
+Download `index.html`, edit it in a text editor (VS Code is free and good), and double-click it to try your change. When it works, upload it to GitHub with **Add file → Upload files**.
+
+## Keep the design document up to date
+
+When you change a rule, update `DESIGN.md` too, so the document and the game agree.
