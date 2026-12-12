@@ -379,3 +379,44 @@ There are currently **20 creatures** in the roster:
 
 The roster contains 8 creatures with known classes and 12 creatures
 whose classes have not yet been assigned.
+
+------------------------------------------------------------------------
+
+## 12. You vs Computer mode (first version)
+
+*Added 12 December 2026. All the numbers below are a first guess and can
+be changed in `index.html`.*
+
+The game has two modes, chosen at the top of the page:
+
+-   **Free battle:** the original mode. The player builds both teams by
+    hand or with the wheels.
+-   **You vs Computer:** the player is Blue and the computer is Red.
+
+### How a game of You vs Computer works
+
+1.  The player starts on **level 1** with **6 spins**. Each spin uses
+    the rarity wheel and class wheel as normal. An empty spin is lost.
+2.  The player cannot pick or remove creatures by hand in this mode.
+3.  The computer spins the same wheels with the same odds, without the
+    animation. It gets **2 + 4 × level** spins: 6 on level 1, 10 on
+    level 2, 14 on level 3.
+4.  If either team ends up with no creatures, it keeps getting spins
+    until it has one, so there is always a battle.
+5.  When all spins are used, the player presses Start. The battle uses
+    the normal battle rules.
+6.  **Win:** the level is cleared. The player keeps their whole team,
+    all creatures are healed and revived, and they get **3 more spins**
+    for the next level. The computer spins a new, bigger team.
+7.  **Lose:** game over. The game shows the level reached, and the
+    player can start again from level 1.
+8.  **Draw:** the same teams fight the level again.
+9.  The highest level won is saved in the browser as the best level.
+
+### Open questions
+
+-   Should the player get to choose something, such as team order or
+    which creatures to keep, so the mode is not only luck?
+-   Should dead creatures stay dead between levels?
+-   Are 6 starting spins, 3 spins per win and 2 + 4 × level computer
+    spins the right difficulty?

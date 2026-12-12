@@ -57,6 +57,18 @@ Just below the roster you'll find `RARITIES` and `CLASSES`. The `p:` numbers are
 
 `const ROUND_MS = 1500;` is the time between rounds in milliseconds. 1500 is 1.5 seconds.
 
+### Make You vs Computer easier or harder
+
+Just below `ROUND_MS` you'll find three settings:
+
+```js
+const START_SPINS = 6;                  // your spins on level 1
+const SPINS_PER_WIN = 3;                // extra spins after each level you win
+const cpuSpins = level => 2 + 4 * level; // computer's spins on each level
+```
+
+More spins for you makes it easier. A bigger number in `cpuSpins` makes the computer stronger. For example `level => 5 * level` gives it 5 spins on level 1, 10 on level 2 and 15 on level 3.
+
 ## If the game stops working after a change
 
 The game shows a yellow message at the top of the page saying what's wrong:

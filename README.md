@@ -4,7 +4,12 @@ A creature-collection team battle game that runs in the browser.
 
 **Play it here:** https://rpcanter.github.io/creature-battle/
 
-Build a Blue team and a Red team, either by picking creatures or by spinning the rarity wheel and the class wheel. Then start the battle and watch the teams fight, one round every 1.5 seconds.
+Build teams by picking creatures or by spinning the rarity wheel and the class wheel, then watch them fight, one round every 1.5 seconds.
+
+There are two modes:
+
+- **Free battle:** build both the Blue and the Red team yourself.
+- **You vs Computer:** use a few spins to build your team, then beat the computer's team. Each level you win gives you more spins, and the computer gets stronger. How far can you get?
 
 ## Files
 

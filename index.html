@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creature Battle</title>
-<meta name="claude:search" content="A creature-collection team battle game. Players build a Blue and a Red team by picking creatures or spinning a weighted rarity wheel and class wheel, then watch the teams fight in rounds with HP bars, Burning and Freeze effects and a battle log. Bright cartoon arena on a dark green pitch, similar to an auto-battler.">
+<meta name="claude:search" content="A creature-collection team battle game. Players build a Blue and a Red team by picking creatures or spinning a weighted rarity wheel and class wheel, then watch the teams fight in rounds with HP bars, Burning and Freeze effects and a battle log. A You vs Computer mode gives the player a few spins per level to beat ever-stronger computer teams. Bright cartoon arena on a dark green pitch, similar to an auto-battler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -84,7 +84,7 @@ ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .res{background:var(--panel);border-radius:12px;padding:10px 12px;border-left:6px solid var(--tc);min-height:64px}
 .res.blue{--tc:var(--blue)}.res.red{--tc:var(--red)}
 .res b{display:block}
-.res .msg{font-size:14px;color:var(--mute)}
+.res .msg{display:block;font-size:14px;color:var(--mute)}
 .res .msg.bad{color:#ffd0a0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .card{background:var(--panel);border-radius:12px;padding:10px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;border-left:6px solid var(--rc)}
@@ -99,6 +99,14 @@ ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .filters button{min-height:36px;font-size:14px;padding:0 12px;background:transparent;border:2px solid var(--line)}
 .filters button[aria-pressed=true]{background:var(--line)}
 footer{color:var(--mute);font-size:14px;padding-block:20px 40px}
+.modebar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--panel);border-radius:14px;padding:10px 12px;margin-bottom:16px}
+.seg{display:flex;gap:4px;background:#06140b;padding:4px;border-radius:12px}
+.seg button{background:transparent;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#241a00}
+#cpuStat{flex:1 1 220px;font-weight:800;color:var(--mute)}
+#cpuStat b{color:var(--gold)}
+#cpuSpin{background:var(--blue);color:#fff}
+#cpuNext{background:var(--gold);color:#241a00;min-height:52px;font-size:18px}
 .oops{background:var(--gold);color:#241a00;padding:12px 14px;border-radius:10px;margin:16px 0 0;font-weight:800}
 @media(prefers-reduced-motion:reduce){.wheel svg{transition-duration:.3s}.mem.hit{animation:none}.bar span{transition:none}}
 </style>
@@ -121,10 +129,19 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (index.
 
 <main class="wrap">
 <section>
+  <div class="modebar">
+    <div class="seg" role="group" aria-label="Game mode">
+      <button id="mFree" aria-pressed="true">Free battle</button>
+      <button id="mCpu" aria-pressed="false">You vs Computer</button>
+    </div>
+    <div id="cpuStat"></div>
+    <button id="cpuSpin" hidden>Spin</button>
+  </div>
   <div class="arena">
     <div class="team blue" id="team-blue"></div>
     <div class="mid">
       <div class="banner" id="banner"></div>
+      <button id="cpuNext" hidden></button>
       <div class="ctrls">
         <button id="start">Start</button>
         <button id="pause">Pause</button>
@@ -216,6 +233,11 @@ const CLASSES = [
 ];
 const ROUND_MS = 1500;
 
+// You vs Computer mode
+const START_SPINS = 6;                  // your spins on level 1
+const SPINS_PER_WIN = 3;                // extra spins after each level you win
+const cpuSpins = level => 2 + 4 * level; // computer's spins: 6 on level 1, 10 on level 2, 14 on level 3...
+
 // Check the roster for typos. Bad creatures are left out and listed at the top of the page.
 for (let i = ROSTER.length - 1; i >= 0; i--) {
   const c = ROSTER[i], name = c.name || `Creature number ${i + 1}`, bad = [];
@@ -240,8 +262,11 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const teams = {blue: [], red: []};
 const TN = {blue: 'Blue', red: 'Red'};
 let uid = 0, round = 0, timer = null, over = false, spinning = false, hits = new Set(), filter = 'All';
+let mode = 'free', level = 1, spinsLeft = 0, best = 0;
+try { best = +localStorage.getItem('creatureBattle.best') || 0; } catch (e) {}
 
 const locked = () => round > 0;
+const canEdit = () => !locked() && mode === 'free'; // picking and removing creatures by hand
 const alive = t => teams[t].filter(m => m.hp > 0);
 const other = t => t === 'blue' ? 'red' : 'blue';
 
@@ -258,14 +283,17 @@ function abilityText(c) {
 }
 
 // ===== TEAMS =====
+function newMember(name) {
+  const c = byName(name);
+  return {id: ++uid, name, hp: c.hp, max: c.hp, burn: 0, freeze: 0, frozenNow: false};
+}
 function addCreature(t, name) {
   if (locked()) return;
-  const c = byName(name);
-  teams[t].push({id: ++uid, name, hp: c.hp, max: c.hp, burn: 0, freeze: 0, frozenNow: false});
+  teams[t].push(newMember(name));
   render();
 }
 function removeCreature(t, id) {
-  if (locked()) return;
+  if (!canEdit()) return;
   teams[t] = teams[t].filter(m => m.id !== id);
   render();
 }
@@ -286,31 +314,51 @@ function renderTeam(t) {
         <div class="sub">${c.rarity} · ${m.hp}/${m.max} HP · ${c.dmg} damage</div>
         <div class="bar"><span style="width:${m.hp / m.max * 100}%"></span></div>
         ${fx.length ? `<div class="fx">${fx.join('')}</div>` : ''}</div>
-      <button class="x" data-rm="${t}:${m.id}" ${locked() ? 'disabled' : ''} aria-label="Remove ${esc(label(t, m))}">×</button>
+      <button class="x" data-rm="${t}:${m.id}" ${canEdit() ? '' : 'disabled'} aria-label="Remove ${esc(label(t, m))}">×</button>
     </li>`;
   }).join('');
   $('team-' + t).innerHTML = `
-    <div class="thead"><h2>${TN[t]} Team</h2><button data-clear="${t}" ${locked() || !list.length ? 'disabled' : ''}>Clear</button></div>
+    <div class="thead"><h2>${TN[t]} Team${mode === 'cpu' ? (t === 'blue' ? ' (you)' : ' (computer)') : ''}</h2><button data-clear="${t}" ${!canEdit() || !list.length ? 'disabled' : ''}>Clear</button></div>
     <div class="bar tbar"><span style="width:${max ? cur / max * 100 : 0}%"></span></div>
     <div class="thp">Team HP <b>${cur} / ${max}</b> · ${alive(t).length} of ${list.length} standing</div>
-    ${list.length ? `<ul>${rows}</ul>` : `<p class="empty">No creatures yet. Add some from the list below or spin the wheels.</p>`}`;
+    ${list.length ? `<ul>${rows}</ul>` : `<p class="empty">${mode === 'cpu' ? 'No creatures yet. Use your spins to build your team.' : 'No creatures yet. Add some from the list below or spin the wheels.'}</p>`}`;
 }
 
 function render() {
   renderTeam('blue'); renderTeam('red');
   hits.clear();
   $('roundLbl').textContent = 'Round ' + round;
-  const ready = teams.blue.length && teams.red.length;
+  const cpu = mode === 'cpu';
+  const ready = teams.blue.length && teams.red.length && !(cpu && spinsLeft > 0);
   // no battling while the wheels are spinning, or the spun creature would be lost
   $('start').disabled = !ready || over || !!timer || spinning;
   $('pause').disabled = !timer;
   $('next').disabled = !ready || over || !!timer || spinning;
+  $('reset').hidden = cpu;
   $('reset').disabled = round === 0 && !timer;
-  $('spinB').disabled = $('spinR').disabled = spinning || locked();
-  document.querySelectorAll('.card .add button').forEach(b => b.disabled = locked());
-  $('lockNote').textContent = locked()
-    ? 'Teams are locked during a battle. Press Reset Battle to change them.'
-    : 'Add creatures to both teams, then press Start. One round every 1.5 seconds.';
+  $('spinB').disabled = spinning || locked() || (cpu && spinsLeft <= 0);
+  $('spinR').disabled = spinning || locked();
+  $('spinR').hidden = cpu;
+  document.querySelectorAll('.card .add button').forEach(b => b.disabled = !canEdit());
+
+  $('mFree').setAttribute('aria-pressed', !cpu);
+  $('mCpu').setAttribute('aria-pressed', cpu);
+  $('mFree').disabled = $('mCpu').disabled = !!timer || spinning;
+  $('cpuSpin').hidden = !cpu || locked() || spinsLeft <= 0;
+  $('cpuSpin').disabled = spinning;
+  $('cpuSpin').textContent = `Spin (${spinsLeft} left)`;
+  $('cpuNext').hidden = !(cpu && over);
+  $('cpuStat').innerHTML = cpu
+    ? `Level <b>${level}</b> · spins left <b>${spinsLeft}</b> · best level won <b>${best || 'none yet'}</b>`
+    : 'Build both teams yourself and watch them fight.';
+
+  $('lockNote').textContent =
+    !cpu ? (locked()
+      ? 'Teams are locked during a battle. Press Reset Battle to change them.'
+      : 'Add creatures to both teams, then press Start. One round every 1.5 seconds.')
+    : locked() ? 'Battle on! Your Blue team against the computer.'
+    : spinsLeft > 0 ? `Spin the wheels to build your team: ${spinsLeft} spin${spinsLeft === 1 ? '' : 's'} left. Empty spins are lost, so good luck!`
+    : 'Your team is ready. Press Start to fight the computer.';
 }
 
 // ===== BATTLE LOG =====
@@ -336,7 +384,70 @@ function checkWinner() {
     ban.className = 'banner on ' + w;
     log(`${TN[w]} Team wins in round ${round}!`, 'win');
   }
+  if (mode === 'cpu') cpuResult(b, r);
   return true;
+}
+
+// ===== YOU VS COMPUTER =====
+function cpuResult(b, r) {
+  const ban = $('banner'), btn = $('cpuNext');
+  if (!b && !r) {
+    btn.textContent = 'Fight again'; btn.dataset.act = 'retry';
+  } else if (b) {
+    best = Math.max(best, level);
+    try { localStorage.setItem('creatureBattle.best', best); } catch (e) {}
+    ban.textContent = `Level ${level} cleared!`;
+    log(`You beat level ${level}! Your creatures will be healed for the next level.`, 'win');
+    btn.textContent = 'Next level'; btn.dataset.act = 'next';
+  } else {
+    ban.textContent = 'The computer wins';
+    log(`Game over. You reached level ${level}.`, 'win');
+    btn.textContent = 'Play again'; btn.dataset.act = 'restart';
+  }
+}
+
+// The computer uses the same wheels and the same odds as you, just without the animation
+function rollComputer() {
+  const n = cpuSpins(level);
+  let empty = 0, tries = 0;
+  teams.red = [];
+  const roll = () => {
+    const r = pick(RARITIES), c = pick(CLASSES);
+    const pool = ROSTER.filter(x => x.rarity === r.n && x.cls === c.v);
+    if (!pool.length) return false;
+    teams.red.push(newMember(pool[Math.floor(Math.random() * pool.length)].name));
+    return true;
+  };
+  for (let i = 0; i < n; i++) if (!roll()) empty++;
+  // an empty team can't fight, so it keeps spinning until it gets one creature
+  while (!teams.red.length && tries++ < 200) roll();
+  const names = teams.red.map(m => m.name).join(', ');
+  log(`The computer spun ${n} times: ${teams.red.length} creature${teams.red.length === 1 ? '' : 's'} and ${empty} empty spins.`);
+  $('resR').innerHTML = `<b>Computer's spins</b><span class="msg">${n} spins, ${empty} empty. Its team: ${esc(names || 'nobody')}.</span>`;
+}
+
+function startCpu() {
+  mode = 'cpu'; level = 1; spinsLeft = START_SPINS;
+  teams.blue = [];
+  resetBattle(`Level 1. You have ${START_SPINS} spins to build your team, then beat the computer.`);
+  $('resB').innerHTML = `<b>Blue's last spin</b><span class="msg">No spin yet.</span>`;
+  rollComputer();
+  render();
+}
+
+function nextLevel() {
+  level++;
+  spinsLeft += SPINS_PER_WIN;
+  resetBattle(`Level ${level}! Your creatures are healed and you get ${SPINS_PER_WIN} more spins.`);
+  rollComputer();
+  render();
+}
+
+function freeMode() {
+  mode = 'free';
+  teams.blue = []; teams.red = [];
+  resetBattle('Free battle. Build both teams yourself.');
+  for (const id of ['resB', 'resR']) $(id).innerHTML = `<b>${id === 'resB' ? 'Blue' : 'Red'}'s last spin</b><span class="msg">No spin yet.</span>`;
 }
 
 function damage(t, m, n) {
@@ -413,19 +524,20 @@ function nextRound() {
 
 function start() {
   if (timer || over || spinning || !teams.blue.length || !teams.red.length) return;
+  if (mode === 'cpu' && spinsLeft > 0) return;
   if (round === 0) log('The battle begins!', 'win');
   timer = setInterval(nextRound, ROUND_MS);
   nextRound(); // this redraws the page, so no extra render() here (it would cancel the hit shake)
 }
 function stop() { clearInterval(timer); timer = null; }
 function pause() { stop(); render(); }
-function resetBattle() {
+function resetBattle(msg = 'Battle reset. Teams are unlocked.') {
   stop();
   round = 0; over = false;
   for (const t of ['blue', 'red']) teams[t].forEach(m => { m.hp = m.max; m.burn = 0; m.freeze = 0; m.frozenNow = false; });
   $('banner').className = 'banner';
   $('log').innerHTML = '';
-  log('Battle reset. Teams are unlocked.');
+  log(msg);
   render();
 }
 
@@ -469,6 +581,10 @@ function spinTo(svg, it) {
 
 async function spinFor(t) {
   if (spinning || locked()) return;
+  if (mode === 'cpu') {
+    if (t !== 'blue' || spinsLeft <= 0) return;
+    spinsLeft--;
+  }
   spinning = true; render();
   const box = t === 'blue' ? $('resB') : $('resR');
   const head = `<b>${TN[t]}'s last spin</b>`;
@@ -480,16 +596,22 @@ async function spinFor(t) {
   await spinTo($('wC'), c);
   const pool = ROSTER.filter(x => x.rarity === r.n && x.cls === c.v);
   const res = `<span style="color:${r.c}">${r.n}</span> · ${c.n}`;
+  spinning = false;
+  let msg;
   if (pool.length) {
     const got = pool[Math.floor(Math.random() * pool.length)];
-    spinning = false;
-    addCreature(t, got.name);
-    box.innerHTML = head + `<span class="msg">${res}: <b style="display:inline;color:var(--ink)">${got.name}</b> joined ${TN[t]} Team.</span>`;
+    teams[t].push(newMember(got.name));
+    msg = `<span class="msg">${res}: <b style="display:inline;color:var(--ink)">${esc(got.name)}</b> joined ${TN[t]} Team.</span>`;
   } else {
-    spinning = false;
-    box.innerHTML = head + `<span class="msg bad">${res}: no creature has been assigned to this rarity and class yet.</span>`;
-    render();
+    msg = `<span class="msg bad">${res}: no creature has been assigned to this rarity and class yet.</span>`;
   }
+  // in You vs Computer, an empty team gets a bonus spin so it can still fight
+  if (mode === 'cpu' && spinsLeft === 0 && !teams.blue.length) {
+    spinsLeft = 1;
+    msg += `<span class="msg">You have no creatures yet, so you get a bonus spin.</span>`;
+  }
+  box.innerHTML = head + msg;
+  render();
 }
 
 function chanceNote() {
@@ -519,9 +641,9 @@ function renderPicker() {
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
-  if (b.dataset.add) { const [t, n] = b.dataset.add.split(':'); addCreature(t, n); }
+  if (b.dataset.add) { if (canEdit()) { const [t, n] = b.dataset.add.split(':'); addCreature(t, n); } }
   else if (b.dataset.rm) { const [t, id] = b.dataset.rm.split(':'); removeCreature(t, +id); }
-  else if (b.dataset.clear) { if (!locked()) { teams[b.dataset.clear] = []; render(); } }
+  else if (b.dataset.clear) { if (canEdit()) { teams[b.dataset.clear] = []; render(); } }
   else if (b.dataset.f) { filter = b.dataset.f; renderPicker(); }
 });
 $('start').onclick = start;
@@ -530,6 +652,18 @@ $('next').onclick = () => { if (spinning) return; if (round === 0) log('The batt
 $('reset').onclick = resetBattle;
 $('spinB').onclick = () => spinFor('blue');
 $('spinR').onclick = () => spinFor('red');
+$('mFree').onclick = () => { if (mode !== 'free') freeMode(); };
+$('mCpu').onclick = () => { if (mode !== 'cpu') startCpu(); };
+$('cpuSpin').onclick = () => {
+  $('wR').closest('section').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
+  spinFor('blue');
+};
+$('cpuNext').onclick = () => {
+  const act = $('cpuNext').dataset.act;
+  if (act === 'next') nextLevel();
+  else if (act === 'retry') resetBattle('Draw! Same teams, fight again.');
+  else startCpu();
+};
 
 drawWheel($('wR'), RARITIES); odds($('oddsR'), RARITIES);
 drawWheel($('wC'), CLASSES); odds($('oddsC'), CLASSES);
