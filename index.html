@@ -353,8 +353,8 @@ const other = t => t === 'blue' ? 'red' : 'blue';
 const stat = value => Number(value.toFixed(4));
 function boosted(value, petLevel) {
   if (!petLevel) return value;
-  const tenths = value * PET_BOOST[petLevel] * 10;
-  return Math.ceil(tenths - Number.EPSILON * Math.abs(tenths)) / 10;
+  // round to 2 decimals, so a 1% boost on 1 damage gives 1.01 (not 1.1)
+  return Math.round(value * PET_BOOST[petLevel] * 100) / 100;
 }
 const abilitiesUnlocked = m => mode === 'free' || m.petLevel >= 3;
 const canUpgrade = m => mode === 'cpu' && run && !choosingLives && !locked() && !spinning &&
@@ -377,7 +377,7 @@ function abilityChips(c) {
   if (c.thorns) chips.push(['ab', `Thorns: returns ${c.thorns} damage and halves ability chances for ${THORNS_ROUNDS} rounds`]);
   if (c.rebirth) chips.push(['ab', `Rebirth: revives once with ${percent(c.rebirth)} HP`]);
   for (const [kind, name] of Object.entries(HOLDS)) {
-    if (c[kind]) chips.push(['ab', `${name}: ${percent(POUNCE_CHANCE)}, 25% damage and stun until escape or elimination${cooldownLabel(c[kind])}`]);
+    if (c[kind]) chips.push(['ab', `${name}: ${percent(c[kind].chance ?? POUNCE_CHANCE)}, 25% damage and stun until escape or elimination${cooldownLabel(c[kind])}`]);
   }
   if (c.flashbang) chips.push(['ab', `Flashbang: ${percent(c.flashbang.chance)}, ${percent(BLIND_MISS_CHANCE)} miss chance for one round`]);
   if (c.slam) chips.push(['ab', `Slam: ${percent(c.slam.chance)}, 150% damage and one round of stun${cooldownLabel(c.slam)}`]);
@@ -561,11 +561,13 @@ function checkWinner() {
 const livesLabel = lives => lives === 'one' ? 'One life' : 'Infinite lives';
 const finishedRun = () => run?.lives === 'one' && outcome === 'loss';
 
-function saveCampaign() {
-  if (mode !== 'cpu' || !run || spinning) return;
+// During a spin, spinFor passes the creature it is about to add (or []), so the save
+// already counts the spin: reloading the page mid-spin can't give the spin back.
+function saveCampaign(spinResult = null) {
+  if (mode !== 'cpu' || !run || (spinning && !spinResult)) return;
   savedCampaign = JSON.stringify({
     best, history,
-    active: {run, level, spinsLeft, round, outcome, uid, blue: teams.blue, red: teams.red}
+    active: {run, level, spinsLeft, round, outcome, uid, blue: [...teams.blue, ...(spinResult || [])], red: teams.red}
   });
   try { localStorage.setItem(SAVE_KEY, savedCampaign); } catch (e) {}
 }
@@ -639,10 +641,12 @@ function rollComputer() {
     if (pool.length) teams.red.push(newMember(pool[Math.floor(Math.random() * pool.length)].name, petLevel));
     else empty++;
   }
-  if (!teams.red.length) {
-    const eligible = wheelRoster.filter(creature => tiers.some(tier => creature.rarity === tier.n));
-    const fallback = eligible.length ? eligible : wheelRoster;
-    if (fallback.length) teams.red.push(newMember(fallback[Math.floor(Math.random() * fallback.length)].name, petLevel));
+  // An empty team can't fight, so Red spins again (same wheels) until it gets a creature.
+  // It never gets a creature from a rarity and class that has none.
+  for (let tries = 0; !teams.red.length && tries < 1000; tries++) {
+    const r = pick(tiers, total), c = pick(CLASSES);
+    const pool = wheelRoster.filter(x => x.rarity === r.n && x.cls === c.v);
+    if (pool.length) teams.red.push(newMember(pool[Math.floor(Math.random() * pool.length)].name, petLevel));
   }
   const names = teams.red.map(m => m.name).join(', ');
   log(`Red drafted ${teams.red.length} pet${teams.red.length === 1 ? '' : 's'} at pet level ${petLevel} from ${tiers[0].n} through ${tiers.at(-1).n}.`);
@@ -766,7 +770,7 @@ function tickDamage(t, m, key, amount, description) {
 }
 
 function activates(m, ability, kind, chanceScale, poisoned) {
-  const chance = HOLDS[kind] ? POUNCE_CHANCE : ability?.chance;
+  const chance = ability?.chance ?? (HOLDS[kind] ? POUNCE_CHANCE : 0);
   if (!ability || round < (m.cooldowns[kind] ?? 0) || !(Math.random() < chance * chanceScale)) return false;
   if (poisoned && Math.random() < VENOM_ABILITY_MISS_CHANCE) return false;
   if (ability.cooldown > 0) m.cooldowns[kind] = round + ability.cooldown + 1;
@@ -883,7 +887,8 @@ function nextRound() {
     const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
     const effects = [];
     if (special) effects.push({kind: special === 'slam' ? 'stun' : 'hold', holdKind: special});
-    for (const [ability, kind] of Object.entries(ON_HIT_EFFECTS)) {
+    // effects only land when the attack lands (not on a dodge or a poisoned miss)
+    if (landed) for (const [ability, kind] of Object.entries(ON_HIT_EFFECTS)) {
       if (cast(ability)) effects.push({kind, rounds: skills[ability].rounds, amount: skills[ability].damage});
     }
     const reflected = (dealt > 0 || effects.length > 0) && mirrorAttack(target, defender.mirror, poisoned.has(target.id));
@@ -1012,31 +1017,32 @@ async function spinFor(t) {
     if (!run || choosingLives || t !== 'blue' || spinsLeft <= 0) return;
     spinsLeft--;
   }
-  spinning = true; render();
+  // The result is decided first and saved, then the wheels show it.
+  const r = pick(RARITIES), c = pick(CLASSES);
+  const pool = wheelRoster.filter(x => x.rarity === r.n && x.cls === c.v);
+  const got = pool.length ? newMember(pool[Math.floor(Math.random() * pool.length)].name) : null;
+  // in You vs Computer, an empty team gets a bonus spin so it can still fight
+  const bonus = mode === 'cpu' && spinsLeft === 0 && !teams.blue.length && !got;
+  if (bonus) spinsLeft = 1;
+  spinning = true;
+  saveCampaign(got ? [got] : []);
+  render();
   const box = t === 'blue' ? $('resB') : $('resR');
   const head = `<b>${TN[t]}'s last spin</b>`;
   box.innerHTML = head + '<span class="msg">Spinning the rarity wheel…</span>';
-  const r = pick(RARITIES);
   await spinTo($('wR'), r);
   box.innerHTML = head + `<span class="msg">Rarity: <b style="display:inline;color:${r.c}">${r.n}</b>. Spinning the class wheel…</span>`;
-  const c = pick(CLASSES);
   await spinTo($('wC'), c);
-  const pool = wheelRoster.filter(x => x.rarity === r.n && x.cls === c.v);
   const res = `<span style="color:${r.c}">${r.n}</span> · ${c.n}`;
   spinning = false;
   let msg;
-  if (pool.length) {
-    const got = pool[Math.floor(Math.random() * pool.length)];
-    teams[t].push(newMember(got.name));
+  if (got) {
+    teams[t].push(got);
     msg = `<span class="msg">${res}: <b style="display:inline;color:var(--ink)">${esc(got.name)}</b> joined ${TN[t]} Team.</span>`;
   } else {
     msg = `<span class="msg bad">${res}: no creature has been assigned to this rarity and class yet.</span>`;
   }
-  // in You vs Computer, an empty team gets a bonus spin so it can still fight
-  if (mode === 'cpu' && spinsLeft === 0 && !teams.blue.length) {
-    spinsLeft = 1;
-    msg += `<span class="msg">You have no creatures yet, so you get a bonus spin.</span>`;
-  }
+  if (bonus) msg += `<span class="msg">You have no creatures yet, so you get a bonus spin.</span>`;
   box.innerHTML = head + msg;
   render();
 }
