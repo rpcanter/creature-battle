@@ -8,12 +8,19 @@ const VOLUME = 0.25;    // overall volume, 0 to 1
 const MAX_VOICES = 14;  // more sounds than this at once are skipped, so fast rounds don't get noisy
 
 let ctx = null, master = null, noiseBuffer = null, voices = 0;
-let on = typeof localStorage === 'undefined' || localStorage.getItem(SAVE_KEY) !== 'off';
+// Some browsers block saving (private mode, strict settings): then the game still
+// plays and simply doesn't remember the choice.
+function readChoice() {
+  try { return localStorage.getItem(SAVE_KEY) !== 'off'; } catch { return true; }
+}
+let on = readChoice();
 
 export const soundOn = () => on;
 export function setSound(value) {
   on = value;
-  localStorage.setItem(SAVE_KEY, on ? 'on' : 'off');
+  try { localStorage.setItem(SAVE_KEY, on ? 'on' : 'off'); } catch { /* not saved, still works */ }
+  // Muting also silences sounds already playing or waiting to play (like the win jingle)
+  if (master) master.gain.value = on ? VOLUME : 0;
   if (on) click();
 }
 
@@ -22,7 +29,7 @@ export function setSound(value) {
 function audio() {
   if (!on) return null;
   if (!ctx) {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AudioContext) return null;
     ctx = new AudioContext();
     master = ctx.createGain();

@@ -9,6 +9,7 @@ import {pick} from '../src/util.js';
 import {readFileSync} from 'node:fs';
 import {checkRosterText} from '../tools/roster-plugin.js';
 import schema from '../src/data/roster.schema.json';
+import {soundOn, setSound} from '../src/sound.js';
 
 // Makes a fight with the named creatures. Math.random is fixed so results are the same every time.
 function fight(blue, red, {mode = 'free', random = 0.99} = {}) {
@@ -198,5 +199,13 @@ describe('roster schema', () => {
   });
   it('lists the same rarities as the game', () => {
     expect(props.rarity.enum).toEqual(RARITIES.map(r => r.n));
+  });
+});
+
+describe('sound', () => {
+  it('works when the browser blocks saving (here: no localStorage at all)', () => {
+    expect(soundOn()).toBe(true);
+    expect(() => setSound(false)).not.toThrow();
+    expect(soundOn()).toBe(false);
   });
 });
