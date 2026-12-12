@@ -55,11 +55,11 @@ One creature per line:
 {"name": "Wolf", "rarity": "Rare", "hp": 30, "dmg": 6, "cls": 2, "freeze": {"rounds": 2, "chance": 0.25}},
 ```
 
-The abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`, `chance`; venom also `damage`), `flashbang` and `darkMagic` (`chance`), `pounce`, `grab`, `strangle` and `slam` (`chance`, optional `cooldown`), `thorns` (damage number), `rebirth` (share of HP, for example 0.25) and `mirror` (`cooldown`).
+The abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`, `chance`; venom also `damage`), `flashbang`, `darkMagic` and `infection` (`chance`), `pounce`, `grab`, `strangle` and `slam` (`chance`, optional `cooldown`), `thorns` (damage number), `rebirth` (share of HP, for example 0.25) and `mirror` (`cooldown`).
 
 ### The roster editor
 
-With `npm run dev` running, open http://localhost:5173/roster-editor.html in any browser.
+With `npm run dev` running, click **Roster editor** in the local game header, or open http://localhost:5173/roster-editor.html in your browser.
 
 - **Change** anything in the table and click **Save**. It goes straight into `src/data/roster.json`, and the game tab reloads by itself with the new numbers.
 - **Add creature** puts an empty row at the bottom. Give it a name and stats. Its class starts as Unassigned, and it shows a question mark until you draw its sprite.

@@ -7,7 +7,7 @@ import {checkRoster} from '../src/check-roster.js';
 
 const ROSTER_FILE = fileURLToPath(new URL('../src/data/roster.json', import.meta.url));
 const ABILITY_KEYS = ['burn', 'freeze', 'thorns', 'rebirth', 'pounce', 'grab', 'strangle', 'flashbang',
-  'slam', 'venom', 'blizzard', 'darkMagic', 'mirror'];
+  'slam', 'venom', 'blizzard', 'darkMagic', 'infection', 'mirror'];
 const ALLOWED_KEYS = ['name', 'rarity', 'hp', 'dmg', 'cls', ...ABILITY_KEYS];
 
 // Returns a list of problems; an empty list means the text is safe to save.

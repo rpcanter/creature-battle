@@ -88,6 +88,27 @@ describe('computer team', () => {
 });
 
 describe('battle rounds', () => {
+  it('Infection makes a creature duel its ally and ends when either is defeated', () => {
+    const zombie = ROSTER.find(c => c.name === 'Zombie');
+    zombie.infection = {chance: 1};
+    try {
+      const g = fight(['Zombie'], ['Boar', 'Knight'], {random: 0});
+      const [infected, partner] = g.teams.red;
+      infected.cooldowns.slam = 99;
+      nextRound(g);
+      expect(infected.duelWith).toBe(partner.id);
+      expect(infected.cooldowns).toEqual({});
+      expect(g.lines.join('\n')).toContain('Infected Boar is infected and must duel');
+      partner.hp = 1;
+      nextRound(g);
+      expect(partner.hp).toBe(0);
+      expect(infected.duelWith).toBeNull();
+      expect(infected.possessed).toBe(false);
+    } finally {
+      delete zombie.infection;
+    }
+  });
+
   it('Blue attacks first on odd rounds and Red on even rounds', () => {
     const g = fight(['Boar'], ['Boar']);
     nextRound(g);
@@ -183,6 +204,12 @@ describe('roster editor saving', () => {
   const text = readFileSync(new URL('../src/data/roster.json', import.meta.url), 'utf8');
   it('accepts the current roster', () => {
     expect(checkRosterText(text)).toEqual([]);
+  });
+  it('accepts Infection as a roster ability', () => {
+    const list = JSON.parse(text);
+    list.find(c => c.name === 'Zombie').infection = {chance: 0.1};
+    expect(checkRosterText(JSON.stringify(list))).toEqual([]);
+    expect(schema.items.properties.infection).toBeDefined();
   });
   it('refuses broken JSON, typos and unknown fields', () => {
     expect(checkRosterText('[{"name": "Wolf",')[0]).toMatch(/not valid JSON/);
