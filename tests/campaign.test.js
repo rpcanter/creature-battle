@@ -1,0 +1,81 @@
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {createGame, newMember, abilitiesUnlocked} from '../src/battle.js';
+import {draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
+import {TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
+import {byName, wheelRoster} from '../src/roster.js';
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('wave progression', () => {
+  it.each([
+    [1, 'Common', 'Rare', 2], [5, 'Common', 'Rare', 3],
+    [6, 'Common', 'Legendary', 4], [10, 'Common', 'Legendary', 4],
+    [11, 'Rare', 'Exotic', 5], [20, 'Rare', 'Exotic', 5],
+    [21, 'Epic', 'Eternal', 6], [29, 'Epic', 'Eternal', 6],
+    [30, 'Epic', 'Eternal', 6], [50, 'Epic', 'Eternal', 6], [51, 'Epic', 'Eternal', 6],
+  ])('drafts wave %i from %s through %s with %i pets', (wave, first, last, size) => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const tiers = redTiers(wave).map(r => r.n);
+    expect(tiers[0]).toBe(first);
+    expect(tiers.at(-1)).toBe(last);
+    const {team} = draftRed(createGame('cpu'), wave);
+    expect(team).toHaveLength(size);
+    expect(team.every(pet => tiers.includes(byName(pet.name).rarity))).toBe(true);
+    expect(team.every(pet => pet.petLevel === 0)).toBe(true);
+  });
+
+  it('only rolls Red pet levels from wave 30 and unlocks abilities at level 3', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const g = createGame('cpu');
+    expect(draftRed(g, 29).team.every(m => m.petLevel === 0)).toBe(true);
+    expect(draftRed(g, 30).team[0].petLevel).toBe(1);
+    random.mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValueOnce(0)
+      .mockReturnValueOnce(0).mockReturnValueOnce(0.8).mockReturnValue(0.99);
+    const {team} = draftRed(g, 30);
+    expect(team[0].petLevel).toBe(5);
+    expect(abilitiesUnlocked(g, team[0])).toBe(true);
+    expect(abilitiesUnlocked(g, team[1])).toBe(false);
+  });
+
+  it('gives three spins per wave and offers a temporary Common loaner', () => {
+    expect(WAVE_SPINS).toBe(3);
+    const loaner = makeLoaner(createGame('cpu'));
+    expect(loaner.loaner).toBe(true);
+    expect(byName(loaner.name).rarity).toBe('Common');
+  });
+});
+
+describe('pet inventory', () => {
+  it('caps the lineup at six and lets the player swap or unequip a pet', () => {
+    const g = createGame('cpu');
+    const blue = Array.from({length: TEAM_LIMIT}, () => newMember(g, 'Soldier'));
+    const [front] = blue, spare = newMember(g, 'Rat'), reserve = [spare];
+    expect(TEAM_LIMIT).toBe(6);
+    expect(equipPet(blue, reserve, spare.id)).toBe(false);
+    expect(equipPet(blue, reserve, spare.id, front.id)).toBe(true);
+    expect(blue[0]).toBe(spare);
+    expect(reserve).toEqual([front]);
+    expect(unequipPet(blue, reserve, spare.id)).toBe(true);
+    expect(equipPet(blue, reserve, front.id)).toBe(true);
+    expect(blue).toHaveLength(6);
+    expect(reserve).toEqual([spare]);
+  });
+
+  it('pays by rarity for all owned pets and rejects loaners and duplicate sales', () => {
+    const g = createGame('cpu');
+    const run = {coins: 0, earned: 0};
+    const prices = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Exotic', 'Mythic', 'Eternal'];
+    const pets = prices.map((rarity, index) => {
+      const member = newMember(g, wheelRoster.find(c => c.rarity === rarity).name);
+      expect(saleValue(member)).toBe(index + 1);
+      return member;
+    });
+    const blue = pets.slice(0, 4), reserve = pets.slice(4), loaner = makeLoaner(g);
+    reserve.push(loaner);
+    for (const [index, pet] of pets.entries()) expect(sellPet(blue, reserve, pet.id, run)?.coins).toBe(index + 1);
+    expect(sellPet(blue, reserve, pets[0].id, run)).toBeNull();
+    expect(sellPet(blue, reserve, loaner.id, run)).toBeNull();
+    expect(run).toEqual({coins: 36, earned: 36});
+    expect(reserve).toEqual([loaner]);
+  });
+});

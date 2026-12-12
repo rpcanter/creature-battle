@@ -3,7 +3,7 @@
 import './style.css';
 import {
   RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
-  FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, EFFECTS, START_SPINS, SPINS_PER_WIN, PET_BOOST,
+  FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, EFFECTS, WAVE_SPINS, TEAM_LIMIT, PET_BOOST,
   UPGRADE_COST, MAX_PET_LEVEL, ELIMINATION_COINS, LOSS_COINS, ABILITY_PET_LEVEL,
 } from './config.js';
 import {ROSTER, rosterProblems, byName, wheelRoster, rarityColor} from './roster.js';
@@ -11,7 +11,7 @@ import {
   TN, createGame, newMember, evolvedName, boosted, battleState, resetFight, nextRound,
   alive, label, tag, abilitiesUnlocked,
 } from './battle.js';
-import {draftRed, loadSave, writeSave} from './campaign.js';
+import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue, makeLoaner} from './campaign.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
 import {spriteUrl} from './sprites.js';
 import {renderStage, animateRound} from './stage.js';
@@ -28,14 +28,16 @@ const saved = loadSave();
 const S = {
   timer: null, spinning: false, filter: 'All',
   level: 1, spinsLeft: 0, best: saved.best, history: saved.history,
-  run: null, outcome: '', choosingLives: true, savedActive: saved.active,
+  run: null, outcome: '', choosingLives: true, savedActive: saved.active, reserve: [],
 };
 
 const locked = () => g.round > 0;
 const canEdit = () => !locked() && g.mode === 'free'; // picking and removing creatures by hand
-const canReorder = t => !locked() && !S.spinning && (g.mode === 'free' || (t === 'blue' && S.run && !S.choosingLives)) && g.teams[t].length > 1;
-const canUpgrade = m => g.mode === 'cpu' && S.run && !S.choosingLives && !locked() && !S.spinning &&
+const canManage = () => g.mode === 'cpu' && S.run && !S.choosingLives && !locked() && !g.over && !S.spinning;
+const canReorder = t => !locked() && !S.spinning && (g.mode === 'free' || (t === 'blue' && canManage())) && g.teams[t].length > 1;
+const canUpgrade = m => canManage() && !m.loaner &&
   m.petLevel < MAX_PET_LEVEL && S.run.coins >= UPGRADE_COST[m.petLevel + 1];
+const ownedPets = () => [...g.teams.blue, ...S.reserve];
 const livesLabel = lives => lives === 'one' ? 'One life' : 'Infinite lives';
 const finishedRun = () => S.run?.lives === 'one' && S.outcome === 'loss';
 // A creature's picture in its rarity frame
@@ -57,6 +59,7 @@ function abilityChips(c) {
   if (c.venom) chips.push(['ab', `Venom: ${c.venom.damage} damage per round, 50% attack miss and 25% ability miss for ${c.venom.rounds} rounds`]);
   if (c.blizzard) chips.push(['freeze', `Blizzard: Frostbite and 40% attack miss for ${c.blizzard.rounds} rounds`]);
   if (c.darkMagic) chips.push(['ab', 'Dark Magic: makes an enemy duel its next ally']);
+  if (c.infection) chips.push(['ab', 'Infection: infects an enemy and makes it duel its next ally']);
   if (c.mirror) chips.push(['ab', `Mirror: reflects one incoming attack or ability per round${cooldownLabel(c.mirror)}`]);
   if (FIRE_CREATURES.has(c.name)) chips.push(['burn', 'Immune to Burning']);
   if (BLIZZARD_IMMUNE.has(c.name)) chips.push(['freeze', 'Immune to Blizzard']);
@@ -81,11 +84,36 @@ function moveCreature(t, id, index) {
   const [member] = team.splice(from, 1);
   team.splice(index, 0, member);
   renderTeam(t);
+  renderInventory();
+  renderStage(g, $('stage'));
   saveCampaign();
   return true;
 }
+
+function loanerIfNeeded() {
+  if (S.spinsLeft || g.teams.blue.length || S.reserve.length) return null;
+  return makeLoaner(g);
+}
+
+function lendStarter() {
+  const member = loanerIfNeeded();
+  if (!member) return;
+  g.teams.blue.push(member);
+  log(`Blue borrowed a ${esc(member.name)} for this wave because it has no pets or spins left.`, 'win');
+}
+
+function sellOwnedPet(id) {
+  if (!canManage()) return;
+  const sale = sellPet(g.teams.blue, S.reserve, id, S.run);
+  if (!sale) return;
+  const {member, coins} = sale;
+  log(`Sold ${esc(member.name)} for ${coins} coin${coins === 1 ? '' : 's'}.`, 'win');
+  lendStarter();
+  render();
+}
+
 function upgradePet(id) {
-  const member = g.teams.blue.find(m => m.id === id);
+  const member = ownedPets().find(m => m.id === id);
   if (!member || !canUpgrade(member)) return;
   const next = member.petLevel + 1;
   S.run.coins -= UPGRADE_COST[next];
@@ -93,8 +121,8 @@ function upgradePet(id) {
   const previous = member.name;
   member.name = evolvedName(member.name, next);
   member.max = member.hp = boosted(byName(member.name).hp, next);
-  log(`${tag(g, 'blue', member)} reached pet level ${next}!`, 'win');
-  if (previous !== member.name) log(`${esc(previous)} evolved into ${tag(g, 'blue', member)}!`, 'win');
+  log(`${esc(member.name)} reached pet level ${next}!`, 'win');
+  if (previous !== member.name) log(`${esc(previous)} evolved into ${esc(member.name)}!`, 'win');
   render();
 }
 
@@ -109,7 +137,7 @@ function renderTeam(t) {
     const fx = Object.entries(EFFECTS).filter(([effect]) => m[effect] > 0)
       .map(([effect, {name, style}]) => `<span class="chip ${style}">${name} ${m[effect]} left</span>`);
     if (m.pouncedBy !== null) fx.push(`<span class="chip ab">Held by ${HOLDS[m.holdKind]}</span>`);
-    if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? 'Possessed' : 'Dueling ally'}</span>`);
+    if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? (m.duelCause === 'infection' ? 'Infected' : 'Possessed') : 'Dueling ally'}</span>`);
     if (abilitiesUnlocked(g, m) && c.thorns) fx.push('<span class="chip ab">Thorns</span>');
     if (abilitiesUnlocked(g, m) && c.rebirth) fx.push(`<span class="chip ab">Rebirth ${m.rebirthUsed ? 'used' : 'ready'}</span>`);
     const cls = ['mem', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
@@ -119,7 +147,7 @@ function renderTeam(t) {
         <div class="sub">${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${boosted(c.dmg, m.petLevel)} damage</div>
         <div class="bar"><span style="width:${m.hp / m.max * 100}%"></span></div>
         ${fx.length ? `<div class="fx">${fx.join('')}</div>` : ''}
-        ${g.mode === 'cpu' && t === 'blue' && m.petLevel < MAX_PET_LEVEL ? `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name} to pet level ${m.petLevel + 1} for ${UPGRADE_COST[m.petLevel + 1]} coins">Upgrade · ${UPGRADE_COST[m.petLevel + 1]} coins</button>` : ''}
+        ${g.mode === 'cpu' && t === 'blue' && !m.loaner && m.petLevel < MAX_PET_LEVEL ? `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name} to pet level ${m.petLevel + 1} for ${UPGRADE_COST[m.petLevel + 1]} coins">Upgrade · ${UPGRADE_COST[m.petLevel + 1]} coins</button>` : ''}
       </div>
       <div class="member-actions">
         ${reorder ? `<button class="move-member" data-move="-1" ${index === 0 ? 'disabled' : ''} aria-label="Move ${name} up">↑</button>
@@ -136,13 +164,39 @@ function renderTeam(t) {
     ${list.length ? `<ul>${rows}</ul>` : `<p class="empty">${g.mode === 'cpu' ? 'No creatures yet. Use your spins to build your team.' : 'No creatures yet. Add some from the list below or spin the wheels.'}</p>`}`;
 }
 
+function renderInventory() {
+  $('inventory').hidden = g.mode !== 'cpu' || !S.run;
+  if ($('inventory').hidden) return;
+  const pets = ownedPets(), equipped = new Set(g.teams.blue.map(m => m.id));
+  const disabled = canManage() ? '' : 'disabled';
+  const full = g.teams.blue.length >= TEAM_LIMIT;
+  const swapOptions = g.teams.blue.map(m => `<option value="${m.id}">${esc(label(g, 'blue', m))} (Lv ${m.petLevel})</option>`).join('');
+  $('inventoryTitle').textContent = `Pet inventory · ${g.teams.blue.length}/${TEAM_LIMIT} equipped · ${S.reserve.length} in reserve`;
+  $('inventoryNote').textContent = !pets.length ? 'Spin to add pets to your inventory.'
+    : canManage() ? 'Equip, swap, or sell pets before starting the wave.' : 'Lineup changes reopen between waves.';
+  $('inventoryList').innerHTML = pets.map(m => {
+    const name = esc(m.name), c = byName(m.name), active = equipped.has(m.id), coins = saleValue(m);
+    const action = active ? `<button data-unequip="${m.id}" ${disabled} aria-label="Unequip ${name}">Unequip</button>`
+      : full ? `<select data-swap="${m.id}" ${disabled} aria-label="Swap ${name} into the lineup"><option value="">Swap with…</option>${swapOptions}</select>`
+      : `<button data-equip="${m.id}" ${disabled} aria-label="Equip ${name}">Equip</button>`;
+    const price = `${coins} coin${coins === 1 ? '' : 's'}`;
+    const sale = m.loaner ? '' : `<button data-sell="${m.id}" ${disabled} aria-label="Sell ${name} for ${price}">Sell · ${price}</button>`;
+    const upgrade = active || m.loaner || m.petLevel === MAX_PET_LEVEL ? '' :
+      `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name}">Upgrade · ${UPGRADE_COST[m.petLevel + 1]}</button>`;
+    return `<li class="inventory-pet" style="--rc:${rarityColor(c.rarity)}"><b>${name}</b>
+      <small>${c.rarity} · Lv ${m.petLevel} · ${active ? 'Equipped' : 'Reserve'}${m.loaner ? ' · Loaner' : ''}</small>
+      <div class="inventory-actions">${action}${sale}${upgrade}</div></li>`;
+  }).join('');
+}
+
 function render() {
   renderTeam('blue'); renderTeam('red');
+  renderInventory();
   renderStage(g, $('stage'));
   g.hits.clear();
   $('roundLbl').textContent = 'Round ' + g.round;
   const cpu = g.mode === 'cpu';
-  const ready = g.teams.blue.length && g.teams.red.length && (!cpu || (S.run && !S.choosingLives && S.spinsLeft === 0));
+  const ready = g.teams.blue.length && g.teams.red.length && (!cpu || (S.run && !S.choosingLives));
   // no battling while the wheels are spinning, or the spun creature would be lost
   $('start').disabled = !ready || g.over || !!S.timer || S.spinning;
   $('pause').disabled = !S.timer;
@@ -169,7 +223,7 @@ function render() {
   $('cpuNext').hidden = !(cpu && g.over && !S.choosingLives);
   if (cpu && g.over) showCpuResult();
   $('cpuStat').innerHTML = !cpu ? 'Build both teams yourself and watch them fight.'
-    : S.run ? `${livesLabel(S.run.lives)} · Stage <b>${S.level}</b> · Coins <b>${S.run.coins}</b> · Blue spins left <b>${S.spinsLeft}</b> · Best stage cleared <b>${S.best || 'none yet'}</b>`
+    : S.run ? `${livesLabel(S.run.lives)} · Wave <b>${S.level}</b> · Coins <b>${S.run.coins}</b> · Spins left <b>${S.spinsLeft}</b> · Best wave cleared <b>${S.best || 'none yet'}</b>`
     : 'Choose a lives mode to start.';
 
   $('lockNote').textContent =
@@ -180,8 +234,9 @@ function render() {
     : finishedRun() ? 'This run ended. Its progress is in Game history.'
     : g.over ? 'Review the result and continue when you’re ready.'
     : locked() ? `Battle on! Each Red elimination earns ${ELIMINATION_COINS} coins.`
-    : S.spinsLeft > 0 ? `Spin to build Blue. Beat Red for ${SPINS_PER_WIN} more spins. Coins upgrade individual pets and abilities unlock at pet level ${ABILITY_PET_LEVEL}.`
-    : 'Your team is ready. Spend coins on upgrades or press Start.';
+    : !g.teams.red.length ? 'No creatures are assigned to Red’s rarity range for this wave.'
+    : !g.teams.blue.length ? 'Spin or equip a pet from your inventory before starting.'
+    : 'Set your lineup, use any remaining spins, then press Start.';
   saveCampaign();
 }
 
@@ -212,7 +267,7 @@ function finishBattle() {
 
 function start() {
   if (S.timer || g.over || S.spinning || !g.teams.blue.length || !g.teams.red.length) return;
-  if (g.mode === 'cpu' && (!S.run || S.choosingLives || S.spinsLeft > 0)) return;
+  if (g.mode === 'cpu' && (!S.run || S.choosingLives)) return;
   if (g.round === 0) log('The battle begins!', 'win');
   S.timer = setInterval(playRound, ROUND_MS);
   playRound(); // this redraws the page, so no extra render() here (it would cancel the hit shake)
@@ -242,9 +297,11 @@ function payBounty(t, m) {
 // already counts the spin: reloading the page mid-spin can't give the spin back.
 function saveCampaign(spinResult = null) {
   if (g.mode !== 'cpu' || !S.run || (S.spinning && !spinResult)) return;
+  const equip = g.teams.blue.length < TEAM_LIMIT;
   S.savedActive = {
     run: S.run, level: S.level, spinsLeft: S.spinsLeft, round: g.round, outcome: S.outcome, uid: g.uid,
-    blue: [...g.teams.blue, ...(spinResult || [])], red: g.teams.red,
+    blue: [...g.teams.blue, ...(equip ? spinResult ?? [] : [])], red: g.teams.red,
+    reserve: [...S.reserve, ...(!equip ? spinResult ?? [] : [])],
   };
   writeSave({best: S.best, history: S.history, active: S.savedActive});
 }
@@ -252,7 +309,7 @@ function saveCampaign(spinResult = null) {
 function showHistory() {
   $('historyList').innerHTML = S.history.length ? `<ul>${S.history.map(entry => `
     <li><b>${livesLabel(entry.lives)} · ${esc(entry.result)}</b>
-    <br>Stage ${entry.stage} reached · ${entry.wins} cleared · ${entry.eliminations} eliminations · ${entry.earned} coins earned · highest pet level ${entry.petLevel}
+    <br>Wave ${entry.stage} reached · ${entry.wins} cleared · ${entry.eliminations} eliminations · ${entry.earned} coins earned · highest pet level ${entry.petLevel}
     <br><time>${esc(new Date(entry.at).toLocaleString())}</time></li>`).join('')}</ul>`
     : '<p>No completed runs yet.</p>';
 }
@@ -260,7 +317,7 @@ function showHistory() {
 function archiveRun(result) {
   S.history.unshift({
     result, lives: S.run.lives, stage: S.level, wins: S.run.wins, eliminations: S.run.eliminations, earned: S.run.earned,
-    petLevel: Math.max(0, ...g.teams.blue.map(m => m.petLevel)), at: Date.now(),
+    petLevel: ownedPets().reduce((highest, m) => Math.max(highest, m.petLevel), 0), at: Date.now(),
   });
   showHistory();
 }
@@ -268,9 +325,9 @@ function archiveRun(result) {
 function showCpuResult() {
   const ban = $('banner'), btn = $('cpuNext');
   if (S.outcome === 'win') {
-    ban.textContent = `Stage ${S.level} cleared!`;
+    ban.textContent = `Wave ${S.level} cleared!`;
     ban.className = 'banner on blue';
-    btn.textContent = 'Next stage';
+    btn.textContent = 'Next wave';
   } else if (S.outcome === 'draw') {
     ban.textContent = 'Draw!';
     ban.className = 'banner on';
@@ -289,32 +346,35 @@ function cpuResult() {
     S.outcome = 'win';
     S.run.wins++;
     S.best = Math.max(S.best, S.level);
-    log(`You cleared stage ${S.level}! Your team heals and gets ${SPINS_PER_WIN} more spins for the next stage.`, 'win');
+    log(`You cleared wave ${S.level}! Your pets heal and you get ${WAVE_SPINS} spins for the next wave.`, 'win');
   } else {
     S.outcome = 'loss';
     if (finishedRun()) {
-      log(`Your run ended at stage ${S.level}. The result is saved in Game history.`, 'win');
+      log(`Your run ended at wave ${S.level}. The result is saved in Game history.`, 'win');
       archiveRun('Defeated');
     } else {
       const penalty = Math.min(LOSS_COINS, S.run.coins);
       S.run.coins -= penalty;
-      log(`You lost ${penalty} coins. You keep your team, and Red will draw a new lineup for stage ${S.level}.`);
+      log(`You lost ${penalty} coins. You keep your inventory, and Red will draft a new lineup for wave ${S.level}.`);
     }
   }
 }
 
-// Red unlocks stronger rarity pools and higher pet levels as stages are cleared
 function rollComputer() {
-  const {team, spins, empty, tiers, petLevel} = draftRed(g, S.level);
+  const {team, from, to} = draftRed(g, S.level);
   g.teams.red = team;
-  const names = team.map(m => m.name).join(', ');
-  log(`Red drafted ${team.length} pet${team.length === 1 ? '' : 's'} at pet level ${petLevel} from ${tiers[0].n} through ${tiers.at(-1).n}.`);
-  $('resR').innerHTML = `<b>Computer's spins</b><span class="msg">${spins} spins, ${empty} empty. Its team: ${esc(names || 'nobody')}.</span>`;
+  const names = team.map(m => `${m.name} (Lv ${m.petLevel})`).join(', ');
+  log(`Red drafted ${team.length} pets from ${from} through ${to}.`);
+  $('resR').innerHTML = `<b>Computer's team</b><span class="msg">${esc(names || 'No pets in this wave’s rarity range.')}</span>`;
 }
 
 function prepareCpuFight(message, replaceOpponent) {
+  S.reserve.unshift(...g.teams.blue.splice(TEAM_LIMIT));
+  g.teams.red.splice(TEAM_LIMIT);
   resetBattle(message);
+  for (const pet of S.reserve) Object.assign(pet, battleState(pet.max));
   if (replaceOpponent) rollComputer();
+  lendStarter();
   render();
 }
 
@@ -323,19 +383,22 @@ function startCpu(lives) {
     if (!window.confirm('End this run and start a new one? Its progress will be added to Game history.')) return;
     archiveRun('Ended early');
   }
-  g.mode = 'cpu'; S.level = 1; S.spinsLeft = START_SPINS;
+  g.mode = 'cpu'; S.level = 1; S.spinsLeft = WAVE_SPINS;
   S.choosingLives = false;
   S.run = {lives, coins: 0, earned: 0, eliminations: 0, wins: 0};
   g.teams.blue = [];
   g.teams.red = [];
+  S.reserve = [];
   $('resB').innerHTML = `<b>Blue's last spin</b><span class="msg">No spin yet.</span>`;
-  prepareCpuFight(`Stage 1. Use your ${START_SPINS} spins to build Blue. Each Red elimination earns ${ELIMINATION_COINS} coins.`, true);
+  prepareCpuFight(`Wave 1. You have ${WAVE_SPINS} spins. Equip up to ${TEAM_LIMIT} pets. Each Red elimination earns ${ELIMINATION_COINS} coins.`, true);
 }
 
 function nextLevel() {
   S.level++;
-  S.spinsLeft += SPINS_PER_WIN;
-  prepareCpuFight(`Stage ${S.level}. Your team is healed and you have ${SPINS_PER_WIN} more spins.`, true);
+  S.spinsLeft = WAVE_SPINS;
+  g.teams.blue = g.teams.blue.filter(m => !m.loaner);
+  S.reserve = S.reserve.filter(m => !m.loaner);
+  prepareCpuFight(`Wave ${S.level}. Your pets are healed and you have ${WAVE_SPINS} spins.`, true);
 }
 
 function chooseLives() {
@@ -348,24 +411,31 @@ function enterCpu() {
   const active = S.savedActive;
   S.choosingLives = !active;
   if (active) {
-    ({run: S.run, level: S.level, spinsLeft: S.spinsLeft, outcome: S.outcome} = active);
+    ({run: S.run, level: S.level, outcome: S.outcome} = active);
+    S.spinsLeft = Math.min(WAVE_SPINS, active.spinsLeft);
     g.round = active.round;
     g.uid = Math.max(g.uid, active.uid);
     g.over = Boolean(S.outcome);
     g.result = {win: 'blue', loss: 'red', draw: 'draw'}[S.outcome] || '';
-    for (const t of ['blue', 'red']) {
-      g.teams[t] = active[t].filter(m => byName(m.name)).map(m => {
-        const name = evolvedName(m.name, m.petLevel);
-        const max = boosted(byName(name).hp, m.petLevel);
-        const hp = stat(m.hp / m.max * max);
-        return {...battleState(max), ...m, name, max, hp};
-      });
-    }
+    const restorePets = list => list.filter(m => byName(m.name)).map(m => {
+      const name = evolvedName(m.name, m.petLevel);
+      const max = boosted(byName(name).hp, m.petLevel);
+      const hp = stat(m.hp / m.max * max);
+      return {...battleState(max), ...m, name, max, hp};
+    });
+    for (const t of ['blue', 'red']) g.teams[t] = restorePets(active[t]);
+    S.reserve = restorePets(active.reserve ?? []);
     $('log').innerHTML = '';
     $('banner').className = 'banner';
-    log(`Stage ${S.level}${g.round > 0 ? `, round ${g.round}` : ''} restored.`);
+    log(`Wave ${S.level}${g.round > 0 ? `, round ${g.round}` : ''} restored.`);
     $('resR').innerHTML = `<b>Computer's team</b><span class="msg">${esc(g.teams.red.map(m => m.name).join(', '))}</span>`;
     $('resB').innerHTML = '<b>Blue team restored</b>';
+    // Let an existing fight finish before applying a smaller lineup to an old save.
+    if (g.round === 0 && !g.over) {
+      S.reserve.unshift(...g.teams.blue.splice(TEAM_LIMIT));
+      if (!active.reserve || !g.teams.red.length) rollComputer();
+      lendStarter();
+    }
   }
   showHistory();
   render();
@@ -377,6 +447,7 @@ function freeMode() {
   S.run = null;
   S.choosingLives = false;
   g.teams.blue = []; g.teams.red = [];
+  S.reserve = [];
   resetBattle('Free battle. Build both teams yourself.');
   for (const id of ['resB', 'resR']) $(id).innerHTML = `<b>${id === 'resB' ? 'Blue' : 'Red'}'s last spin</b><span class="msg">No spin yet.</span>`;
   render();
@@ -386,18 +457,17 @@ function freeMode() {
 async function spinFor(t) {
   if (S.spinning || locked()) return;
   if (g.mode === 'cpu') {
-    if (!S.run || S.choosingLives || t !== 'blue' || S.spinsLeft <= 0) return;
+    if (!canManage() || t !== 'blue' || S.spinsLeft <= 0) return;
     S.spinsLeft--;
   }
   // The result is decided first and saved, then the wheels show it.
   const r = pick(RARITIES), c = pick(CLASSES);
   const pool = wheelRoster.filter(x => x.rarity === r.n && x.cls === c.v);
   const got = pool.length ? newMember(g, randomItem(pool).name) : null;
-  // in You vs Computer, an empty team gets a bonus spin so it can still fight
-  const bonus = g.mode === 'cpu' && S.spinsLeft === 0 && !g.teams.blue.length && !got;
-  if (bonus) S.spinsLeft = 1;
+  const loaner = g.mode === 'cpu' && !got ? loanerIfNeeded() : null;
+  const drafted = got ?? loaner;
   S.spinning = true;
-  saveCampaign(got ? [got] : []);
+  saveCampaign(drafted ? [drafted] : []);
   render();
   const box = t === 'blue' ? $('resB') : $('resR');
   const head = `<b>${TN[t]}'s last spin</b>`;
@@ -409,12 +479,17 @@ async function spinFor(t) {
   S.spinning = false;
   let msg;
   if (got) {
-    g.teams[t].push(got);
-    msg = `<span class="msg">${res}: <b style="display:inline;color:var(--ink)">${esc(got.name)}</b> joined ${TN[t]} Team.</span>`;
+    const inReserve = g.mode === 'cpu' && g.teams.blue.length >= TEAM_LIMIT;
+    (inReserve ? S.reserve : g.teams[t]).push(got);
+    msg = `<span class="msg">${res}: <b style="display:inline;color:var(--ink)">${esc(got.name)}</b> ${inReserve ? 'joined your reserve' : `joined ${TN[t]} Team`}.</span>`;
   } else {
     msg = `<span class="msg bad">${res}: no creature has been assigned to this rarity and class yet.</span>`;
   }
-  if (bonus) msg += `<span class="msg">You have no creatures yet, so you get a bonus spin.</span>`;
+  if (loaner) {
+    g.teams.blue.push(loaner);
+    log(`Blue borrowed a ${esc(loaner.name)} for this wave because it has no pets or spins left.`, 'win');
+    msg += '<span class="msg">Check your inventory for a temporary loaner.</span>';
+  }
   box.innerHTML = head + msg;
   render();
 }
@@ -494,10 +569,18 @@ document.addEventListener('drop', event => {
 });
 document.addEventListener('dragend', finishDrag);
 
+document.addEventListener('change', event => {
+  const select = event.target.closest('select[data-swap]');
+  if (canManage() && select?.value && equipPet(g.teams.blue, S.reserve, Number(select.dataset.swap), Number(select.value))) render();
+});
+
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.dataset.add) { if (canEdit()) { const [t, n] = b.dataset.add.split(':'); addCreature(t, n); } }
+  else if (b.dataset.equip) { if (canManage() && equipPet(g.teams.blue, S.reserve, Number(b.dataset.equip))) render(); }
+  else if (b.dataset.unequip) { if (canManage() && unequipPet(g.teams.blue, S.reserve, Number(b.dataset.unequip))) render(); }
+  else if (b.dataset.sell) sellOwnedPet(Number(b.dataset.sell));
   else if (b.dataset.upgrade) upgradePet(Number(b.dataset.upgrade));
   else if (b.dataset.lives && g.mode === 'cpu' && S.choosingLives && !S.timer && !S.spinning) startCpu(b.dataset.lives);
   else if (b.dataset.move) {
@@ -532,7 +615,7 @@ $('cpuNext').onclick = () => {
   if (S.outcome === 'win') nextLevel();
   else if (S.outcome === 'draw') prepareCpuFight('Draw. The same teams fight again.', false);
   else if (finishedRun()) chooseLives();
-  else prepareCpuFight(`Stage ${S.level}. Red drafted a replacement lineup and your team is healed.`, true);
+  else prepareCpuFight(`Wave ${S.level}. Red drafted a replacement lineup and your pets are healed.`, true);
 };
 
 // ===== START UP =====
@@ -551,3 +634,14 @@ renderPicker();
 // While `npm run dev` runs: reload when the roster editor (or anyone) changes roster.json.
 // This line does nothing in the published game.
 if (import.meta.hot) import.meta.hot.on('roster:changed', () => location.reload());
+
+if (import.meta.env.DEV) {
+  const editor = document.createElement('a');
+  editor.className = 'editor-link';
+  editor.href = './roster-editor.html';
+  editor.target = '_blank';
+  editor.rel = 'noopener';
+  editor.textContent = 'Roster editor';
+  editor.setAttribute('aria-label', 'Open roster editor in a new tab');
+  $('headerActions').prepend(editor);
+}

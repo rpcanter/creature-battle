@@ -30,6 +30,7 @@
       "slam": {"$ref": "#/definitions/chanceCooldown", "description": "Slam: 150% damage and one round of stun."},
       "flashbang": {"$ref": "#/definitions/chanceOnly", "description": "Flashbang: the target has a 50% miss chance for one round."},
       "darkMagic": {"$ref": "#/definitions/chanceOnly", "description": "Dark Magic."},
+      "infection": {"$ref": "#/definitions/chanceOnly", "description": "Infection: makes the target duel its next living ally."},
       "mirror": {
         "type": "object", "additionalProperties": false,
         "description": "Mirror. Without a cooldown it waits 2 rounds between uses.",

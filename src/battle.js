@@ -39,16 +39,16 @@ export const abilitiesUnlocked = (g, m) => g.mode === 'free' || m.petLevel >= AB
 
 export function battleState(hp) {
   return {hp, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
-    pouncedBy: null, holdKind: 'pounce', duelWith: null, possessed: false, cooldowns: {}, rebirthUsed: false};
+    pouncedBy: null, holdKind: 'pounce', duelWith: null, duelCause: '', possessed: false, cooldowns: {}, rebirthUsed: false};
 }
 
-export function evolvedName(name, petLevel) {
+export function evolvedName(name, petLevel, forms = DRAGON_EVOLUTIONS) {
   if (name !== 'Dragon' || petLevel < ABILITY_PET_LEVEL) return name;
-  return DRAGON_EVOLUTIONS[Math.random() < 0.5 ? 0 : 1];
+  return forms[Math.floor(Math.random() * forms.length)] ?? name;
 }
 
-export function newMember(g, name, petLevel = 0) {
-  name = evolvedName(name, petLevel);
+export function newMember(g, name, petLevel = 0, forms = DRAGON_EVOLUTIONS) {
+  name = evolvedName(name, petLevel, forms);
   const max = boosted(byName(name).hp, petLevel);
   return {id: ++g.uid, name, petLevel, max, bountyPaid: false, ...battleState(max)};
 }
@@ -61,7 +61,7 @@ export function resetFight(g) {
 
 export function label(g, t, m) {
   const same = g.teams[t].filter(x => x.name === m.name);
-  const name = m.possessed ? `Dark ${m.name}` : m.name;
+  const name = m.possessed ? `${m.duelCause === 'infection' ? 'Infected' : 'Dark'} ${m.name}` : m.name;
   return same.length > 1 ? `${name} #${same.indexOf(m) + 1}` : name;
 }
 export const tag = (g, t, m) => `<span class="${t[0]}">${TN[t]} ${esc(label(g, t, m))}</span>`;
@@ -89,8 +89,9 @@ function defeat(g, t, m, reason = '') {
     for (const creature of team) if (creature.pouncedBy === m.id) creature.pouncedBy = null;
   }
   const partner = g.teams[t].find(creature => creature.id === m.duelWith);
-  if (partner) { partner.duelWith = null; partner.possessed = false; }
+  if (partner) { partner.duelWith = null; partner.duelCause = ''; partner.possessed = false; }
   m.duelWith = null;
+  m.duelCause = '';
   m.possessed = false;
   g.onDefeat(t, m);
 }
@@ -121,16 +122,18 @@ function mirrorAttack(g, target, mirror, poisoned) {
   return true;
 }
 
-function possess(g, t, member) {
-  if (byName(member.name).darkMagic || member.duelWith !== null) return;
+function possess(g, t, member, cause) {
+  const c = byName(member.name);
+  if (c.darkMagic || c.infection || member.duelWith !== null) return;
   const line = g.teams[t];
   const partner = line.slice(line.indexOf(member) + 1).find(m => m.hp > 0 && m.duelWith === null);
   if (!partner) return;
   member.possessed = true;
+  member.duelCause = cause;
   member.duelWith = partner.id;
   partner.duelWith = member.id;
   member.cooldowns = {};
-  g.log(`${tag(g, t, member)} is possessed and must duel ${tag(g, t, partner)}!`, 'ef');
+  g.log(`${tag(g, t, member)} is ${cause === 'infection' ? 'infected' : 'possessed'} and must duel ${tag(g, t, partner)}!`, 'ef');
 }
 
 // Decides if the fight is over. Sets g.over and g.result.
@@ -149,7 +152,7 @@ export function checkWinner(g) {
   return true;
 }
 
-const ON_HIT_EFFECTS = {burn: 'burn', freeze: 'freeze', flashbang: 'blind', venom: 'venom', blizzard: 'blizzard', darkMagic: 'darkMagic'};
+const ON_HIT_EFFECTS = {burn: 'burn', freeze: 'freeze', flashbang: 'blind', venom: 'venom', blizzard: 'blizzard', darkMagic: 'darkMagic', infection: 'infection'};
 
 // Plays one round:
 // 1. Burning, Venom and Frostbite deal damage, frozen and stunned creatures lose their turn
@@ -293,8 +296,8 @@ export function nextRound(g) {
       member.pouncedBy = hold.source.id;
       member.holdKind = hold.holdKind;
       g.log(`${tag(g, t, member)} must break free from ${HOLDS[member.holdKind]} starting next round.`, 'ef');
-    } else if (kind === 'darkMagic') {
-      possess(g, t, member);
+    } else if (kind === 'darkMagic' || kind === 'infection') {
+      possess(g, t, member, kind);
     } else {
       if (kind === 'venom') member.venomDamage = Math.max(member.venom > 0 ? member.venomDamage : 0, amount);
       member[kind] = Math.max(member[kind], rounds);

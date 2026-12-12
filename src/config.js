@@ -47,9 +47,16 @@ export const EFFECTS = {
 };
 
 // You vs Computer mode
-export const START_SPINS = 6;                   // your spins on stage 1
-export const SPINS_PER_WIN = 3;                 // extra spins after each stage you win
-export const cpuSpins = level => 2 + 4 * level; // computer's spins: 6 on stage 1, 10 on stage 2, 14 on stage 3...
+export const WAVE_SPINS = 3;
+export const TEAM_LIMIT = 6;
+export const ROBOT_LEVEL_WAVE = 30;
+export const ROBOT_LEVEL_CHANCE = 0.35;
+export const ROBOT_WAVE_BANDS = [
+  {through: 5, from: 'Common', to: 'Rare', slots: 3},
+  {through: 10, from: 'Common', to: 'Legendary', slots: 4},
+  {through: 20, from: 'Rare', to: 'Exotic', slots: 5},
+  {through: Infinity, from: 'Epic', to: 'Eternal', slots: TEAM_LIMIT},
+];
 export const PET_BOOST = [1, 1.01, 1.05, 1.10, 1.25, 1.50];
 export const UPGRADE_COST = [0, 25, 50, 100, 250, 500];
 export const MAX_PET_LEVEL = PET_BOOST.length - 1;
