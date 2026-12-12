@@ -46,7 +46,9 @@ function writeAbility(data) {
   if (data.rounds !== undefined) out.rounds = data.rounds;
   if (data.percent !== undefined) out.chance = toFraction(data.percent);
   if (data.amount !== undefined) out.damage = data.amount;
-  if (data.cooldown) out.cooldown = data.cooldown;
+  // A cooldown of 0 is left out (that's the default), except for Mirror,
+  // whose default is 2: there, 0 has to be written down to mean "every round".
+  if (data.cooldown !== undefined && (data.cooldown > 0 || data.type === 'mirror')) out.cooldown = data.cooldown;
   return out;
 }
 function fromJson(list) {
