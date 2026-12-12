@@ -547,3 +547,7 @@ $('upgradeList').innerHTML = PET_BOOST.map((boost, index) => {
 chanceNote();
 enterCpu();
 renderPicker();
+
+// While `npm run dev` runs: reload when the roster editor (or anyone) changes roster.json.
+// This line does nothing in the published game.
+if (import.meta.hot) import.meta.hot.on('roster:changed', () => location.reload());

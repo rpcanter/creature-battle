@@ -1,14 +1,13 @@
 // ===== ROSTER EDITOR =====
-// Edits src/data/roster.json in a table. Opens with the creatures built into this
-// version of the game; open your own roster.json to save changes back to it.
-import builtIn from './data/roster.json';
+// Edits src/data/roster.json in a table. It talks to the dev server (tools/roster-plugin.js),
+// so it only works while `npm run dev` runs, and it is not part of the published game.
 import {RARITIES, CLASSES, POUNCE_CHANCE} from './config.js';
-import {checkRoster} from './roster.js';
+import {checkRoster} from './check-roster.js';
+import {spriteUrl} from './sprites.js';
 
 const byId = id => document.getElementById(id);
 const form = byId('form');
 const fields = byId('fields');
-const fileInput = byId('file');
 const toPercent = fraction => Number((Number(fraction) * 100).toPrecision(12));
 const toFraction = percent => Number((percent / 100).toPrecision(12));
 const BASE_KEYS = ['name', 'rarity', 'hp', 'dmg', 'cls'];
@@ -18,10 +17,11 @@ const abilities = [
   ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['mirror', 'Mirror'],
 ];
 const defaultChance = {flashbang: 10, slam: 5, darkMagic: 10, pounce: POUNCE_CHANCE * 100, grab: POUNCE_CHANCE * 100, strangle: POUNCE_CHANCE * 100};
-let session; // {creatures, filename, handle, text}
+let session; // {text}: the roster as it was last loaded or saved
 let controls = [];
 let busy = false;
-let useFileInput = typeof window.showOpenFilePicker !== 'function';
+
+const NEW_CREATURE = {name: '', rarity: 'Common', cls: null, hp: 10, dmg: 1, abilities: []};
 
 // ----- roster.json <-> table -----
 // In roster.json an ability looks like  "burn": {"rounds": 3, "chance": 1}
@@ -63,10 +63,9 @@ function fromJson(list) {
   });
 }
 // One creature per line, so changes are easy to see on GitHub
-function toJsonText(creatures, values) {
-  const lines = creatures.map((c, i) => {
-    const v = values[i];
-    const out = {name: c.name, rarity: v.rarity, hp: v.hp, dmg: v.dmg, cls: v.cls};
+function toJsonText(values) {
+  const lines = values.map(v => {
+    const out = {name: v.name, rarity: v.rarity, hp: v.hp, dmg: v.dmg, cls: v.cls};
     for (const ability of v.abilities) out[ability.type] = writeAbility(ability);
     return '  ' + JSON.stringify(out).replace(/,"/g, ', "').replace(/":/g, '": ');
   });
@@ -157,33 +156,66 @@ function abilitySlot(name, index, original = {type: ''}) {
   type.addEventListener('change', () => showSettings(slot, type.value === original.type ? original : {}));
   return slot;
 }
-function renderRows(creatures) {
-  const tableBody = byId('rows');
-  tableBody.replaceChildren();
-  controls = creatures.map(c => {
-    const tr = document.createElement('tr');
-    const heading = document.createElement('th');
-    heading.scope = 'row';
-    heading.textContent = c.name;
-    tr.append(heading);
-    const abilityCell = document.createElement('div');
-    abilityCell.className = 'ability-slots';
-    const slots = [0, 1].map(index => abilitySlot(c.name, index, c.abilities[index]));
-    abilityCell.append(...slots.map(slot => slot.wrapper));
-    const row = {
-      slots,
-      rarity: selectField(`${c.name} rarity`, RARITIES.map(r => [r.n, r.n]), c.rarity),
-      cls: selectField(`${c.name} class`, [...CLASSES.map(k => [String(k.v), k.n]), ['null', 'Unassigned']], String(c.cls)),
-      hp: numberField(`${c.name} HP`, c.hp, Number.MIN_VALUE),
-      dmg: numberField(`${c.name} damage`, c.dmg, 0),
-    };
-    for (const control of [row.rarity, row.cls, row.hp, row.dmg, abilityCell]) tr.insertCell().append(control);
-    tableBody.append(tr);
-    return row;
+function deleteButton(row) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'delete';
+  button.textContent = '✕';
+  button.title = 'Delete this creature';
+  button.setAttribute('aria-label', 'Delete creature');
+  button.addEventListener('click', () => {
+    const name = row.name() || 'this new creature';
+    if (!window.confirm(`Delete ${name}? It disappears from the game when you save.`)) return;
+    row.tr.remove();
+    controls = controls.filter(r => r !== row);
+    syncButtons();
   });
+  return button;
+}
+// Existing creatures keep their name (sprites and the rules use it); new ones get a name box.
+function addRow(c, isNew = false) {
+  const tr = document.createElement('tr');
+  const picture = document.createElement('img');
+  picture.className = 'sprite';
+  picture.alt = '';
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  let nameInput;
+  if (isNew) {
+    nameInput = document.createElement('input');
+    nameInput.required = true;
+    nameInput.placeholder = 'Name';
+    nameInput.setAttribute('aria-label', 'New creature name');
+    nameInput.addEventListener('input', () => { picture.src = spriteUrl(nameInput.value.trim()); });
+    heading.append(nameInput);
+  } else {
+    heading.textContent = c.name;
+  }
+  const label = c.name || 'New creature';
+  picture.src = spriteUrl(c.name);
+  const abilityCell = document.createElement('div');
+  abilityCell.className = 'ability-slots';
+  const slots = [0, 1].map(index => abilitySlot(label, index, c.abilities[index]));
+  abilityCell.append(...slots.map(slot => slot.wrapper));
+  const row = {
+    tr, slots, nameInput,
+    name: () => (nameInput ? nameInput.value.trim() : c.name),
+    rarity: selectField(`${label} rarity`, RARITIES.map(r => [r.n, r.n]), c.rarity),
+    cls: selectField(`${label} class`, [...CLASSES.map(k => [String(k.v), k.n]), ['null', 'Unassigned']], String(c.cls)),
+    hp: numberField(`${label} HP`, c.hp, Number.MIN_VALUE),
+    dmg: numberField(`${label} damage`, c.dmg, 0),
+  };
+  tr.insertCell().append(picture);
+  tr.append(heading);
+  for (const control of [row.rarity, row.cls, row.hp, row.dmg, abilityCell]) tr.insertCell().append(control);
+  tr.insertCell().append(deleteButton(row));
+  byId('rows').append(tr);
+  controls.push(row);
+  return row;
 }
 function currentValues() {
   return controls.map(row => ({
+    name: row.name(),
     rarity: row.rarity.value,
     cls: row.cls.value === 'null' ? null : Number(row.cls.value),
     hp: row.hp.valueAsNumber,
@@ -196,112 +228,90 @@ function currentValues() {
   }));
 }
 function validateForm() {
+  const names = controls.map(row => row.name().toLowerCase());
+  for (const row of controls) {
+    if (!row.nameInput) continue;
+    const name = row.name().toLowerCase();
+    row.nameInput.setCustomValidity(name && names.indexOf(name) !== names.lastIndexOf(name) ? 'Another creature already has this name.' : '');
+  }
   for (const {slots: [first, second]} of controls) {
     const duplicate = first.type.value && first.type.value === second.type.value;
     second.type.setCustomValidity(duplicate ? 'Choose a different second ability.' : '');
   }
   return form.reportValidity();
 }
-const changed = () => session && toJsonText(session.creatures, currentValues()) !== session.text;
+const changed = () => Boolean(session) && toJsonText(currentValues()) !== session.text;
 function syncButtons() {
   const dirty = changed();
-  byId('open').disabled = busy;
-  byId('save').disabled = busy || !dirty || !session?.handle;
-  byId('save').classList.toggle('primary', Boolean(session?.handle));
-  byId('download').disabled = busy || !dirty;
-  byId('open').classList.toggle('primary', !session?.handle);
+  byId('save').disabled = busy || !dirty;
+  byId('add').disabled = busy || !session;
+  byId('caption').textContent = `${controls.length} creatures · src/data/roster.json${dirty ? ' · unsaved changes' : ''}`;
   fields.disabled = busy;
   return dirty;
 }
-function load(list, filename, handle) {
+function load(list) {
   const creatures = fromJson(list);
-  session = {creatures, filename, handle, text: ''};
-  renderRows(creatures);
-  session.text = toJsonText(creatures, currentValues());
-  byId('caption').textContent = `${creatures.length} creatures · ${filename}`;
+  byId('rows').replaceChildren();
+  controls = [];
+  for (const c of creatures) addRow(c);
+  session = {text: toJsonText(currentValues())};
   form.hidden = false;
   syncButtons();
 }
-async function readJson(file) {
-  const text = new TextDecoder('utf-8', {ignoreBOM: true}).decode(await file.arrayBuffer());
-  try { return JSON.parse(text); }
-  catch (error) { throw new Error(`${file.name} is not valid JSON: ${error.message}`); }
-}
-const allowOpen = () => !syncButtons() || window.confirm('Discard unsaved roster edits and open another file?');
 
-// ----- buttons -----
-byId('open').addEventListener('click', async () => {
-  if (!allowOpen()) return;
-  if (useFileInput) { fileInput.click(); return; }
-  busy = true; syncButtons();
-  let handle;
+// ----- talking to the dev server -----
+async function loadFromServer() {
   try {
-    [handle] = await window.showOpenFilePicker({id: 'creature-battle-roster', types: [{description: 'Creature roster', accept: {'application/json': ['.json']}}]});
-    const file = await handle.getFile();
-    load(await readJson(file), file.name, handle);
-    say('Edit the roster, then select Save roster.json. The game reloads by itself if npm run dev is running.');
+    let text;
+    try {
+      // Without the dev server (or with an old one) there is no /__roster: show how to start it.
+      const response = await fetch('/__roster');
+      text = (await response.json()).text;
+      if (typeof text !== 'string') throw new Error();
+    } catch {
+      throw new Error();
+    }
+    load(JSON.parse(text));
+    say('Change anything in the table, then click Save. The game reloads by itself.');
   } catch (error) {
-    if (error.name === 'AbortError') return;
-    if (!handle) { useFileInput = true; say('Direct file access is unavailable here. Choose Open roster.json again to use download mode.', true); }
-    else say(error.message, true);
+    say(error.message
+      ? `roster.json has a problem: ${error.message}`
+      : 'The roster editor only works while the game runs on your computer. In the project folder, run npm run dev, then open http://localhost:5173/roster-editor.html', true);
+  }
+}
+byId('save').addEventListener('click', async () => {
+  if (!validateForm()) return;
+  const updated = toJsonText(currentValues());
+  const {problems} = checkRoster(JSON.parse(updated));
+  if (problems.length) { say(problems[0].replace(/ It has been left out.*/, ''), true); return; }
+  busy = true; syncButtons();
+  try {
+    const response = await fetch('/__roster', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: updated});
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.problems?.join(' ') || `the dev server answered ${response.status}`);
+    session.text = updated;
+    for (const row of controls) if (row.nameInput) row.nameInput.readOnly = true;
+    say(`Saved roster.json at ${new Date().toLocaleTimeString()}. The game has reloaded with your changes.`);
+  } catch (error) {
+    say(`Not saved: ${error.message === 'Failed to fetch' ? 'the dev server is not running (run npm run dev).' : error.message}`, true);
   } finally {
     busy = false; syncButtons();
   }
 });
-fileInput.addEventListener('change', async () => {
-  const file = fileInput.files[0];
-  if (!file) return;
-  busy = true; syncButtons();
-  try {
-    load(await readJson(file), file.name, null);
-    say('Edit the roster, then download the updated file and put it in place of src/data/roster.json.');
-  } catch (error) {
-    say(error.message, true);
-  } finally {
-    fileInput.value = ''; busy = false; syncButtons();
-  }
+byId('add').addEventListener('click', () => {
+  const row = addRow(NEW_CREATURE, true);
+  row.tr.scrollIntoView({block: 'center'});
+  row.nameInput.focus();
+  syncButtons();
+  say('New creature added at the bottom. Its class starts as Unassigned, and it shows a question mark until someone draws its sprite in src/sprites.js.');
 });
 form.addEventListener('input', syncButtons);
 form.addEventListener('change', syncButtons);
 form.addEventListener('submit', event => event.preventDefault());
-
-byId('save').addEventListener('click', async () => {
-  if (!validateForm()) return;
-  const {handle, creatures} = session;
-  const updated = toJsonText(creatures, currentValues());
-  busy = true; syncButtons();
-  try {
-    if (await handle.requestPermission({mode: 'readwrite'}) !== 'granted') {
-      say('Save permission was declined. Download updated file is still available.', true);
-      return;
-    }
-    const stream = await handle.createWritable();
-    await stream.write(updated);
-    await stream.close();
-    session.text = updated;
-    say('Saved roster.json. Refresh the game to see your changes.');
-  } catch (error) {
-    say(`Could not save roster.json. ${error.message}`, true);
-  } finally {
-    busy = false; syncButtons();
-  }
-});
-byId('download').addEventListener('click', () => {
-  if (!validateForm()) return;
-  const updated = toJsonText(session.creatures, currentValues());
-  const url = URL.createObjectURL(new Blob([updated], {type: 'application/json;charset=utf-8'}));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'roster.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-  say('Downloaded roster.json. Put it in place of src/data/roster.json in your copy of the game.');
-});
 window.addEventListener('beforeunload', event => {
-  if (!syncButtons()) return;
+  if (busy || !syncButtons()) return;
   event.preventDefault();
   event.returnValue = true;
 });
 
-load(builtIn, 'built into this version of the game', null);
-say('These are the creatures in this version of the game. Open roster.json to save changes.');
+loadFromServer();

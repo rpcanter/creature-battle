@@ -6,6 +6,9 @@ import {ROSTER, rosterProblems, wheelRoster, checkRoster} from '../src/roster.js
 import {createGame, newMember, nextRound, boosted, alive} from '../src/battle.js';
 import {draftRed, redTiers} from '../src/campaign.js';
 import {pick} from '../src/util.js';
+import {readFileSync} from 'node:fs';
+import {checkRosterText} from '../tools/roster-plugin.js';
+import schema from '../src/data/roster.schema.json';
 
 // Makes a fight with the named creatures. Math.random is fixed so results are the same every time.
 function fight(blue, red, {mode = 'free', random = 0.99} = {}) {
@@ -170,5 +173,30 @@ describe('sprites', () => {
         for (const ch of row) if (ch !== '.') expect(s.pal[ch], `${c.name} row ${y + 1} letter ${ch}`).toBeTruthy();
       });
     }
+  });
+});
+
+// ----- roster editor saving (tools/roster-plugin.js) and the roster schema -----
+
+describe('roster editor saving', () => {
+  const text = readFileSync(new URL('../src/data/roster.json', import.meta.url), 'utf8');
+  it('accepts the current roster', () => {
+    expect(checkRosterText(text)).toEqual([]);
+  });
+  it('refuses broken JSON, typos and unknown fields', () => {
+    expect(checkRosterText('[{"name": "Wolf",')[0]).toMatch(/not valid JSON/);
+    expect(checkRosterText('[]')[0]).toMatch(/at least one creature/);
+    expect(checkRosterText('[{"name": "Wolf", "rarity": "Rar", "hp": 30, "dmg": 4, "cls": 2}]')[0]).toMatch(/unknown rarity/);
+    expect(checkRosterText('[{"name": "Wolf", "rarity": "Rare", "hp": 30, "dmg": 4, "cls": 2, "burnn": {"rounds": 2, "chance": 1}}]')[0]).toMatch(/unknown fields: burnn/);
+  });
+});
+
+describe('roster schema', () => {
+  const props = schema.items.properties;
+  it('knows every field used in roster.json', () => {
+    for (const c of ROSTER) for (const key of Object.keys(c)) expect(props, `${c.name}.${key}`).toHaveProperty(key);
+  });
+  it('lists the same rarities as the game', () => {
+    expect(props.rarity.enum).toEqual(RARITIES.map(r => r.n));
   });
 });

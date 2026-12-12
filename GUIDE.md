@@ -58,7 +58,18 @@ The abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`
 
 ### The roster editor
 
-With `npm run dev` running, open http://localhost:5173/roster-editor.html. Click **Open roster.json**, pick `src/data/roster.json` in your project folder, change things in the table and click **Save roster.json**. Saving straight to the file works in Chrome and Edge; other browsers download a new `roster.json` that you put in place of the old one.
+With `npm run dev` running, open http://localhost:5173/roster-editor.html in any browser.
+
+- **Change** anything in the table and click **Save**. It goes straight into `src/data/roster.json`, and the game tab reloads by itself with the new numbers.
+- **Add creature** puts an empty row at the bottom. Give it a name and stats. Its class starts as Unassigned, and it shows a question mark until you draw its sprite.
+- **✕** deletes a creature when you save.
+- Mistakes such as a missing name or two creatures with the same name are caught before saving, and nothing is saved until they're fixed.
+
+The editor is a tool for your own computer only: it isn't on the published website. Saving changes only the file in your project; publish it the usual way, with a branch and a pull request.
+
+### Editing roster.json by hand
+
+Open the project folder in VS Code and edit `src/data/roster.json`. VS Code uses `src/data/roster.schema.json` to underline mistakes (a typo in a rarity or an ability, a missing `hp`) and to suggest field names as you type. Hover over a field to see what it does. If you add a new ability to the game, add it to the schema too (`npm test` reminds you).
 
 ## Creature pictures: `src/sprites.js`
 

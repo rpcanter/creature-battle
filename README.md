@@ -25,7 +25,9 @@ There are two modes:
 | `src/stage.js` | The battle stage where the teams face each other |
 | `src/style.css` | How the game looks |
 | `index.html` | The page itself |
-| `roster-editor.html`, `src/editor.js` | A table for editing the creatures |
+| `roster-editor.html`, `src/editor.js` | A table for editing the creatures (with `npm run dev` only) |
+| `tools/roster-plugin.js` | Lets the roster editor save to `roster.json` |
+| `src/data/roster.schema.json` | Describes a creature, so VS Code can spot typos in `roster.json` |
 | `tests/battle.test.js` | Automatic checks of the game rules |
 | `DESIGN.md` | The design document with all the game rules |
 | `GUIDE.md` | How to change the game and publish your changes |
