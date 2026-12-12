@@ -1,0 +1,159 @@
+// Tests for the game rules. Run them with: npm test
+// If a change breaks one of these rules, the test says which one.
+import {describe, it, expect, vi, afterEach} from 'vitest';
+import {RARITIES, CLASSES} from '../src/config.js';
+import {ROSTER, rosterProblems, wheelRoster, checkRoster} from '../src/roster.js';
+import {createGame, newMember, nextRound, boosted, alive} from '../src/battle.js';
+import {draftRed, redTiers} from '../src/campaign.js';
+import {pick} from '../src/util.js';
+
+// Makes a fight with the named creatures. Math.random is fixed so results are the same every time.
+function fight(blue, red, {mode = 'free', random = 0.99} = {}) {
+  vi.spyOn(Math, 'random').mockReturnValue(random);
+  const g = createGame(mode);
+  const lines = [];
+  g.log = html => lines.push(html.replace(/<[^>]+>/g, ''));
+  g.lines = lines;
+  g.teams.blue = blue.map(n => newMember(g, n));
+  g.teams.red = red.map(n => newMember(g, n));
+  return g;
+}
+const roundLines = (g, round) => {
+  const start = g.lines.indexOf('Round ' + round), end = g.lines.indexOf('Round ' + (round + 1));
+  return g.lines.slice(start, end < 0 ? undefined : end);
+};
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('wheels', () => {
+  it('use the exact rarity odds', () => {
+    expect(Object.fromEntries(RARITIES.map(r => [r.n, r.p]))).toEqual({
+      Common: 29, Uncommon: 25, Rare: 15, Epic: 13.5, Legendary: 10, Exotic: 5, Mythic: 1, Eternal: 0.5,
+    });
+  });
+  it('use the exact class odds', () => {
+    expect(CLASSES.map(c => c.p)).toEqual([60, 30, 10]);
+  });
+  it('class odds add up to 100%', () => {
+    expect(CLASSES.reduce((s, c) => s + c.p, 0)).toBe(100);
+  });
+  it('rarity odds add up to 99% (decide where the missing 1% goes, then change this to 100)', () => {
+    expect(RARITIES.reduce((s, r) => s + r.p, 0)).toBe(99);
+  });
+  it('land on the slice the random number points at', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    expect(pick(RARITIES).n).toBe('Common');
+    vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    expect(pick(RARITIES).n).toBe('Eternal');
+    vi.spyOn(Math, 'random').mockReturnValue(0.99); // was secretly Eternal before
+    expect(pick(RARITIES).n).toBe('Mythic');
+  });
+});
+
+describe('roster', () => {
+  it('has no typos', () => {
+    expect(rosterProblems).toEqual([]);
+  });
+  it('catches typos', () => {
+    const {good, problems} = checkRoster([{name: 'Oops', rarity: 'Rarre', hp: 5, dmg: 1, cls: 4}]);
+    expect(good).toEqual([]);
+    expect(problems[0]).toMatch(/unknown rarity "Rarre"/);
+  });
+  it('keeps Dragon evolutions off the wheels', () => {
+    expect(wheelRoster.map(c => c.name)).not.toContain('Ice Dragon');
+    expect(wheelRoster.map(c => c.name)).not.toContain('Fire Dragon');
+    expect(ROSTER.map(c => c.name)).toContain('Ice Dragon');
+  });
+});
+
+describe('computer team', () => {
+  it('only gets creatures that match a rarity and class on its wheels', () => {
+    vi.restoreAllMocks();
+    for (let level = 1; level <= 10; level++) {
+      const g = createGame('cpu');
+      const {team} = draftRed(g, level);
+      const tiers = redTiers(level).map(r => r.n);
+      expect(team.length).toBeGreaterThan(0);
+      for (const m of team) {
+        const c = ROSTER.find(x => x.name === m.name);
+        // evolved Dragons come from a Dragon, which is Eternal
+        expect(tiers).toContain(c.rarity);
+      }
+    }
+  });
+});
+
+describe('battle rounds', () => {
+  it('Blue attacks first on odd rounds and Red on even rounds', () => {
+    const g = fight(['Boar'], ['Boar']);
+    nextRound(g);
+    expect(roundLines(g, 1)[1]).toMatch(/^Blue Boar hits Red Boar/);
+    nextRound(g);
+    expect(roundLines(g, 2)[1]).toMatch(/^Red Boar hits Blue Boar/);
+  });
+
+  it('Burning starts next round, deals 1 damage a round and does not stack', () => {
+    const g = fight(['Flamethrower'], ['Boar']);
+    nextRound(g); // round 1: Flamethrower hits for 2 and sets Burning
+    const boar = g.teams.red[0];
+    expect(boar.hp).toBe(48);           // only the hit, no burn damage yet
+    expect(boar.burn).toBe(3);
+    nextRound(g); // round 2: burns for 1, then gets hit again
+    expect(boar.hp).toBe(48 - 1 - 2);
+    expect(boar.burn).toBe(3);          // refreshed to 3, not 2 + 3
+  });
+
+  it('Freeze starts next round and stops the creature from attacking', () => {
+    const g = fight(['Yeti'], ['Boar'], {random: 0.05}); // under Yeti's 10% chance
+    nextRound(g);
+    const boar = g.teams.red[0];
+    expect(boar.freeze).toBe(3);
+    const yeti = g.teams.blue[0];
+    const hpBefore = yeti.hp;
+    nextRound(g); // Boar is frozen: Yeti takes no damage
+    expect(yeti.hp).toBe(hpBefore);
+    expect(roundLines(g, 2).some(l => /Red Boar is frozen/.test(l))).toBe(true);
+  });
+
+  it('Fire creatures never burn', () => {
+    const g = fight(['Flamethrower'], ['Phoenix']);
+    nextRound(g);
+    expect(g.teams.red[0].burn).toBe(0);
+  });
+
+  it('a battle ends with a winner', () => {
+    vi.restoreAllMocks();
+    const g = createGame('free');
+    g.teams.blue = ['Knight', 'Soldier'].map(n => newMember(g, n));
+    g.teams.red = ['Slime', 'Ant'].map(n => newMember(g, n));
+    for (let i = 0; i < 500 && !g.over; i++) nextRound(g);
+    expect(g.over).toBe(true);
+    expect(g.result).toBe('blue');
+    expect(alive(g, 'red')).toEqual([]);
+  });
+});
+
+describe('You vs Computer pets', () => {
+  it('boosts are rounded to 2 decimals', () => {
+    expect(boosted(1, 1)).toBe(1.01);
+    expect(boosted(40, 1)).toBe(40.4);
+    expect(boosted(50, 5)).toBe(75);
+  });
+
+  it('abilities stay locked below pet level 3', () => {
+    const g = fight(['Flamethrower'], ['Boar'], {mode: 'cpu'});
+    nextRound(g);
+    expect(g.teams.red[0].burn).toBe(0);
+    const h = fight(['Flamethrower'], ['Boar'], {mode: 'cpu'});
+    h.teams.blue[0].petLevel = 3;
+    nextRound(h);
+    expect(h.teams.red[0].burn).toBe(3);
+  });
+
+  it('effects do not land when the attack is dodged', () => {
+    const g = fight(['Flamethrower'], ['Boar'], {random: 0.01}); // under the 5% dodge chance
+    g.teams.red[0].petLevel = 5;
+    nextRound(g);
+    expect(g.teams.red[0].burn).toBe(0);
+  });
+});

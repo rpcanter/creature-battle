@@ -1,86 +1,86 @@
 # How to change the game
 
-The whole game is one file, `index.html`. Every change you save on GitHub goes live at
-https://rpcanter.github.io/creature-battle/ about a minute later.
+The game is split into a few files, each with one job. Every change that lands on `main` is tested, built and goes live at https://rpcanter.github.io/creature-battle/ a couple of minutes later. If a test fails, the live game doesn't change, so a mistake can't break it.
 
-## The quickest way: edit on the GitHub website
+## Setting up your computer (once)
 
-1. Open `index.html` in the project on GitHub.
-2. Click the pencil icon ("Edit this file").
-3. Make your change.
-4. Click **Commit changes**, write a short note about what you changed (for example "Give Boar class 1"), and confirm.
-5. Wait about a minute, then reload the game page.
+1. Install [Node.js](https://nodejs.org) (the LTS version).
+2. Open a terminal in your copy of the project (the folder with `package.json`).
+3. Run `npm install`. This downloads Vite (runs the game while you work) and Vitest (runs the tests) into a `node_modules` folder. That folder is never uploaded to GitHub.
 
-Made a mistake? Every saved version is kept. Open the file's **History** to see old versions and copy back the bit that worked.
+## Every time you work on the game
 
-## Where things are in `index.html`
-
-Scroll down to the line `// ===== CREATURE ROSTER =====`. Everything below is the game's data, and it's the easiest place to start.
-
-### Give a creature a class
-
-Find the creature and change `cls:null` to `cls:1`, `cls:2` or `cls:3`:
-
-```js
-{name:'Boar',         rarity:'Rare',      hp:50,   dmg:2,  cls:1},
+```
+npm run dev
 ```
 
-It can now come out of the wheels.
+Open the address it shows (usually http://localhost:5173). Leave it running: whenever you save a file, the page updates by itself. Press **Ctrl+C** in the terminal to stop it.
 
-### Change HP or damage
+Before you push, run the tests:
 
-Change the numbers after `hp:` and `dmg:`.
-
-### Add a new creature
-
-Copy a line, paste it below, and change the values. Keep the comma at the end of the line.
-
-```js
-{name:'Wolf',         rarity:'Rare',      hp:30,   dmg:6,  cls:2},
+```
+npm test
 ```
 
-The rarity must be spelt exactly like one on the wheel: `Common`, `Uncommon`, `Rare`, `Epic`, `Legendary`, `Exotic`, `Mythic` or `Eternal`.
+All green means the game rules still work. A red test tells you which rule broke.
 
-### Give a creature Burning or Freeze
+## Where things are
 
-Add `burn:{...}` or `freeze:{...}` at the end of its line. `chance:1` means 100%, `chance:0.25` means 25%.
+| I want to change… | File |
+| --- | --- |
+| A creature's stats, class or abilities, or add a creature | `src/data/roster.json` (or the roster editor) |
+| Wheel odds, battle speed, You vs Computer numbers | `src/config.js` |
+| How a fight works | `src/battle.js` |
+| How the computer builds its team, or saving | `src/campaign.js` |
+| What's on the screen, buttons | `src/main.js` and `index.html` |
+| Colours and layout | `src/style.css` |
 
-```js
-{name:'Wolf', rarity:'Rare', hp:30, dmg:6, cls:2, freeze:{rounds:2, chance:0.25}},
+## Creatures: `src/data/roster.json`
+
+One creature per line:
+
+```json
+{"name": "Boar", "rarity": "Rare", "hp": 50, "dmg": 2, "cls": 2},
 ```
 
-### Change the wheel odds
+- **Add a creature:** copy a line, paste it below and change the values. Every line ends with a comma except the last one.
+- **Rarity** must be spelt exactly like one on the wheel: `Common`, `Uncommon`, `Rare`, `Epic`, `Legendary`, `Exotic`, `Mythic` or `Eternal`.
+- **Class** is `1`, `2`, `3`, or `null` for "not chosen yet". A creature with `null` never comes out of the wheels.
+- **Abilities** go at the end. `chance` 1 means 100%, 0.25 means 25%:
 
-Just below the roster you'll find `RARITIES` and `CLASSES`. The `p:` numbers are the percentages. Each list must still add up to 100.
-
-### Change the battle speed
-
-`const ROUND_MS = 1500;` is the time between rounds in milliseconds. 1500 is 1.5 seconds.
-
-### Make You vs Computer easier or harder
-
-Just below `ROUND_MS` you'll find three settings:
-
-```js
-const START_SPINS = 6;                  // your spins on level 1
-const SPINS_PER_WIN = 3;                // extra spins after each level you win
-const cpuSpins = level => 2 + 4 * level; // computer's spins on each level
+```json
+{"name": "Wolf", "rarity": "Rare", "hp": 30, "dmg": 6, "cls": 2, "freeze": {"rounds": 2, "chance": 0.25}},
 ```
 
-More spins for you makes it easier. A bigger number in `cpuSpins` makes the computer stronger. For example `level => 5 * level` gives it 5 spins on level 1, 10 on level 2 and 15 on level 3.
+The abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`, `chance`; venom also `damage`), `flashbang` and `darkMagic` (`chance`), `pounce`, `grab`, `strangle` and `slam` (`chance`, optional `cooldown`), `thorns` (damage number), `rebirth` (share of HP, for example 0.25) and `mirror` (`cooldown`).
+
+### The roster editor
+
+With `npm run dev` running, open http://localhost:5173/roster-editor.html. Click **Open roster.json**, pick `src/data/roster.json` in your project folder, change things in the table and click **Save roster.json**. Saving straight to the file works in Chrome and Edge; other browsers download a new `roster.json` that you put in place of the old one.
+
+## Settings: `src/config.js`
+
+- `RARITIES` and `CLASSES`: the wheel odds (`p:` is the percentage) and colours.
+- `ROUND_MS = 1500`: time between rounds in milliseconds.
+- You vs Computer: `START_SPINS`, `SPINS_PER_WIN`, `cpuSpins`, `PET_BOOST`, `UPGRADE_COST`, `ELIMINATION_COINS` and so on. Each has a comment saying what it does.
+
+## The tests: `tests/battle.test.js`
+
+Each test checks one rule, for example "Burning starts next round and doesn't stack" or "the wheels use the exact odds". When you change a rule on purpose (say Yeti's Freeze becomes 4 rounds), a test may fail because it still expects the old rule. Update that test so it describes the new rule.
+
+When you add a new ability, add a test for it too. You can ask Codex or Claude: "add a test for the new ability".
 
 ## If the game stops working after a change
 
-The game shows a yellow message at the top of the page saying what's wrong:
+- **Yellow message at the top of the page**, for example "Boar has an unknown rarity…": that creature is left out until you fix its line. The rest of the game still works.
+- **Red error screen from Vite while `npm run dev` runs:** it names the file and line. In `roster.json` this is usually a missing comma or quote mark.
+- For more detail, press **F12** in the browser and open the **Console** tab.
 
-- **"The game hit an error … (index.html line 180)"**: usually a missing comma, quote mark or bracket. Look at that line and the one above it.
-- **"Boar has an unknown rarity …"** (or a wrong class, missing HP and so on): that creature is left out of the game until you fix its line. The rest of the game still works.
+## Publishing
 
-For more detail, press **F12** in the browser and open the **Console** tab.
+Commit and push to `main` (or merge a pull request). GitHub runs the tests, builds the game and publishes it. You can watch it under the **Actions** tab on GitHub: a green tick means it's live, a red cross means a test failed and the live game didn't change.
 
-## Testing before you publish
-
-Download `index.html`, edit it in a text editor (VS Code is free and good), and double-click it to try your change. When it works, upload it to GitHub with **Add file → Upload files**.
+Editing a file straight on github.com still works: the same checks run when you commit.
 
 ## Keep the design document up to date
 
