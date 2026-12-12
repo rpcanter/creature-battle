@@ -99,8 +99,19 @@ ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .filters button{min-height:36px;font-size:14px;padding:0 12px;background:transparent;border:2px solid var(--line)}
 .filters button[aria-pressed=true]{background:var(--line)}
 footer{color:var(--mute);font-size:14px;padding-block:20px 40px}
+.oops{background:var(--gold);color:#241a00;padding:12px 14px;border-radius:10px;margin:16px 0 0;font-weight:800}
 @media(prefers-reduced-motion:reduce){.wheel svg{transition-duration:.3s}.mem.hit{animation:none}.bar span{transition:none}}
 </style>
+<script>
+// Shows problems at the top of the page instead of leaving it blank
+function oops(msg) {
+  const d = document.createElement('div');
+  d.className = 'oops';
+  d.textContent = msg;
+  (document.querySelector('main') || document.body).prepend(d);
+}
+addEventListener('error', e => oops(`The game hit an error: ${e.message} (index.html line ${e.lineno}). Check that line and the one above it for a missing comma, quote mark or bracket.`));
+</script>
 </head>
 <body>
 <header><div class="wrap">
@@ -205,6 +216,21 @@ const CLASSES = [
 ];
 const ROUND_MS = 1500;
 
+// Check the roster for typos. Bad creatures are left out and listed at the top of the page.
+for (let i = ROSTER.length - 1; i >= 0; i--) {
+  const c = ROSTER[i], name = c.name || `Creature number ${i + 1}`, bad = [];
+  if (!c.name) bad.push('has no name');
+  else if (ROSTER.findIndex(x => x.name === c.name) !== i) bad.push('has the same name as another creature');
+  if (!RARITIES.some(r => r.n === c.rarity)) bad.push(`has an unknown rarity "${c.rarity}" (use ${RARITIES.map(r => r.n).join(', ')})`);
+  if (![null, 1, 2, 3].includes(c.cls)) bad.push(`has class ${c.cls}, but it must be 1, 2, 3 or null`);
+  if (!(c.hp > 0)) bad.push('needs hp above 0');
+  if (!(c.dmg >= 0)) bad.push('needs a dmg number');
+  if (bad.length) {
+    oops(`${name} ${bad.join(' and ')}. It has been left out of the game until this is fixed.`);
+    ROSTER.splice(i, 1);
+  }
+}
+
 const $ = id => document.getElementById(id);
 const rc = r => RARITIES.find(x => x.n === r).c;
 const byName = n => ROSTER.find(x => x.name === n);
@@ -275,9 +301,10 @@ function render() {
   hits.clear();
   $('roundLbl').textContent = 'Round ' + round;
   const ready = teams.blue.length && teams.red.length;
-  $('start').disabled = !ready || over || !!timer;
+  // no battling while the wheels are spinning, or the spun creature would be lost
+  $('start').disabled = !ready || over || !!timer || spinning;
   $('pause').disabled = !timer;
-  $('next').disabled = !ready || over || !!timer;
+  $('next').disabled = !ready || over || !!timer || spinning;
   $('reset').disabled = round === 0 && !timer;
   $('spinB').disabled = $('spinR').disabled = spinning || locked();
   document.querySelectorAll('.card .add button').forEach(b => b.disabled = locked());
@@ -385,11 +412,10 @@ function nextRound() {
 }
 
 function start() {
-  if (timer || over || !teams.blue.length || !teams.red.length) return;
+  if (timer || over || spinning || !teams.blue.length || !teams.red.length) return;
   if (round === 0) log('The battle begins!', 'win');
   timer = setInterval(nextRound, ROUND_MS);
-  nextRound();
-  render();
+  nextRound(); // this redraws the page, so no extra render() here (it would cancel the hit shake)
 }
 function stop() { clearInterval(timer); timer = null; }
 function pause() { stop(); render(); }
@@ -500,7 +526,7 @@ document.addEventListener('click', e => {
 });
 $('start').onclick = start;
 $('pause').onclick = pause;
-$('next').onclick = () => { if (round === 0) log('The battle begins!', 'win'); nextRound(); };
+$('next').onclick = () => { if (spinning) return; if (round === 0) log('The battle begins!', 'win'); nextRound(); };
 $('reset').onclick = resetBattle;
 $('spinB').onclick = () => spinFor('blue');
 $('spinR').onclick = () => spinFor('red');

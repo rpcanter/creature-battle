@@ -59,7 +59,12 @@ Just below the roster you'll find `RARITIES` and `CLASSES`. The `p:` numbers are
 
 ## If the game stops working after a change
 
-Usually it's a missing comma, quote mark or bracket. Compare your line with the one above it. In the browser, press **F12** and open the **Console** tab: a red message there tells you the line number with the problem.
+The game shows a yellow message at the top of the page saying what's wrong:
+
+- **"The game hit an error … (index.html line 180)"**: usually a missing comma, quote mark or bracket. Look at that line and the one above it.
+- **"Boar has an unknown rarity …"** (or a wrong class, missing HP and so on): that creature is left out of the game until you fix its line. The rest of the game still works.
+
+For more detail, press **F12** in the browser and open the **Console** tab.
 
 ## Testing before you publish
 
