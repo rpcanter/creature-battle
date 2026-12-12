@@ -190,3 +190,35 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .snd{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;cursor:pointer}
 .snd:hover{background:rgba(255,255,255,.16)}
 .snd[aria-pressed="false"]{opacity:.7}
+
+/* ===== PANEL BAR: inventory, upgrade costs, history (one open at a time) ===== */
+.panelbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.panelbar button{min-height:40px;background:var(--panel);border:2px solid var(--line);font-size:15px}
+.panelbar button[aria-expanded=true]{border-color:var(--gold);background:#1c3a24}
+.panelbar button[aria-expanded]::after{content:" ▾";color:var(--mute)}
+.panelbar button[aria-expanded=true]::after{content:" ▴"}
+.modebar .spin{min-height:44px;font-size:16px}
+
+/* ===== SPIN POP-UP ===== */
+.spin-dialog{width:min(760px,94vw);max-height:94vh;overflow:auto;border:4px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);padding:18px}
+.spin-dialog::backdrop{background:rgba(0,0,0,.72)}
+.spin-dialog h2{font-size:28px;margin:0 0 12px;text-align:center}
+.spin-dialog .wheels{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.spin-dialog .wheel{width:min(100%,260px)}
+.spin-dialog .odds,.spin-dialog .last-spins{display:none}
+.spin-dialog.viewing .odds{display:grid}
+.spin-dialog.viewing .last-spins{display:grid;gap:10px;margin-top:14px}
+.spin-status{text-align:center;font-size:18px;font-weight:800;min-height:1.6em;margin:12px 0 0}
+.reveal{margin-top:12px}
+.reveal-card{display:flex;align-items:center;gap:16px;justify-content:center;background:var(--panel);border:3px solid var(--rc,var(--line));border-radius:16px;padding:14px 18px;text-align:left}
+.reveal-card .fr{width:96px;height:96px;flex:none;border-radius:16px;padding:5px}
+.reveal-card b{display:block;font-family:"Lilita One",sans-serif;font-size:30px;line-height:1.1;color:var(--rc,var(--ink))}
+.reveal-card small{display:block;color:var(--mute);font-size:14px}
+.reveal-card p{margin:6px 0 0;font-weight:800}
+.reveal-card.empty{border-color:#a0623c}
+.reveal-card.empty b{color:#ffd0a0}
+.reveal.pop .reveal-card{animation:reveal-pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes reveal-pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.dialog-actions{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.dialog-actions .spin{background:var(--blue)}
+@media(max-width:560px){.spin-dialog{padding:12px}.spin-dialog .wheels{gap:8px}.spin-dialog .wbox{padding:8px}.spin-dialog .wbox h3{font-size:16px}.reveal-card .fr{width:72px;height:72px}.reveal-card b{font-size:24px}}

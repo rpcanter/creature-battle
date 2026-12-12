@@ -38,6 +38,8 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
     <div id="cpuStat"></div>
     <button id="newRun" type="button" hidden>New run</button>
     <button id="cpuSpin" hidden>Spin</button>
+    <button class="spin" id="spinB">Spin for Blue</button>
+    <button class="spin" id="spinR">Spin for Red</button>
   </div>
   <div class="run-panel" id="runSetup" hidden>
     <h2>Choose your lives</h2>
@@ -48,19 +50,23 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <button type="button" id="cancelRun" hidden>Cancel</button>
     </div>
   </div>
-  <details class="run-panel run-history" id="runHistory">
-    <summary>Game history</summary>
-    <div id="historyList"></div>
-  </details>
-  <details class="run-panel run-history" id="upgradeRules">
-    <summary>Pet upgrade costs</summary>
-    <ul id="upgradeList"></ul>
-  </details>
-  <details class="run-panel inventory" id="inventory" open hidden>
-    <summary id="inventoryTitle">Pet inventory</summary>
+  <!-- One panel open at a time, so the battle stays near the top of the page -->
+  <div class="panelbar" id="panelbar">
+    <button type="button" data-panel="inventory" aria-controls="inventory"><span id="inventoryTitle">Pet inventory</span></button>
+    <button type="button" data-panel="upgradeRules" aria-controls="upgradeRules">Pet upgrade costs</button>
+    <button type="button" data-panel="runHistory" aria-controls="runHistory">Game history</button>
+    <button type="button" id="showWheels">Wheels &amp; odds</button>
+  </div>
+  <div class="run-panel inventory" id="inventory" hidden>
     <p id="inventoryNote"></p>
     <ul class="inventory-list" id="inventoryList"></ul>
-  </details>
+  </div>
+  <div class="run-panel run-history" id="upgradeRules" hidden>
+    <ul id="upgradeList"></ul>
+  </div>
+  <div class="run-panel run-history" id="runHistory" hidden>
+    <div id="historyList"></div>
+  </div>
   <div class="stage" id="stage" aria-hidden="true"></div>
   <div class="arena">
     <div class="team blue" id="team-blue"></div>
@@ -81,7 +87,17 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
 </section>
 
 <section>
-  <h2>Spin the wheels</h2>
+  <h2>Creatures</h2>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="picker"></div>
+</section>
+
+<footer>Status effects begin the next round. Teams alternate attacks in lineup order. Blue goes first on odd rounds and Red goes first on even rounds.</footer>
+</main>
+
+<!-- The wheels open in this pop-up when you spin, so you always see them turn -->
+<dialog class="spin-dialog" id="spinDialog" aria-labelledby="spinTitle">
+  <h2 id="spinTitle">Spin the wheels</h2>
   <div class="wheels">
     <div class="wbox">
       <h3>Rarity wheel</h3>
@@ -93,24 +109,19 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <div class="wheel"><svg id="wC" viewBox="0 0 200 200"></svg></div>
       <div class="odds" id="oddsC"></div>
     </div>
-    <div class="wres">
-      <button class="spin" id="spinB">Spin for Blue</button>
-      <div class="res blue" id="resB"><b>Blue's last spin</b><span class="msg">No spin yet.</span></div>
-      <button class="spin" id="spinR">Spin for Red</button>
-      <div class="res red" id="resR"><b>Red's last spin</b><span class="msg">No spin yet.</span></div>
-      <p class="note" id="chanceNote"></p>
-    </div>
   </div>
-</section>
-
-<section>
-  <h2>Creatures</h2>
-  <div class="filters" id="filters"></div>
-  <div class="grid" id="picker"></div>
-</section>
-
-<footer>Status effects begin the next round. Teams alternate attacks in lineup order. Blue goes first on odd rounds and Red goes first on even rounds.</footer>
-</main>
+  <p class="spin-status" id="spinStatus" aria-live="polite"></p>
+  <div class="reveal" id="reveal" hidden></div>
+  <div class="last-spins">
+    <div class="res blue" id="resB"><b>Blue's last spin</b><span class="msg">No spin yet.</span></div>
+    <div class="res red" id="resR"><b>Red's last spin</b><span class="msg">No spin yet.</span></div>
+    <p class="note" id="chanceNote"></p>
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="spin" id="spinAgain">Spin again</button>
+    <button type="button" id="spinDone">Done</button>
+  </div>
+</dialog>
 
 </body>
 </html>
