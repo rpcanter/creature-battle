@@ -1,0 +1,98 @@
+// ===== BATTLE STAGE =====
+// The arena where the two teams face each other. It only shows what battle.js
+// decided: it never changes the fight.
+import {spriteUrl, flameUrl} from './sprites.js';
+import {byName, rarityColor} from './roster.js';
+import {alive, label} from './battle.js';
+import {reduced} from './wheels.js';
+
+const units = new Map(); // member id -> its element on the stage
+let rows = null;
+
+function makeUnit(m) {
+  const el = document.createElement('div');
+  el.className = 'u';
+  el.innerHTML = `<div class="hp"><span></span></div>
+    <div class="spr"><div class="shadow"></div><img alt="" draggable="false">
+      <div class="flames"><img alt="" src="${flameUrl()}"><img alt="" src="${flameUrl()}"></div>
+      <div class="ice"></div><div class="stars">✦ ✦</div></div>
+    <div class="un"></div>`;
+  return el;
+}
+
+// Brings the stage up to date with the teams. Called on every redraw.
+export function renderStage(g, box) {
+  if (!rows) {
+    box.innerHTML = `<div class="teams"><div class="row b"></div><div class="row r"></div></div>
+      <p class="stage-empty">Add creatures to see them line up here.</p>`;
+    rows = {blue: box.querySelector('.row.b'), red: box.querySelector('.row.r')};
+  }
+  const seen = new Set();
+  for (const t of ['blue', 'red']) {
+    const front = alive(g, t)[0];
+    const els = g.teams[t].map(m => {
+      seen.add(m.id);
+      let el = units.get(m.id);
+      if (!el) { el = makeUnit(m); units.set(m.id, el); }
+      const sprite = el.querySelector('.spr > img');
+      if (sprite.dataset.name !== m.name) { // new creature, or a Dragon that evolved
+        sprite.src = spriteUrl(m.name);
+        sprite.dataset.name = m.name;
+      }
+      el.style.setProperty('--rc', rarityColor(byName(m.name).rarity));
+      el.querySelector('.un').textContent = label(g, t, m);
+      const pct = m.hp / m.max * 100, bar = el.querySelector('.hp span');
+      bar.style.width = pct + '%';
+      bar.className = pct < 25 ? 'crit' : pct < 50 ? 'low' : '';
+      const up = m.hp > 0;
+      el.classList.toggle('dead', !up);
+      el.classList.toggle('front', up && m === front && g.round > 0);
+      el.classList.toggle('burning', up && m.burn > 0);
+      el.classList.toggle('frozen', up && m.freeze > 0);
+      el.classList.toggle('dazed', up && (m.stun > 0 || m.pouncedBy !== null));
+      el.dataset.id = m.id;
+      return el;
+    });
+    // only touch the page if the lineup changed, so running animations aren't cut off
+    const current = [...rows[t].children];
+    if (current.length !== els.length || current.some((el, i) => el !== els[i])) rows[t].replaceChildren(...els);
+  }
+  for (const id of units.keys()) if (!seen.has(id)) units.delete(id);
+  box.classList.toggle('empty', !g.teams.blue.length && !g.teams.red.length);
+}
+
+function float(el, text, cls = '') {
+  const d = document.createElement('span');
+  d.className = 'dmg ' + cls;
+  d.textContent = text;
+  el.append(d);
+  setTimeout(() => d.remove(), 950);
+}
+function flash(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth; // restart the animation
+  el.classList.add(cls);
+}
+
+// Plays this round's events (attacks, damage, defeats) one after another
+export function animateRound(g, roundMs) {
+  const events = g.events;
+  if (!events.length) return;
+  const step = reduced ? 0 : Math.min(260, (roundMs * 0.8) / events.length);
+  events.forEach((e, i) => setTimeout(() => {
+    if (e.type === 'attack') {
+      const attacker = units.get(e.id), target = units.get(e.target);
+      if (attacker) flash(attacker, e.t === 'blue' ? 'lunge-b' : 'lunge-r');
+      if (target) {
+        if (e.miss) float(target, 'Miss', 'miss');
+        else { flash(target, 'hit'); float(target, '-' + e.dealt, e.special ? 'big' : ''); }
+      }
+    } else if (e.type === 'tick') {
+      const el = units.get(e.id);
+      if (el) { flash(el, 'hit'); float(el, '-' + e.dealt, e.kind); }
+    } else if (e.type === 'rebirth') {
+      const el = units.get(e.id);
+      if (el) float(el, 'Reborn!', 'burn');
+    }
+  }, i * step));
+}

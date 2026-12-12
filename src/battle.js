@@ -1,0 +1,305 @@
+// ===== BATTLE RULES =====
+// Everything about how a fight works. No screen code here, so the tests in
+// tests/battle.test.js can run these rules directly.
+//
+// A "game" object holds the fight:
+//   teams {blue: [], red: []}, round, over, result ('blue' | 'red' | 'draw' | ''),
+//   mode ('free' | 'cpu'), uid, hits (ids hit this round),
+//   events (what happened this round, for animations),
+//   log(html, cls) and onDefeat(team, member) callbacks.
+
+import {
+  POUNCE_CHANCE, POUNCE_ESCAPE_CHANCE, BLIND_MISS_CHANCE, VENOM_ATTACK_MISS_CHANCE,
+  VENOM_ABILITY_MISS_CHANCE, BLIZZARD_MISS_CHANCE, DODGE_CHANCE, THORNS_ROUNDS,
+  DRAGON_EVOLUTIONS, FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, ATTACKS, EFFECTS,
+  PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL,
+} from './config.js';
+import {byName} from './roster.js';
+import {esc, stat} from './util.js';
+
+export const TN = {blue: 'Blue', red: 'Red'};
+export const other = t => t === 'blue' ? 'red' : 'blue';
+export const alive = (g, t) => g.teams[t].filter(m => m.hp > 0);
+
+export function createGame(mode = 'free') {
+  return {
+    teams: {blue: [], red: []}, round: 0, over: false, result: '', mode, uid: 0,
+    hits: new Set(), events: [], log() {}, onDefeat() {},
+  };
+}
+
+// Pet levels make a creature stronger. Rounded to 2 decimals, so 1 damage at +1% is 1.01.
+export function boosted(value, petLevel) {
+  if (!petLevel) return value;
+  return Math.round(value * PET_BOOST[petLevel] * 100) / 100;
+}
+
+// In Free battle every ability works. In You vs Computer they unlock at pet level 3.
+export const abilitiesUnlocked = (g, m) => g.mode === 'free' || m.petLevel >= ABILITY_PET_LEVEL;
+
+export function battleState(hp) {
+  return {hp, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
+    pouncedBy: null, holdKind: 'pounce', duelWith: null, possessed: false, cooldowns: {}, rebirthUsed: false};
+}
+
+export function evolvedName(name, petLevel) {
+  if (name !== 'Dragon' || petLevel < ABILITY_PET_LEVEL) return name;
+  return DRAGON_EVOLUTIONS[Math.random() < 0.5 ? 0 : 1];
+}
+
+export function newMember(g, name, petLevel = 0) {
+  name = evolvedName(name, petLevel);
+  const max = boosted(byName(name).hp, petLevel);
+  return {id: ++g.uid, name, petLevel, max, bountyPaid: false, ...battleState(max)};
+}
+
+// Heals everyone and clears all effects, ready for a new fight
+export function resetFight(g) {
+  g.round = 0; g.over = false; g.result = '';
+  for (const t of ['blue', 'red']) for (const m of g.teams[t]) Object.assign(m, battleState(m.max));
+}
+
+export function label(g, t, m) {
+  const same = g.teams[t].filter(x => x.name === m.name);
+  const name = m.possessed ? `Dark ${m.name}` : m.name;
+  return same.length > 1 ? `${name} #${same.indexOf(m) + 1}` : name;
+}
+export const tag = (g, t, m) => `<span class="${t[0]}">${TN[t]} ${esc(label(g, t, m))}</span>`;
+
+function damage(g, m, n) {
+  m.hp = Math.max(0, stat(m.hp - n));
+  g.hits.add(m.id);
+}
+
+function rebirth(g, t, m) {
+  const fraction = byName(m.name).rebirth;
+  if (!abilitiesUnlocked(g, m) || !fraction || m.rebirthUsed) return false;
+  m.rebirthUsed = true;
+  m.hp = Math.max(1, Math.floor(m.max * fraction));
+  g.log(`${tag(g, t, m)} rises from the ashes with ${m.hp}/${m.max} HP!`, 'ef');
+  g.events.push({type: 'rebirth', id: m.id});
+  return true;
+}
+
+function defeat(g, t, m, reason = '') {
+  g.log(`${tag(g, t, m)} is defeated${reason}!`, 'ko');
+  g.events.push({type: 'defeat', id: m.id});
+  m.pouncedBy = null;
+  for (const team of Object.values(g.teams)) {
+    for (const creature of team) if (creature.pouncedBy === m.id) creature.pouncedBy = null;
+  }
+  const partner = g.teams[t].find(creature => creature.id === m.duelWith);
+  if (partner) { partner.duelWith = null; partner.possessed = false; }
+  m.duelWith = null;
+  m.possessed = false;
+  g.onDefeat(t, m);
+}
+
+function tickDamage(g, t, m, key, amount, description) {
+  if (!m[key]) return false;
+  m[key]--;
+  damage(g, m, amount);
+  g.events.push({type: 'tick', id: m.id, dealt: amount, kind: key === 'burn' ? 'burn' : key === 'blizzard' ? 'ice' : ''});
+  g.log(`${tag(g, t, m)} takes ${amount} ${description} damage (${m.hp}/${m.max} HP).`, 'ef');
+  if (m.hp > 0 || rebirth(g, t, m)) return false;
+  defeat(g, t, m, ` by ${description}`);
+  return true;
+}
+
+function activates(g, m, ability, kind, chanceScale, poisoned) {
+  const chance = ability?.chance ?? (HOLDS[kind] ? POUNCE_CHANCE : 0);
+  if (!ability || g.round < (m.cooldowns[kind] ?? 0) || !(Math.random() < chance * chanceScale)) return false;
+  if (poisoned && Math.random() < VENOM_ABILITY_MISS_CHANCE) return false;
+  if (ability.cooldown > 0) m.cooldowns[kind] = g.round + ability.cooldown + 1;
+  return true;
+}
+
+function mirrorAttack(g, target, mirror, poisoned) {
+  if (!abilitiesUnlocked(g, target) || !mirror || g.round < (target.cooldowns.mirror ?? 0)) return false;
+  if (poisoned && Math.random() < VENOM_ABILITY_MISS_CHANCE) return false;
+  target.cooldowns.mirror = g.round + (mirror.cooldown ?? 2) + 1;
+  return true;
+}
+
+function possess(g, t, member) {
+  if (byName(member.name).darkMagic || member.duelWith !== null) return;
+  const line = g.teams[t];
+  const partner = line.slice(line.indexOf(member) + 1).find(m => m.hp > 0 && m.duelWith === null);
+  if (!partner) return;
+  member.possessed = true;
+  member.duelWith = partner.id;
+  partner.duelWith = member.id;
+  member.cooldowns = {};
+  g.log(`${tag(g, t, member)} is possessed and must duel ${tag(g, t, partner)}!`, 'ef');
+}
+
+// Decides if the fight is over. Sets g.over and g.result.
+export function checkWinner(g) {
+  if (g.over) return true;
+  const b = alive(g, 'blue').length, r = alive(g, 'red').length;
+  if (b && r) return false;
+  g.over = true;
+  if (!b && !r) {
+    g.result = 'draw';
+    g.log('Both teams are defeated. Draw!', 'win');
+  } else {
+    g.result = b ? 'blue' : 'red';
+    g.log(`${TN[g.result]} Team wins in round ${g.round}!`, 'win');
+  }
+  return true;
+}
+
+const ON_HIT_EFFECTS = {burn: 'burn', freeze: 'freeze', flashbang: 'blind', venom: 'venom', blizzard: 'blizzard', darkMagic: 'darkMagic'};
+
+// Plays one round:
+// 1. Burning, Venom and Frostbite deal damage, frozen and stunned creatures lose their turn
+// 2. Creatures attack in lineup order, taking turns between teams
+//    (Blue goes first on odd rounds, Red on even rounds)
+// 3. Effects from this round's attacks land, and start working next round
+export function nextRound(g) {
+  if (g.over || !g.teams.blue.length || !g.teams.red.length) return;
+  g.round++;
+  g.events = [];
+  g.log('Round ' + g.round, 'rh');
+
+  // 1. Status effects tick before anyone acts
+  const stopped = new Set(), blinded = new Set(), weakened = new Set(), poisoned = new Set(), frostbitten = new Set();
+  for (const t of ['blue', 'red']) {
+    for (const m of alive(g, t)) {
+      if (FIRE_CREATURES.has(m.name)) m.burn = 0;
+      if (BLIZZARD_IMMUNE.has(m.name)) m.blizzard = 0;
+      if (tickDamage(g, t, m, 'burn', 1, 'Burning')) continue;
+      if (m.venom > 0) poisoned.add(m.id);
+      if (tickDamage(g, t, m, 'venom', m.venomDamage, 'Venom')) continue;
+      if (m.blizzard > 0) frostbitten.add(m.id);
+      if (tickDamage(g, t, m, 'blizzard', FIRE_CREATURES.has(m.name) ? 3 : 1, 'Frostbite')) continue;
+      if (m.freeze > 0) {
+        stopped.add(m.id);
+        m.freeze--;
+        g.log(`${tag(g, t, m)} is frozen and can't act (${m.freeze} frozen round${m.freeze === 1 ? '' : 's'} left)`, 'fr');
+      }
+      if (m.stun > 0) {
+        stopped.add(m.id);
+        m.stun--;
+        g.log(`${tag(g, t, m)} is stunned and can't act.`, 'ef');
+      }
+      if (m.blind > 0) { blinded.add(m.id); m.blind--; }
+      if (m.thorned > 0) { weakened.add(m.id); m.thorned--; }
+    }
+  }
+  if (checkWinner(g)) return;
+
+  // 2. Attacks, taking turns between teams
+  const first = g.round % 2 ? 'blue' : 'red', second = other(first);
+  const order = [];
+  for (let i = 0; i < Math.max(g.teams.blue.length, g.teams.red.length); i++) {
+    if (g.teams[first][i]) order.push([first, g.teams[first][i]]);
+    if (g.teams[second][i]) order.push([second, g.teams[second][i]]);
+  }
+  const pending = new Map();
+  function applyNextRound(kind, t, member, rounds = 1, detail = {}) {
+    const key = `${kind}:${member.id}`;
+    const previous = pending.get(key);
+    pending.set(key, {
+      kind, t, member, rounds: Math.max(previous?.rounds ?? 0, rounds),
+      holds: detail.source ? [...(previous?.holds ?? []), detail] : [],
+      amount: Math.max(previous?.amount ?? 0, detail.amount ?? 0),
+    });
+  }
+  for (const [t, m] of order) {
+    if (m.hp <= 0) continue;
+    if (m.pouncedBy !== null) {
+      const hold = HOLDS[m.holdKind];
+      if (Math.random() >= POUNCE_ESCAPE_CHANCE) {
+        g.log(`${tag(g, t, m)} is still held by ${hold} and can't act.`, 'ef');
+        continue;
+      }
+      m.pouncedBy = null;
+      g.log(`${tag(g, t, m)} breaks free from ${hold}!`, 'ef');
+    }
+    if (stopped.has(m.id)) continue;
+    const rival = g.teams[t].find(creature => creature.id === m.duelWith && creature.hp > 0);
+    const et = rival ? t : other(t), target = rival ?? alive(g, et)[0];
+    if (!target) break;
+    if (blinded.has(m.id) && Math.random() < BLIND_MISS_CHANCE) {
+      g.log(`${tag(g, t, m)} is blinded and misses.`, 'ef');
+      g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
+      continue;
+    }
+    if (frostbitten.has(m.id) && Math.random() < BLIZZARD_MISS_CHANCE) {
+      g.log(`${tag(g, t, m)} has Frostbite and misses.`, 'fr');
+      g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
+      continue;
+    }
+    const c = byName(m.name), defender = byName(target.name);
+    const skills = abilitiesUnlocked(g, m) ? c : {};
+    const chanceScale = weakened.has(m.id) ? 0.5 : 1;
+    const cast = kind => activates(g, m, skills[kind], kind, chanceScale, poisoned.has(m.id));
+    const special = ['slam', ...Object.keys(HOLDS)].find(cast);
+    const poisonedMiss = !special && poisoned.has(m.id) && Math.random() < VENOM_ATTACK_MISS_CHANCE;
+    const dodged = !special && !poisonedMiss && target.petLevel === MAX_PET_LEVEL && Math.random() < DODGE_CHANCE;
+    const landed = !poisonedMiss && !dodged;
+    const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
+    const effects = [];
+    if (special) effects.push({kind: special === 'slam' ? 'stun' : 'hold', holdKind: special});
+    // effects only land when the attack lands (not on a dodge or a poisoned miss)
+    if (landed) for (const [ability, kind] of Object.entries(ON_HIT_EFFECTS)) {
+      if (cast(ability)) effects.push({kind, rounds: skills[ability].rounds, amount: skills[ability].damage});
+    }
+    const reflected = (dealt > 0 || effects.length > 0) && mirrorAttack(g, target, defender.mirror, poisoned.has(target.id));
+    if (dodged) g.log(`${tag(g, et, target)} dodges ${tag(g, t, m)}'s basic attack!`, 'ef');
+    else if (poisonedMiss) g.log(`${tag(g, t, m)} is poisoned and misses its basic attack.`, 'ef');
+    g.events.push({type: 'attack', t, id: m.id, target: reflected ? m.id : target.id, dealt, special: special || '', miss: !landed});
+    if (reflected) {
+      damage(g, m, dealt);
+      g.log(`${tag(g, et, target)} reflects ${tag(g, t, m)}'s ${dealt > 0 ? `attack for ${dealt} damage` : 'ability'}!`, 'ef');
+      if (m.hp <= 0 && !rebirth(g, t, m)) defeat(g, t, m, ' by Mirror');
+    } else if (landed) {
+      damage(g, target, dealt);
+      g.log(`${tag(g, t, m)} ${ATTACKS[special] ?? 'hits'} ${tag(g, et, target)} for ${dealt} (${target.hp}/${target.max} HP)`);
+      if (target.hp <= 0 && !rebirth(g, et, target)) defeat(g, et, target);
+    }
+    for (const [index, effect] of effects.entries()) {
+      const redirected = reflected && index === 0;
+      const receiver = redirected ? m : target, receiverTeam = redirected ? t : et;
+      if (effect.kind === 'blizzard') {
+        const group = rival ? [receiver] : alive(g, receiverTeam);
+        for (const creature of group) {
+          if (!BLIZZARD_IMMUNE.has(creature.name)) applyNextRound('blizzard', receiverTeam, creature, effect.rounds);
+        }
+      } else if (receiver.hp > 0 && !(effect.kind === 'burn' && FIRE_CREATURES.has(receiver.name))) {
+        applyNextRound(effect.kind, receiverTeam, receiver, effect.rounds, {
+          source: effect.kind === 'hold' ? (redirected ? target : m) : null,
+          holdKind: effect.holdKind, amount: effect.amount,
+        });
+      }
+    }
+    if (!reflected && abilitiesUnlocked(g, target) && defender.thorns && dealt > 0) {
+      damage(g, m, defender.thorns);
+      g.log(`${tag(g, et, target)}'s thorns deal ${defender.thorns} damage to ${tag(g, t, m)} (${m.hp}/${m.max} HP).`, 'ef');
+      if (m.hp <= 0 && !rebirth(g, t, m)) defeat(g, t, m, ' by Thorns');
+      else applyNextRound('thorned', t, m, THORNS_ROUNDS);
+    }
+    if (checkWinner(g)) return;
+  }
+
+  // 3. New effects land after the attacks and start next round.
+  // Burning and Freeze don't stack: landing again resets the rounds left.
+  for (const {kind, t, member, rounds, holds, amount} of pending.values()) {
+    if (member.hp <= 0) continue;
+    if (kind === 'hold') {
+      const hold = holds.find(({source}) => source.hp > 0);
+      if (!hold) continue;
+      member.pouncedBy = hold.source.id;
+      member.holdKind = hold.holdKind;
+      g.log(`${tag(g, t, member)} must break free from ${HOLDS[member.holdKind]} starting next round.`, 'ef');
+    } else if (kind === 'darkMagic') {
+      possess(g, t, member);
+    } else {
+      if (kind === 'venom') member.venomDamage = Math.max(member.venom > 0 ? member.venomDamage : 0, amount);
+      member[kind] = Math.max(member[kind], rounds);
+      const duration = `${member[kind]} round${member[kind] === 1 ? '' : 's'}`;
+      g.log(`${tag(g, t, member)}: ${EFFECTS[kind].name} for ${duration}, starting next round.`, kind === 'freeze' ? 'fr' : 'ef');
+    }
+  }
+}

@@ -67,7 +67,12 @@ probabilities:
   Rare               15%
   Uncommon           25%
   Common             29%
-  **Total**     **100%**
+  **Total**      **99%**
+
+**Open question:** these odds add up to 99%, not 100%. Until it is
+decided where the missing 1% goes, the game uses the odds relative to
+each other (so Common is 29 out of 99). Before December 2026 the missing
+1% went to Eternal by mistake, making Eternal a 1.5% chance.
 
 The wheel should be a visible, animated spinning wheel with coloured
 slices. It must use the probabilities above to determine the result; the
@@ -103,86 +108,56 @@ The rarity and class wheels should be usable separately for Blue and
 Red, and the resulting creature should be added to the team whose wheel
 was used.
 
-### Current known class assignments
+### Class assignments
 
-  Creature       Rarity        Class
-  -------------- ----------- -------
-  Soldier        Common            1
-  Archer         Epic              1
-  Flamethrower   Legendary         2
-  Ninja          Uncommon          2
-  Ant            Common            2
-  Sniper         Mythic            3
-  Knight         Eternal           3
-  Slime          Common            3
+Every creature now has a class (see the roster in section 5). A new
+creature can have no class (`null`) until one is chosen; it then never
+comes out of the wheels. Classes should not be guessed or filled in
+automatically.
 
-All other creatures currently have **no class assigned**. Their class
-should not be guessed or automatically filled in.
-
-Because some rarity/class combinations currently have no assigned
-creature, a wheel result may legitimately produce an empty-pool message.
-The rarity and class probabilities should not be changed to hide this.
+Because some rarity/class combinations can have no creature, a wheel
+result may legitimately produce an empty-pool message. The rarity and
+class probabilities should not be changed to hide this.
 
 ------------------------------------------------------------------------
 
 ## 5. Creature roster and stats
 
-HP and damage values below are the current agreed values.
+HP and damage values below are the current agreed values. In the game
+they live in `src/data/roster.json`.
 
-  -------------------------------------------------------------------------------
-  Creature       Rarity                 HP        Damage         Class Ability
-  -------------- ----------- ------------- ------------- ------------- ----------
-  Soldier        Common                 40             1             1 None
+  Creature       Rarity        HP   Damage  Class  Abilities
+  -------------- ---------- ----- -------- ------ ---------------------------------
+  Soldier        Common        40        1      1  Flashbang 10%
+  Ant            Common         1        1      2
+  Slime          Common         5        1      3
+  Rat            Uncommon       3        1      1
+  Snake          Uncommon      25        5      2  Strangle 5%
+  Necromancer    Uncommon      50        3      3
+  Boar           Rare          50        2      2
+  Archer         Rare          25        3      1
+  Calvary        Rare          25        7      3
+  Lion           Epic          30        5      3  Pounce 5%
+  Flamethrower   Epic          35        2      1  Burning 3 rounds, 100%
+  Cheetah        Epic          30        4      2  Pounce 5%
+  Porcupine      Legendary     40        2      1  Thorns 1
+  Ape            Legendary     50        5      3  Slam 5%
+  Alligator      Legendary     60       10      2  Grab 5%
+  Ninja          Exotic        50        5      1
+  Sniper         Exotic        40       50      3
+  Knight         Exotic       100       10      2
+  Yeti           Mythic        45        8      1  Freeze 3 rounds, 10%
+  Giant          Mythic       384       30      3  Slam 10%
+  Mage           Mythic        35       10      2
+  Zombie         Eternal       30        3      1
+  Dragon         Eternal     1000       50      2  Burning 10 rounds, 100%
+  Ice Dragon     Eternal     1000       50      2  Blizzard 3 rounds, 10% (evolution only)
+  Fire Dragon    Eternal     1000       50      2  Burning 10 rounds, 100% (evolution only)
+  Phoenix        Eternal     1000       50      3  Rebirth 25% HP, Burning 5 rounds, 25%
 
-  Flamethrower   Legendary              35             2             2 Burning: 3
-                                                                       rounds,
-                                                                       100%
-                                                                       chance
-
-  Sniper         Mythic                 40            50             3 None
-
-  Knight         Eternal               100            10             3 None
-
-  Archer         Epic                   25             3             1 None
-
-  Ninja          Uncommon               50             5             2 None
-
-  Boar           Rare                   50             2  Not assigned None
-
-  Rat            Uncommon                3             1  Not assigned None
-
-  Ant            Common                  1             1             2 None
-
-  Ape            Mythic                 50             5  Not assigned None
-
-  Alligator      Eternal                60            10  Not assigned None
-
-  Snake          Rare                   25             5  Not assigned None
-
-  Cheetah        Exotic                 30             4  Not assigned None
-
-  Zombie         Mythic                 30             3  Not assigned None
-
-  Slime          Common                  5             1             3 None
-
-  Mage           Exotic                 35            10  Not assigned None
-
-  Giant          Legendary             384            30  Not assigned None
-
-  Dragon         Eternal              1000            50  Not assigned Burning:
-                                                                       10 rounds,
-                                                                       100%
-                                                                       chance
-
-  Necromancer    Rare                   50             3  Not assigned None
-
-  Yeti           Uncommon               45             8  Not assigned Freeze: 2
-                                                                       rounds,
-                                                                       10% chance
-  -------------------------------------------------------------------------------
-
-**Important:** "Not assigned" means the creature's class has not been
-supplied yet. It does not mean Class 1, 2, or 3.
+Ice Dragon and Fire Dragon never come out of the wheels. A Dragon
+evolves into one of them (50/50) when it reaches pet level 3 in You vs
+Computer.
 
 ------------------------------------------------------------------------
 
@@ -263,7 +238,7 @@ Freeze prevents a creature from acting.
 -   A frozen creature cannot deal attack damage.
 -   A frozen creature cannot use its abilities.
 -   Yeti has a **10% chance** to apply Freeze when its attack hits.
--   Freeze lasts **2 rounds**.
+-   Freeze lasts **3 rounds**.
 -   Freeze does not stack; applying it again must not add another
     duration on top of the current one.
 
@@ -271,7 +246,30 @@ Current Freeze creature:
 
   Creature     Freeze duration   Chance to apply
   ---------- ----------------- -----------------
-  Yeti                2 rounds               10%
+  Yeti                3 rounds               10%
+
+### Other abilities
+
+All on-hit abilities only work when the attack actually lands (not when
+it is dodged or missed).
+
+-   **Flashbang:** blinds the target for one round: 50% chance to miss.
+-   **Pounce, Grab, Strangle:** deal 25% damage and hold the target. A
+    held creature can't act until it breaks free (40% chance on each of
+    its turns) or the holder is defeated.
+-   **Slam:** 150% damage and the target is stunned for one round.
+-   **Thorns:** an attacker takes the thorns damage back, and its ability
+    chances are halved for 3 rounds.
+-   **Rebirth:** the first time the creature is defeated, it comes back
+    with that share of its HP.
+-   **Blizzard:** Frostbite on the whole enemy team: 1 damage a round
+    (3 for fire creatures) and a 40% chance to miss. Yeti and Ice Dragon
+    are immune.
+-   **Immunities:** Phoenix and Fire Dragon never burn.
+-   Built into the game but not used by any creature yet: **Venom**,
+    **Dark Magic** and **Mirror**.
+
+Abilities can have a cooldown (rounds before they can trigger again).
 
 ### Timing convention to use in implementation
 
@@ -366,57 +364,78 @@ These points should be preserved rather than guessed:
 
 ## 11. Current roster count
 
-There are currently **20 creatures** in the roster:
+There are currently **26 creatures** in the roster (24 on the wheels,
+plus the two Dragon evolutions):
 
 -   3 Common
--   2 Uncommon
+-   3 Uncommon
 -   3 Rare
--   2 Epic
+-   3 Epic
 -   3 Legendary
+-   3 Exotic
 -   3 Mythic
--   2 Exotic
--   2 Eternal
+-   5 Eternal (3 on the wheels)
 
-The roster contains 8 creatures with known classes and 12 creatures
-whose classes have not yet been assigned.
+Every creature has a class.
 
 ------------------------------------------------------------------------
 
-## 12. You vs Computer mode (first version)
+## 12. You vs Computer mode
 
-*Added 12 December 2026. All the numbers below are a first guess and can
-be changed in `index.html`.*
+The player is Blue and the computer is Red. All the numbers below are
+settings in `src/config.js`.
 
-The game has two modes, chosen at the top of the page:
+### Starting a run
 
--   **Free battle:** the original mode. The player builds both teams by
-    hand or with the wheels.
--   **You vs Computer:** the player is Blue and the computer is Red.
-
-### How a game of You vs Computer works
-
-1.  The player starts on **level 1** with **6 spins**. Each spin uses
+-   Choose **One life** (the run ends at the first loss) or **Infinite
+    lives** (a loss costs up to 5 coins, and Red drafts a new team for
+    the same stage).
+-   The player starts on **stage 1** with **6 spins**. Each spin uses
     the rarity wheel and class wheel as normal. An empty spin is lost.
-2.  The player cannot pick or remove creatures by hand in this mode.
-3.  The computer spins the same wheels with the same odds, without the
-    animation. It gets **2 + 4 × level** spins: 6 on level 1, 10 on
-    level 2, 14 on level 3.
-4.  If either team ends up with no creatures, it keeps getting spins
-    until it has one, so there is always a battle.
-5.  When all spins are used, the player presses Start. The battle uses
-    the normal battle rules.
-6.  **Win:** the level is cleared. The player keeps their whole team,
-    all creatures are healed and revived, and they get **3 more spins**
-    for the next level. The computer spins a new, bigger team.
-7.  **Lose:** game over. The game shows the level reached, and the
-    player can start again from level 1.
-8.  **Draw:** the same teams fight the level again.
-9.  The highest level won is saved in the browser as the best level.
+    If the team is still empty after the last spin, the player gets a
+    bonus spin.
+-   The player cannot pick or remove creatures by hand, but can change
+    the attack order (drag, or the arrow buttons).
+
+### The computer
+
+-   Red gets **2 + 4 × stage** spins: 6 on stage 1, 10 on stage 2.
+-   Red only draws from a window of 4 rarities that moves up each
+    stage: Common to Uncommon on stage 1, Common to Rare on stage 2, up
+    to Legendary to Eternal from stage 7. Within that window it uses the
+    normal odds relative to each other.
+-   Red's pets are pet level ⌊(stage − 1) ÷ 2⌋, up to level 5.
+-   If Red ends up with no creatures, it spins again until it gets one.
+
+### Coins and pet levels
+
+-   Every Red creature defeated earns **5 coins**.
+-   Coins upgrade one pet at a time:
+
+  Pet level   HP and damage   Cost   Extra
+  ----------- --------------- ------ ----------------------------------
+  0           100%            --
+  1           101%            25
+  2           105%            50
+  3           110%            100    Abilities unlock, Dragon evolves
+  4           125%            250
+  5           150%            500    5% chance to dodge basic attacks
+
+-   Boosted values are rounded to 2 decimals.
+
+### Results
+
+-   **Win:** the stage is cleared. The team is healed and revived and
+    gets **3 more spins** for the next stage.
+-   **Lose:** see One life and Infinite lives above.
+-   **Draw:** the same teams fight again.
+-   The run is saved in the browser, so reloading the page continues it.
+    Finished runs are listed in Game history.
 
 ### Open questions
 
--   Should the player get to choose something, such as team order or
-    which creatures to keep, so the mode is not only luck?
--   Should dead creatures stay dead between levels?
--   Are 6 starting spins, 3 spins per win and 2 + 4 × level computer
-    spins the right difficulty?
+-   Unlocking abilities costs 175 coins (35 defeated creatures) for one
+    pet. Is that too slow?
+-   From stage 7, Red only gets Legendary to Eternal creatures, often
+    1000 HP dragons and the Phoenix. Is that too hard?
+-   Should "Calvary" be "Cavalry"?

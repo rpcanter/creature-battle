@@ -1,0 +1,32 @@
+# Instructions for AI coding helpers (Codex, Claude and others)
+
+This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is his design document and the source of truth for the rules.
+
+## Rules that must not change unless he asks
+
+- **Wheel odds are exact** (`src/config.js`): rarity Common 29, Uncommon 25, Rare 15, Epic 13.5, Legendary 10, Exotic 5, Mythic 1, Eternal 0.5; class 60 / 30 / 10.
+- **Never invent a class** for a creature. `cls: null` means "not chosen yet".
+- **Empty wheel pools stay empty.** If a rarity and class have no creature, show "No creature has been assigned to this rarity and class yet." Never substitute another creature.
+- **Don't change existing stats** (HP, damage, abilities) without being asked.
+- **Effects:** Burning and Freeze don't stack; landing again resets the rounds left. New effects land after the attacks and start working next round.
+- **Rounds take 1.5 seconds** (`ROUND_MS`).
+- The deck tracker is separate from this game.
+
+## How the code is organised
+
+- `src/data/roster.json`: creatures, one per line. Keep that format (the roster editor reads and writes it).
+- `src/config.js`: all tunable numbers.
+- `src/battle.js`: battle rules only, **no DOM code**, so the tests can run it.
+- `src/campaign.js`: computer team drafting and saving (no DOM).
+- `src/main.js`: screen, buttons and game flow.
+- `src/sprites.js`: 16 x 16 pixel-art sprites (letters + palette). Every roster creature needs one; the tests check this.
+- `src/stage.js`: battle stage. It only displays `g.events` and member state from battle.js; it never changes the fight.
+- `tests/battle.test.js`: Vitest tests of the rules.
+
+## When you change something
+
+1. Run `npm test`. All tests must pass before you commit.
+2. If you change or add a rule, add or update a test for it.
+3. Update `DESIGN.md` when a rule changes, and `GUIDE.md` when the way to edit the game changes.
+4. Keep the code readable for a beginner: plain JavaScript, short comments that say *why*, no new frameworks or libraries without asking.
+5. Run `npm run build` to check the production build works.

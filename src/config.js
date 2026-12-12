@@ -1,0 +1,59 @@
+// ===== GAME SETTINGS =====
+// The creatures themselves are in src/data/roster.json.
+
+// Rarity wheel odds (percent). Must add up to 100.
+export const RARITIES = [
+  {n: 'Common',    p: 29,   c: '#b8c0c8'},
+  {n: 'Uncommon',  p: 25,   c: '#5fd068'},
+  {n: 'Rare',      p: 15,   c: '#3d9bff'},
+  {n: 'Epic',      p: 13.5, c: '#b06cff'},
+  {n: 'Legendary', p: 10,   c: '#ffa53a'},
+  {n: 'Exotic',    p: 5,    c: '#ff66b3'},
+  {n: 'Mythic',    p: 1,    c: '#ff4040'},
+  {n: 'Eternal',   p: 0.5,  c: '#5ff2f2'},
+];
+
+// Class wheel odds (percent). Must add up to 100.
+export const CLASSES = [
+  {n: 'Class 1', v: 1, p: 60, c: '#7dd3fc'},
+  {n: 'Class 2', v: 2, p: 30, c: '#fbbf24'},
+  {n: 'Class 3', v: 3, p: 10, c: '#f472b6'},
+];
+
+export const ROUND_MS = 1500; // one battle round every 1.5 seconds
+
+// Abilities
+export const POUNCE_CHANCE = 0.05;           // used when Pounce, Grab or Strangle has no chance set
+export const POUNCE_ESCAPE_CHANCE = 0.4;     // chance to break free from a hold each turn
+export const BLIND_MISS_CHANCE = 0.5;
+export const VENOM_ATTACK_MISS_CHANCE = 0.5;
+export const VENOM_ABILITY_MISS_CHANCE = 0.25;
+export const BLIZZARD_MISS_CHANCE = 0.4;
+export const DODGE_CHANCE = 0.05;            // pet level 5 only
+export const THORNS_ROUNDS = 3;
+export const DRAGON_EVOLUTIONS = ['Ice Dragon', 'Fire Dragon'];
+export const FIRE_CREATURES = new Set(['Phoenix', 'Fire Dragon']);
+export const BLIZZARD_IMMUNE = new Set(['Yeti', 'Ice Dragon']);
+export const HOLDS = {pounce: 'Pounce', grab: 'Grab', strangle: 'Strangle'};
+export const ATTACKS = {slam: 'slams', pounce: 'pounces on', grab: 'grabs', strangle: 'strangles'};
+export const EFFECTS = {
+  burn: {name: 'Burning', style: 'burn'},
+  freeze: {name: 'Frozen', style: 'freeze'},
+  stun: {name: 'Stunned', style: 'ab'},
+  blind: {name: 'Blinded', style: 'ab'},
+  venom: {name: 'Poisoned', style: 'ab'},
+  blizzard: {name: 'Frostbite', style: 'freeze'},
+  thorned: {name: 'Ability chance halved', style: 'ab'},
+};
+
+// You vs Computer mode
+export const START_SPINS = 6;                   // your spins on stage 1
+export const SPINS_PER_WIN = 3;                 // extra spins after each stage you win
+export const cpuSpins = level => 2 + 4 * level; // computer's spins: 6 on stage 1, 10 on stage 2, 14 on stage 3...
+export const PET_BOOST = [1, 1.01, 1.05, 1.10, 1.25, 1.50];
+export const UPGRADE_COST = [0, 25, 50, 100, 250, 500];
+export const MAX_PET_LEVEL = PET_BOOST.length - 1;
+export const ABILITY_PET_LEVEL = 3;             // abilities unlock at this pet level
+export const ELIMINATION_COINS = 5;
+export const LOSS_COINS = 5;
+export const SAVE_KEY = 'creatureBattle.campaign.v1';
