@@ -1,6 +1,7 @@
 // ===== BATTLE STAGE =====
 // The arena where the two teams face each other. It only shows what battle.js
 // decided: it never changes the fight.
+import * as sfx from './sound.js';
 import {spriteUrl, flameUrl} from './sprites.js';
 import {byName, rarityColor} from './roster.js';
 import {alive, label} from './battle.js';
@@ -87,12 +88,19 @@ export function animateRound(g, roundMs) {
         if (e.miss) float(target, 'Miss', 'miss');
         else { flash(target, 'hit'); float(target, '-' + e.dealt, e.special ? 'big' : ''); }
       }
+      if (e.miss) sfx.miss(); else sfx.hit(e.dealt, e.special);
     } else if (e.type === 'tick') {
       const el = units.get(e.id);
       if (el) { flash(el, 'hit'); float(el, '-' + e.dealt, e.kind); }
+      sfx.tick(e.kind);
     } else if (e.type === 'rebirth') {
       const el = units.get(e.id);
       if (el) float(el, 'Reborn!', 'burn');
+      sfx.rebirth();
+    } else if (e.type === 'defeat') {
+      sfx.defeat();
+    } else if (e.type === 'effect') {
+      sfx.effect(e.kind);
     }
   }, i * step));
 }

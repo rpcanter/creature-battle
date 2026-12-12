@@ -35,6 +35,7 @@ All green means the game rules still work. A red test tells you which rule broke
 | What's on the screen, buttons | `src/main.js` and `index.html` |
 | A creature's picture | `src/sprites.js` |
 | The battle stage animations | `src/stage.js` |
+| Sound effects | `src/sound.js` |
 | Colours and layout | `src/style.css` |
 
 ## Creatures: `src/data/roster.json`
@@ -87,6 +88,22 @@ Each creature is drawn as 16 rows of 16 letters. Every letter is a colour from t
 - **Draw it instead:** use a free pixel editor such as Piskel (piskelapp.com) at 16 × 16, then ask Codex or Claude to turn the picture into letters.
 
 A new creature without a sprite shows a grey question mark, and `npm test` reminds you it's missing.
+
+## Sound effects: `src/sound.js`
+
+The sounds are made by the browser, like an old games console: short beeps and bursts of noise, with no sound files. Each sound is a few lines, for example the chime when a spin gets a creature:
+
+```js
+export const gotCreature = () => tune([[784, 0.08], [1175, 0.2]], 'square', 0.28);
+//                                     note in Hz, length in seconds   wave    volume
+```
+
+- **Higher or lower:** change the numbers in Hz (440 is the A above middle C; double it to go an octave up).
+- **Longer or shorter:** change the seconds.
+- **Different feel:** the wave `'square'` sounds buzzy and retro, `'triangle'` soft, `'sine'` pure, `'sawtooth'` harsh.
+- **Overall volume:** `VOLUME` at the top of the file.
+
+Players can turn sound off with the button under the round counter; the game remembers their choice.
 
 ## Settings: `src/config.js`
 

@@ -15,6 +15,7 @@ import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue,
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
 import {spriteUrl} from './sprites.js';
 import {renderStage, animateRound} from './stage.js';
+import * as sfx from './sound.js';
 import {esc, percent, stat, pick, randomItem, total} from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -262,6 +263,11 @@ function finishBattle() {
   const ban = $('banner');
   if (g.result === 'draw') { ban.textContent = "It's a draw!"; ban.className = 'banner on'; }
   else { ban.textContent = TN[g.result] + ' Team wins!'; ban.className = 'banner on ' + g.result; }
+  // the result jingle waits until this round's hits have been played
+  const delay = reduced ? 0.2 : Math.min(ROUND_MS * 0.8, g.events.length * 260) / 1000 + 0.2;
+  if (g.result === 'draw') sfx.draw(delay);
+  else if (g.mode === 'cpu' && g.result === 'red') sfx.lose(delay);
+  else sfx.win(delay);
   if (g.mode === 'cpu') cpuResult();
 }
 
@@ -472,9 +478,13 @@ async function spinFor(t) {
   const box = t === 'blue' ? $('resB') : $('resR');
   const head = `<b>${TN[t]}'s last spin</b>`;
   box.innerHTML = head + '<span class="msg">Spinning the rarity wheel…</span>';
+  const spinSeconds = reduced ? 0.35 : 2.4;
+  sfx.spinTicks(spinSeconds);
   await spinTo($('wR'), r);
   box.innerHTML = head + `<span class="msg">Rarity: <b style="display:inline;color:${r.c}">${r.n}</b>. Spinning the class wheel…</span>`;
+  sfx.spinTicks(spinSeconds);
   await spinTo($('wC'), c);
+  if (got) sfx.gotCreature(); else sfx.nothing();
   const res = `<span style="color:${r.c}">${r.n}</span> · ${c.n}`;
   S.spinning = false;
   let msg;
@@ -645,3 +655,12 @@ if (import.meta.env.DEV) {
   editor.setAttribute('aria-label', 'Open roster editor in a new tab');
   $('headerActions').prepend(editor);
 }
+
+// Sound on/off button in the header; the choice is remembered
+function showSoundButton() {
+  const button = $('sound');
+  button.textContent = sfx.soundOn() ? '🔊 Sound' : '🔇 Muted';
+  button.setAttribute('aria-pressed', String(sfx.soundOn()));
+}
+$('sound').addEventListener('click', () => { sfx.setSound(!sfx.soundOn()); showSoundButton(); });
+showSoundButton();

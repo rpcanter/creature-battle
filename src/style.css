@@ -185,3 +185,8 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .u.dazed .stars{display:block}
 @keyframes daze{50%{transform:translateY(-3px) rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){.fr,.u .flames img,.u .stars{animation:none!important}.spr{transition:none}.lunge-b .spr,.lunge-r .spr,.u.hit .spr > img,.dmg{animation-duration:.01s}}
+
+/* ===== SOUND BUTTON ===== */
+.snd{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;cursor:pointer}
+.snd:hover{background:rgba(255,255,255,.16)}
+.snd[aria-pressed="false"]{opacity:.7}

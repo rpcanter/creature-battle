@@ -303,6 +303,7 @@ export function nextRound(g) {
       member[kind] = Math.max(member[kind], rounds);
       const duration = `${member[kind]} round${member[kind] === 1 ? '' : 's'}`;
       g.log(`${tag(g, t, member)}: ${EFFECTS[kind].name} for ${duration}, starting next round.`, kind === 'freeze' ? 'fr' : 'ef');
+      g.events.push({type: 'effect', id: member.id, kind});
     }
   }
 }

@@ -23,6 +23,7 @@ There are two modes:
 | `src/wheels.js` | Drawing and spinning the wheels |
 | `src/sprites.js` | The pixel-art pictures of every creature |
 | `src/stage.js` | The battle stage where the teams face each other |
+| `src/sound.js` | The retro sound effects |
 | `src/style.css` | How the game looks |
 | `index.html` | The page itself |
 | `roster-editor.html`, `src/editor.js` | A table for editing the creatures (with `npm run dev` only) |
