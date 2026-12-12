@@ -25,8 +25,10 @@ This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is h
 
 ## When you change something
 
-1. Run `npm test`. All tests must pass before you commit.
-2. If you change or add a rule, add or update a test for it.
-3. Update `DESIGN.md` when a rule changes, and `GUIDE.md` when the way to edit the game changes.
-4. Keep the code readable for a beginner: plain JavaScript, short comments that say *why*, no new frameworks or libraries without asking.
-5. Run `npm run build` to check the production build works.
+1. Work on a new branch from an up-to-date `main`, never on `main` itself: `main` is protected and only accepts pull requests whose tests pass. Open a pull request when the change is ready. Run `npm install` first if `node_modules` is missing.
+2. Run `npm test`. All tests must pass before you commit.
+3. If you change or add a rule, add or update a test for it.
+4. Update `DESIGN.md` when a rule changes, and `GUIDE.md` when the way to edit the game changes.
+5. Keep the code readable for a beginner: plain JavaScript, short comments that say *why*, no new frameworks or libraries without asking.
+6. Run `npm run build` to check the production build works.
+7. One change per pull request, with a title that says what changed for the player (for example "Add Wolf" or "Make Freeze last 3 rounds"). Pull requests are squash-merged, so the title becomes the commit on `main`.

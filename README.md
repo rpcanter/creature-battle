@@ -42,4 +42,4 @@ npm run dev
 
 Open the address it shows (usually http://localhost:5173). The page reloads by itself when you save a file. Run the tests with `npm test`.
 
-Every push to `main` runs the tests, builds the game and publishes it.
+Changes go in through pull requests: GitHub runs the tests, and when a pull request is merged into `main` it builds the game and publishes it. See `GUIDE.md`.
