@@ -319,6 +319,17 @@ The wheel interface should:
     pool contains a creature.
 -   Clearly report when the selected pool is empty.
 -   Keep Blue and Red team rolls separate.
+-   Open in a pop-up over the page when a spin starts, so the wheels are
+    always in view, and end with a big card showing the new creature (or
+    the empty slice). From there the player can spin again or close it.
+-   Be viewable without spinning ("Wheels & odds"), with the odds and each
+    team's last spin.
+
+Page layout: the battle (stage, both teams and the battle controls) stays
+near the top of the page. The pet inventory, pet upgrade costs and game
+history open one at a time from a row of buttons above the stage. When a
+battle starts the open panel closes; between waves the inventory opens
+again.
 
 ------------------------------------------------------------------------
 

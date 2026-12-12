@@ -166,13 +166,14 @@ function renderTeam(t) {
 }
 
 function renderInventory() {
-  $('inventory').hidden = g.mode !== 'cpu' || !S.run;
-  if ($('inventory').hidden) return;
+  panelAvailable.inventory = g.mode === 'cpu' && !!S.run;
+  if (!panelAvailable.inventory) return;
   const pets = ownedPets(), equipped = new Set(g.teams.blue.map(m => m.id));
   const disabled = canManage() ? '' : 'disabled';
   const full = g.teams.blue.length >= TEAM_LIMIT;
   const swapOptions = g.teams.blue.map(m => `<option value="${m.id}">${esc(label(g, 'blue', m))} (Lv ${m.petLevel})</option>`).join('');
   $('inventoryTitle').textContent = `Pet inventory · ${g.teams.blue.length}/${TEAM_LIMIT} equipped · ${S.reserve.length} in reserve`;
+  // (the panel itself opens and closes with its button in the panel bar)
   $('inventoryNote').textContent = !pets.length ? 'Spin to add pets to your inventory.'
     : canManage() ? 'Equip, swap, or sell pets before starting the wave.' : 'Lineup changes reopen between waves.';
   $('inventoryList').innerHTML = pets.map(m => {
@@ -204,9 +205,9 @@ function render() {
   $('next').disabled = !ready || g.over || !!S.timer || S.spinning;
   $('reset').hidden = cpu;
   $('reset').disabled = g.round === 0 && !S.timer;
-  $('spinB').disabled = S.spinning || locked() || (cpu && (!S.run || S.choosingLives || S.spinsLeft <= 0));
+  $('spinB').disabled = S.spinning || locked();
   $('spinR').disabled = S.spinning || locked();
-  $('spinR').hidden = cpu;
+  $('spinB').hidden = $('spinR').hidden = cpu; // You vs Computer uses the Spin (n left) button
   document.querySelectorAll('.card .add button').forEach(b => b.disabled = !canEdit());
 
   $('mFree').setAttribute('aria-pressed', !cpu);
@@ -214,8 +215,9 @@ function render() {
   $('mFree').disabled = $('mCpu').disabled = !!S.timer || S.spinning;
   $('runSetup').hidden = !cpu || !S.choosingLives;
   $('cancelRun').hidden = !S.run;
-  $('runHistory').hidden = !cpu;
-  $('upgradeRules').hidden = !cpu;
+  panelAvailable.runHistory = panelAvailable.upgradeRules = cpu;
+  showPanels();
+  showSpinButtons();
   $('newRun').hidden = !cpu || !S.run || S.choosingLives || finishedRun();
   $('newRun').disabled = !!S.timer || S.spinning;
   $('cpuSpin').hidden = !cpu || S.choosingLives || locked() || S.spinsLeft <= 0;
@@ -473,15 +475,18 @@ async function spinFor(t) {
   const loaner = g.mode === 'cpu' && !got ? loanerIfNeeded() : null;
   const drafted = got ?? loaner;
   S.spinning = true;
+  S.spinTeam = t;
   saveCampaign(drafted ? [drafted] : []);
+  openSpinDialog(`Spinning for ${TN[t]} Team`);
   render();
   const box = t === 'blue' ? $('resB') : $('resR');
   const head = `<b>${TN[t]}'s last spin</b>`;
-  box.innerHTML = head + '<span class="msg">Spinning the rarity wheel…</span>';
+  const status = $('spinStatus');
+  status.textContent = 'Spinning the rarity wheel…';
   const spinSeconds = reduced ? 0.35 : 2.4;
   sfx.spinTicks(spinSeconds);
   await spinTo($('wR'), r);
-  box.innerHTML = head + `<span class="msg">Rarity: <b style="display:inline;color:${r.c}">${r.n}</b>. Spinning the class wheel…</span>`;
+  status.innerHTML = `Rarity: <b style="color:${r.c}">${r.n}</b>. Spinning the class wheel…`;
   sfx.spinTicks(spinSeconds);
   await spinTo($('wC'), c);
   if (got) sfx.gotCreature(); else sfx.nothing();
@@ -501,7 +506,78 @@ async function spinFor(t) {
     msg += '<span class="msg">Check your inventory for a temporary loaner.</span>';
   }
   box.innerHTML = head + msg;
+  status.innerHTML = `<span style="color:${r.c}">${r.n}</span> · ${c.n}`;
+  $('spinTitle').textContent = `${TN[t]} Team's spin`;
+  showReveal(t, got, loaner);
   render();
+}
+
+// The big card at the end of a spin: the new creature, or the empty slice
+function showReveal(t, got, loaner) {
+  const reveal = $('reveal');
+  if (got) {
+    const c = byName(got.name);
+    const where = g.mode === 'cpu' && !g.teams.blue.includes(got) ? 'joined your reserve' : `joined ${TN[t]} Team!`;
+    reveal.innerHTML = `<div class="reveal-card" style="--rc:${rarityColor(c.rarity)}">${portrait(got.name, c.rarity)}
+      <div><b>${esc(got.name)}</b><small>${c.rarity} · ${CLASSES.find(k => k.v === c.cls)?.n ?? ''} · ${c.hp} HP · ${c.dmg} damage</small><p>${where}</p></div></div>`;
+  } else {
+    reveal.innerHTML = `<div class="reveal-card empty"><div><b>Empty slice</b><p>No creature has been assigned to this rarity and class yet.</p>
+      ${loaner ? `<p>You borrowed a ${esc(loaner.name)} for this wave. It's in your inventory.</p>` : ''}</div></div>`;
+  }
+  reveal.hidden = false;
+  if (!reduced) { reveal.classList.remove('pop'); void reveal.offsetWidth; reveal.classList.add('pop'); }
+}
+
+// ===== SPIN POP-UP =====
+function openSpinDialog(title, viewing = false) {
+  const dialog = $('spinDialog');
+  $('spinTitle').textContent = title;
+  dialog.classList.toggle('viewing', viewing); // viewing: show the odds and last spins, no spin running
+  if (viewing) $('spinStatus').textContent = '';
+  $('reveal').hidden = true;
+  if (!dialog.open) dialog.showModal();
+  showSpinButtons();
+}
+// Spin again / Done, depending on the mode and what's possible right now
+function showSpinButtons() {
+  const again = $('spinAgain'), cpu = g.mode === 'cpu';
+  const canSpin = !S.spinning && !locked() && (!cpu || (canManage() && S.spinsLeft > 0));
+  again.hidden = !canSpin;
+  const team = spinTarget();
+  again.textContent = cpu ? `Spin again (${S.spinsLeft} left)` : `Spin again for ${TN[team]}`;
+  if ($('spinDialog').classList.contains('viewing')) again.textContent = cpu ? `Spin (${S.spinsLeft} left)` : 'Spin for Blue';
+  $('spinDone').disabled = S.spinning;
+}
+// You vs Computer always spins for Blue; Free battle repeats the last team (Blue when just viewing)
+const spinTarget = () => g.mode === 'cpu' || $('spinDialog').classList.contains('viewing') ? 'blue' : S.spinTeam ?? 'blue';
+$('spinAgain').onclick = () => spinFor(spinTarget());
+$('spinDone').onclick = () => $('spinDialog').close();
+// Escape closes the pop-up, but not while the wheels are still turning
+$('spinDialog').addEventListener('cancel', e => { if (S.spinning) e.preventDefault(); });
+$('showWheels').onclick = () => openSpinDialog('Wheels & odds', true);
+
+// ===== PANELS: inventory, upgrade costs, history =====
+// Only one is open at a time, and they close when a battle starts so the stage stays in view.
+const panelAvailable = {inventory: false, upgradeRules: false, runHistory: false};
+let openPanel = 'inventory';
+function showPanels() {
+  for (const tab of document.querySelectorAll('[data-panel]')) {
+    const id = tab.dataset.panel, open = panelAvailable[id] && openPanel === id;
+    tab.hidden = !panelAvailable[id];
+    tab.setAttribute('aria-expanded', String(open));
+    $(id).hidden = !open;
+  }
+}
+document.querySelectorAll('[data-panel]').forEach(tab => tab.addEventListener('click', () => {
+  openPanel = openPanel === tab.dataset.panel ? null : tab.dataset.panel;
+  showPanels();
+}));
+// When a battle starts: close the panel and bring the stage into view
+function focusBattle() {
+  openPanel = null;
+  showPanels();
+  const stage = $('stage').getBoundingClientRect();
+  if (stage.top < 0 || stage.top > innerHeight * 0.5) $('stage').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
 }
 
 function chanceNote() {
@@ -606,9 +682,13 @@ document.addEventListener('click', e => {
   else if (b.dataset.clear) { if (canEdit()) { g.teams[b.dataset.clear] = []; render(); } }
   else if (b.dataset.f) { S.filter = b.dataset.f; renderPicker(); }
 });
-$('start').onclick = start;
+$('start').onclick = () => { if (!$('start').disabled) focusBattle(); start(); };
 $('pause').onclick = pause;
-$('next').onclick = () => { if ($('next').disabled) return; if (g.round === 0) log('The battle begins!', 'win'); playRound(); };
+$('next').onclick = () => {
+  if ($('next').disabled) return;
+  if (g.round === 0) { log('The battle begins!', 'win'); focusBattle(); }
+  playRound();
+};
 $('reset').onclick = () => { resetBattle(); render(); };
 $('spinB').onclick = () => spinFor('blue');
 $('spinR').onclick = () => spinFor('red');
@@ -616,12 +696,10 @@ $('mFree').onclick = () => { if (g.mode !== 'free') freeMode(); };
 $('mCpu').onclick = () => { if (g.mode !== 'cpu') enterCpu(); };
 $('newRun').onclick = chooseLives;
 $('cancelRun').onclick = () => { S.choosingLives = false; render(); };
-$('cpuSpin').onclick = () => {
-  $('wR').closest('section').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
-  spinFor('blue');
-};
+$('cpuSpin').onclick = () => spinFor('blue');
 $('cpuNext').onclick = () => {
   if (g.mode !== 'cpu' || !g.over || S.choosingLives) return;
+  openPanel = 'inventory'; // between waves: time to manage pets again
   if (S.outcome === 'win') nextLevel();
   else if (S.outcome === 'draw') prepareCpuFight('Draw. The same teams fight again.', false);
   else if (finishedRun()) chooseLives();
