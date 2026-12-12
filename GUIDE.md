@@ -95,11 +95,29 @@ When you add a new ability, add a test for it too. You can ask Codex or Claude: 
 - **Red error screen from Vite while `npm run dev` runs:** it names the file and line. In `roster.json` this is usually a missing comma or quote mark.
 - For more detail, press **F12** in the browser and open the **Console** tab.
 
-## Publishing
+## Making a change: branch, pull request, done
 
-Commit and push to `main` (or merge a pull request). GitHub runs the tests, builds the game and publishes it. You can watch it under the **Actions** tab on GitHub: a green tick means it's live, a red cross means a test failed and the live game didn't change.
+`main` is the live game, so nobody pushes to it directly. Every change goes on its own **branch**, then into `main` through a **pull request** (PR). GitHub runs the tests on the PR and only lets it in when they pass.
 
-Editing a file straight on github.com still works: the same checks run when you commit.
+1. **Start a branch** named after the change, for example `add-wolf` or `faster-rounds`:
+   ```
+   git switch main
+   git pull
+   git switch -c add-wolf
+   ```
+   Codex does this for you when you ask it for a change.
+2. **Make the change**, try it with `npm run dev`, and run `npm test`.
+3. **Commit and push** the branch: `git push -u origin add-wolf`.
+4. **Open a pull request** on GitHub (it shows a yellow "Compare & pull request" button), or let Codex open it. Then click **Enable auto-merge**.
+5. **Wait about a minute.** The tests run. When they pass, the PR merges by itself, the branch is deleted and the game goes live a minute later. Codex's reviewer may also leave comments: read them, they are often right.
+
+If a test fails, the PR stays open and the live game doesn't change. Fix it on the same branch and push again; the tests run again.
+
+**Editing on github.com:** when you commit, GitHub asks you to **create a new branch and start a pull request**. Choose that, then enable auto-merge as above.
+
+**Emergency:** you can still merge a PR without waiting for the tests (GitHub offers to "bypass rules" when you merge). Only do that if the live game is broken and you know the fix is right.
+
+You can watch the tests and the publishing under the **Actions** tab on GitHub: a green tick is good, a red cross means something failed.
 
 ## Keep the design document up to date
 
