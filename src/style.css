@@ -268,6 +268,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .dialog-actions .spin{background:var(--blue)}
 @media(max-width:560px){.spin-dialog{padding:12px}.spin-dialog .wheels{gap:8px}.spin-dialog .wbox{padding:8px}.spin-dialog .wbox h3{font-size:16px}.reveal-card .fr{width:72px;height:72px}.reveal-card b{font-size:24px}}
 
+.in-shadow .spr > img,.in-shadow .fr img{opacity:.58}
 .u.flying .spr{translate:0 -16%;border-bottom:4px solid #aa7348;border-radius:20%}
 .u.flying .spr::after{content:'+';position:absolute;right:0;top:0;color:#9bff85;font-weight:bold}
 .spin-dialog:not(.viewing) .wbox .note{display:none}

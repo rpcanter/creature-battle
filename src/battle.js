@@ -43,7 +43,7 @@ export const abilitiesUnlocked = (g, m) => g.mode === 'free' || m.petLevel >= AB
 export const thornsDamage = m => stat(byName(m.name).thorns + Math.max(0, m.petLevel - ABILITY_PET_LEVEL));
 
 export function battleState(hp) {
-  return {hp, flying: false, eatUntil: 0, surrendered: false, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
+  return {hp, flying: false, shadowUntil: 0, eatUntil: 0, surrendered: false, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
     pouncedBy: null, holdKind: 'pounce', duelWith: null, duelCause: '', possessed: false, cooldowns: {}, rebirthUsed: false};
 }
 
@@ -345,6 +345,15 @@ function resolveRound(g) {
   }
   // A duel takes the entire attack phase, even if the first hit ends it.
   const attacks = duelists.length ? duelists : order.concat(shooters);
+  // Hide before either side attacks so turn order doesn't change the protection.
+  for (const [t, pet, , ranged] of attacks) {
+    const slash = byName(pet.name).shadowSlash;
+    if (!slash || ranged || !abilitiesUnlocked(g, pet) || pet.shadowUntil >= g.round ||
+        stopped.has(pet.id) || pet.pouncedBy !== null) continue;
+    if (!activates(g, pet, slash, 'shadowSlash', weakened.has(pet.id) ? 0.5 : 1, poisoned.has(pet.id))) continue;
+    pet.shadowUntil = g.round + slash.rounds - 1;
+    g.log(tag(g, t, pet) + ' hides with Shadow Slash!', 'ef');
+  }
   const pending = new Map();
   function applyNextRound(kind, t, member, rounds = 1, detail = {}) {
     const key = `${kind}:${member.id}`;
@@ -389,6 +398,11 @@ function resolveRound(g) {
       continue;
     }
     const c = byName(m.name), defender = byName(target.name);
+    if (target.shadowUntil >= g.round && defender.shadowSlash && Math.random() < defender.shadowSlash.dodge) {
+      g.log(tag(g, et, target) + ' dodges with Shadow Slash!', 'ef');
+      g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
+      continue;
+    }
     const skills = abilitiesUnlocked(g, m) && !target.flying ? c : {};
     if (!rival && !target.flying && !target.cuteUsed && abilitiesUnlocked(g, target) &&
         activates(g, target, defender.tooCute, 'tooCute', weakened.has(target.id) ? 0.5 : 1, poisoned.has(target.id))) {

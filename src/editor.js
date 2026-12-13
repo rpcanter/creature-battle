@@ -15,7 +15,7 @@ const abilities = [
   ['', 'None'], ['play', 'Play'], ['flight', 'Flight'], ['eat', 'Eat'], ['meow', 'MEOW'], ['tooCute', 'Too Cute'],
   ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'], ['ranged', 'Ranged'],
   ['pounce', 'Pounce'], ['grab', 'Grab'], ['strangle', 'Strangle'], ['flashbang', 'Flashbang'],
-  ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['mirror', 'Mirror'], ['fireBall', 'Fire Ball'],
+  ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['shadowSlash', 'Shadow Slash'], ['mirror', 'Mirror'], ['fireBall', 'Fire Ball'],
 ];
 const defaultChance = {fireBall: 25, flashbang: 10, slam: 5, darkMagic: 10, infection: 10, pounce: POUNCE_CHANCE * 100, grab: POUNCE_CHANCE * 100, strangle: POUNCE_CHANCE * 100};
 let session; // {text}: the roster as it was last loaded or saved
@@ -34,6 +34,7 @@ function readAbility(type, value) {
   const data = {type};
   if (value.rounds !== undefined) data.rounds = value.rounds;
   if (value.chance !== undefined) data.percent = toPercent(value.chance);
+  if (value.dodge !== undefined) data.dodge = toPercent(value.dodge);
   if (value.multiplier !== undefined) data.multiplier = value.multiplier;
   if (value.damage !== undefined) data.amount = value.damage;
   if (value.cooldown !== undefined) data.cooldown = value.cooldown;
@@ -47,6 +48,7 @@ function writeAbility(data) {
   const out = {};
   if (data.rounds !== undefined) out.rounds = data.rounds;
   if (data.percent !== undefined) out.chance = toFraction(data.percent);
+  if (data.dodge !== undefined) out.dodge = toFraction(data.dodge);
   if (data.multiplier !== undefined) out.multiplier = data.multiplier;
   if (data.amount !== undefined) out.damage = data.amount;
   // A cooldown of 0 is left out (that's the default), except for Mirror,
@@ -150,6 +152,12 @@ function showSettings(slot, data = {}) {
       if (type === 'eat' || type === 'meow') add('rounds', type === 'eat' ? 'Boost rounds' : 'Stun rounds', 2, 1, undefined, '1');
       if (type === 'eat') add('multiplier', 'Damage multiplier', 3, 1);
       if (type !== 'tooCute') add('cooldown', 'Cooldown rounds', 3, 0, undefined, '1');
+      break;
+    case 'shadowSlash':
+      add('percent', 'Activation %', 20, 0, 100);
+      add('dodge', 'Dodge %', 100, 0, 100);
+      add('rounds', 'Hidden rounds', 2, 1, undefined, '1');
+      add('cooldown', 'Cooldown rounds', 3, 0, undefined, '1');
       break;
     case 'mirror':
       add('cooldown', 'Cooldown rounds', 2, 0, undefined, '1');

@@ -57,6 +57,7 @@ function creatureAbilities(c) {
   if (c.play) chips.push(['ab', `Play: ${percent(c.play.chance)} to recruit the opponent for this fight${cooldownLabel(c.play)}`]);
   if (c.flight) chips.push(['ab', `Flight: ${percent(c.flight.chance)} to rest for one round and heal 5/7/10 HP${cooldownLabel(c.flight)}`]);
   if (c.eat) chips.push(['ab', `Eat: ${percent(c.eat.chance)} for ×${c.eat.multiplier} damage for ${c.eat.rounds} rounds${cooldownLabel(c.eat)}`]);
+  if (c.shadowSlash) chips.push(['ab', `Shadow Slash: ${percent(c.shadowSlash.chance)} to hide, ${percent(c.shadowSlash.dodge)} dodge for ${c.shadowSlash.rounds} rounds${cooldownLabel(c.shadowSlash)}`]);
   if (c.meow) chips.push(['ab', `MEOW: ${percent(c.meow.chance)} to stun for ${c.meow.rounds} rounds${cooldownLabel(c.meow)}`]);
   if (c.tooCute) chips.push(['ab', `Too Cute: ${percent(c.tooCute.chance)} to make an attacker surrender once per wave`]);
   if (c.burn) chips.push(['burn', `Burning: ${c.burn.rounds} rounds, ${percent(c.burn.chance)}`]);
@@ -157,6 +158,8 @@ function upgradePet(id) {
   render();
 }
 
+const inShadow = m => g.round > 0 && m.hp > 0 && m.shadowUntil >= g.round;
+
 // What is happening to a creature right now: effects and ready/used abilities.
 // Shown on its team row and on its info card.
 function statusChips(t, m) {
@@ -164,6 +167,7 @@ function statusChips(t, m) {
   const fx = Object.entries(EFFECTS).filter(([effect]) => m[effect] > 0)
     .map(([effect, {name, style}]) => `<span class="chip ${style}">${name} ${m[effect]} left</span>`);
   if (m.homeTeam && m.homeTeam !== t) fx.push('<span class="chip ab">Friendly</span>');
+  if (inShadow(m)) fx.push(`<span class="chip ab">Shadow Slash · ${m.shadowUntil - g.round + 1} left</span>`);
   if (m.flying) fx.push('<span class="chip ab">Flight</span>');
   if (m.eatUntil > g.round) fx.push(`<span class="chip ab">Eat ×${c.eat?.multiplier} · ${m.eatUntil - g.round} left</span>`);
   if (c.tooCute && abilitiesUnlocked(g, m)) fx.push(`<span class="chip ab">Too Cute · ${m.cuteUsed ? 'used' : 'ready'}</span>`);
@@ -186,7 +190,7 @@ function renderTeam(t) {
     const name = esc(label(g, t, m));
     const fx = statusChips(t, m);
     const unlockNote = abilityUnlockNote(m, c);
-    const cls = ['mem', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
+    const cls = ['mem', inShadow(m) ? 'in-shadow' : '', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
       <button type="button" class="info-btn" data-info="${m.id}" aria-label="What ${name} does">${portrait(m.name, c.rarity)}</button>
       <div><div class="nm">${name}${m.hp <= 0 ? ' (defeated)' : ''}</div>
@@ -378,6 +382,7 @@ function renderInfo() {
   const cpu = g.mode === 'cpu';
   const fx = statusChips(t, m);
   const unlockNote = abilityUnlockNote(m, c);
+  $('infoBody').classList.toggle('in-shadow', inShadow(m));
   $('infoBody').innerHTML = `
     <div class="info-top">
       ${portrait(m.name, c.rarity)}
