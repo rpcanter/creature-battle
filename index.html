@@ -24,6 +24,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   <div><h1><b>Creature</b> <i>Battle</i></h1><p>Build your lineup, spin for creatures, and take on the computer.</p></div>
   <div id="headerActions" class="header-actions">
     <div class="round" id="roundLbl">Round 0</div>
+    <button class="snd" id="help" type="button">How to play</button>
     <button class="snd" id="sound" type="button" title="Turn sound on or off"></button>
   </div>
 </div></header>
@@ -149,6 +150,16 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <button type="submit">Save name</button>
     </div>
   </form>
+</dialog>
+
+<!-- Opens on a player's first visit, and again from "How to play" in the header -->
+<dialog class="spin-dialog intro" id="introDialog" aria-labelledby="introTitle">
+  <h2 id="introTitle">How to play</h2>
+  <ol class="intro-steps" id="introSteps"></ol>
+  <p class="note">Want to try any creature? <b>Free battle</b> lets you build both teams yourself.</p>
+  <div class="dialog-actions">
+    <button type="button" class="spin" id="introDone">Let's play</button>
+  </div>
 </dialog>
 
 <dialog class="spin-dialog" id="spinDialog" aria-labelledby="spinTitle">
