@@ -444,7 +444,7 @@ settings in `src/config.js`.
 
 ### Coins and pet levels
 
--   Every Red creature defeated earns **5 coins**.
+-   Every Red creature defeated earns **10 coins**.
 -   Pets sell for **1 coin for Common** through **8 for Eternal**.
     Loaners cannot be sold or upgraded.
 -   Coins upgrade one pet at a time:
@@ -487,6 +487,6 @@ of each combat round, capped at maximum HP. It cannot revive a defeated pet.
 
 ### Open questions
 
--   Unlocking abilities costs 175 coins (35 defeated creatures) for one
+-   Unlocking abilities costs 175 coins (18 defeated creatures without sales) for one
     pet. Is that too slow?
 -   Should "Calvary" be "Cavalry"?
