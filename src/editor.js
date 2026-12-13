@@ -119,7 +119,7 @@ function showSettings(slot, data = {}) {
       if (type === 'freeze') add('cooldown', 'Cooldown rounds', 0, 0, undefined, '1');
       break;
     case 'thorns':
-      add('amount', 'Base damage (+1 per level)', 1, Number.MIN_VALUE);
+      add('amount', 'Base damage (+1 per level above 3)', 1, Number.MIN_VALUE);
       break;
     case 'raiseDead':
       add('percent', 'Revive HP %', 20, Number.MIN_VALUE, 100);

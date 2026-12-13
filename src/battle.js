@@ -37,6 +37,8 @@ export function boosted(value, petLevel) {
 // In Free battle every ability works. In You vs Computer they unlock at pet level 3.
 export const abilitiesUnlocked = (g, m) => g.mode === 'free' || m.petLevel >= ABILITY_PET_LEVEL;
 
+export const thornsDamage = m => stat(byName(m.name).thorns + Math.max(0, m.petLevel - ABILITY_PET_LEVEL));
+
 export function battleState(hp) {
   return {hp, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
     pouncedBy: null, holdKind: 'pounce', duelWith: null, duelCause: '', possessed: false, cooldowns: {}, rebirthUsed: false};
@@ -299,7 +301,7 @@ export function nextRound(g) {
       }
     }
     if (!reflected && abilitiesUnlocked(g, target) && defender.thorns && dealt > 0) {
-      const returned = stat(defender.thorns + target.petLevel);
+      const returned = thornsDamage(target);
       damage(g, m, returned);
       g.log(`${tag(g, et, target)}'s thorns deal ${returned} damage to ${tag(g, t, m)} (${m.hp}/${m.max} HP).`, 'ef');
       if (m.hp <= 0 && !rebirth(g, t, m)) defeat(g, t, m, ' by Thorns');

@@ -260,7 +260,7 @@ it is dodged or missed).
     held creature can't act until it breaks free (40% chance on each of
     its turns) or the holder is defeated.
 -   **Slam:** 150% damage and the target is stunned for one round.
--   **Thorns:** an attacker takes the base thorns damage plus 1 per pet level back, and its ability
+-   **Thorns:** an attacker takes the base thorns damage plus 1 per level above 3 (Porcupine returns 1, 2, 3 at levels 3, 4, 5), and its ability
     chances are halved for 3 rounds.
 -   **Raise the Dead** activates at round end if everyone ahead of the living
     caster has fallen and at least one ally was ahead. They return in order

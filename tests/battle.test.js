@@ -140,11 +140,11 @@ describe('battle rounds', () => {
     expect(roundLines(g, 2).some(l => /Red Boar is frozen/.test(l))).toBe(true);
   });
 
-  it('returns one extra Thorns damage per pet level after unlock', () => {
+  it.each([[2, 0], [3, 1], [4, 2], [5, 3]])('returns Thorns damage at level %i', (level, damage) => {
     const g = fight(['Boar'], ['Porcupine'], {mode: 'cpu'});
-    g.teams.red[0].petLevel = 3;
+    g.teams.red[0].petLevel = level;
     nextRound(g);
-    expect(g.teams.blue[0].hp).toBe(50 - boosted(2, 3) - 4);
+    expect(g.teams.blue[0].hp).toBeCloseTo(50 - boosted(2, level) - damage);
   });
 
   it('raises the whole fallen queue once and preserves spent rewards', () => {
