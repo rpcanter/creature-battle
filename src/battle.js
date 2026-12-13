@@ -328,19 +328,23 @@ function resolveRound(g) {
 
   // 2. Attacks, taking turns between teams
   const first = g.round % 2 ? 'blue' : 'red', second = other(first);
-  const order = [], shooters = [];
+  const order = [], shooters = [], duelists = [];
   // Pick once so a replacement waits until the next round after a knockout.
   for (const t of [first, second]) {
     const front = alive(g, t)[0];
-    order.push([t, front]);
     const partner = alive(g, t).find(m => m.id === front.duelWith);
-    if (partner) order.push([t, partner, true]);
+    if (partner) {
+      duelists.push([t, front, true], [t, partner, true]);
+      continue;
+    }
+    order.push([t, front]);
     const shooter = alive(g, t)[1];
-    if (shooter && !partner && byName(shooter.name).ranged) {
+    if (shooter && byName(shooter.name).ranged) {
       shooters.push([t, shooter, false, byName(shooter.name).ranged]);
     }
   }
-  order.push(...shooters);
+  // A duel takes the entire attack phase, even if the first hit ends it.
+  const attacks = duelists.length ? duelists : order.concat(shooters);
   const pending = new Map();
   function applyNextRound(kind, t, member, rounds = 1, detail = {}) {
     const key = `${kind}:${member.id}`;
@@ -351,7 +355,7 @@ function resolveRound(g) {
       amount: Math.max(previous?.amount ?? 0, detail.amount ?? 0),
     });
   }
-  for (const [t, m, duelOnly, ranged] of order) {
+  for (const [t, m, duelOnly, ranged] of attacks) {
     if (ranged && alive(g, t)[1] !== m) continue;
     if (m.hp <= 0 || (duelOnly && m.duelWith === null)) continue;
     if (!g.teams[t].includes(m)) continue; // Play moved this pet during the round.

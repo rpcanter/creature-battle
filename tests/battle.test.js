@@ -88,6 +88,36 @@ describe('computer team', () => {
 });
 
 describe('battle rounds', () => {
+  it.each([['infection', 'blue'], ['darkMagic', 'red']])(
+    '%s pauses enemy attacks, including Ranged, until the duel ends', (cause, side) => {
+      const casters = ['Zombie', 'Archer'], allies = ['Boar', 'Boar'];
+      const g = side === 'blue' ? fight(casters, allies) : fight(allies, casters);
+      const caster = ROSTER.find(c => c.name === 'Zombie');
+      const archer = ROSTER.find(c => c.name === 'Archer');
+      const original = {...caster}, ranged = archer.ranged;
+      try {
+        caster[cause] = {chance: 1};
+        archer.ranged = 0.5;
+        nextRound(g);
+        const [front, partner] = g.teams[side === 'blue' ? 'red' : 'blue'];
+        expect(front.duelCause).toBe(cause);
+        const attackers = () => g.events.filter(e => e.type === 'attack').map(e => e.id);
+        nextRound(g);
+        expect(attackers()).toEqual([front.id, partner.id]);
+        if (side === 'blue') partner.hp = 1;
+        else front.hp = 1;
+        nextRound(g);
+        expect(attackers()).toEqual(side === 'blue' ? [front.id] : [front.id, partner.id]);
+        nextRound(g);
+        for (const pet of g.teams[side]) expect(attackers()).toContain(pet.id);
+      } finally {
+        delete caster[cause];
+        Object.assign(caster, original);
+        if (ranged === undefined) delete archer.ranged;
+        else archer.ranged = ranged;
+      }
+    });
+
   it('Infection makes a creature duel its ally and ends when either is defeated', () => {
     const zombie = ROSTER.find(c => c.name === 'Zombie');
     zombie.infection = {chance: 1};

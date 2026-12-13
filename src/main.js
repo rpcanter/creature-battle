@@ -73,8 +73,8 @@ function creatureAbilities(c) {
   if (c.slam) chips.push(['ab', `Slam: ${percent(c.slam.chance)}, 150% damage and one round of stun${cooldownLabel(c.slam)}`]);
   if (c.venom) chips.push(['ab', `Venom: ${c.venom.damage} damage per round, 50% attack miss and 25% ability miss for ${c.venom.rounds} rounds`]);
   if (c.blizzard) chips.push(['freeze', `Blizzard: Frostbite and 40% attack miss for ${c.blizzard.rounds} rounds`]);
-  if (c.darkMagic) chips.push(['ab', 'Dark Magic: makes an enemy duel its next ally']);
-  if (c.infection) chips.push(['ab', 'Infection: infects an enemy and makes it duel its next ally']);
+  if (c.darkMagic) chips.push(['ab', 'Dark Magic: your team waits while an enemy duels its next ally']);
+  if (c.infection) chips.push(['ab', 'Infection: your team waits while an infected enemy duels its next ally']);
   if (c.mirror) chips.push(['ab', `Mirror: reflects one incoming attack or ability per round${cooldownLabel(c.mirror)}`]);
   return chips;
 }
