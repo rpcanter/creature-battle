@@ -9,11 +9,13 @@
 //   log(html, cls) and onDefeat(team, member) callbacks.
 
 import {
-  POUNCE_CHANCE, POUNCE_ESCAPE_CHANCE, BLIND_MISS_CHANCE, VENOM_ATTACK_MISS_CHANCE,
+  RANGED_MISS_CHANCE, POUNCE_CHANCE, POUNCE_ESCAPE_CHANCE, BLIND_MISS_CHANCE, VENOM_ATTACK_MISS_CHANCE,
   VENOM_ABILITY_MISS_CHANCE, BLIZZARD_MISS_CHANCE, DODGE_CHANCE, THORNS_ROUNDS,
+  ICE_CREATURES, FIRE_BALL_DAMAGE, FIRE_BALL_ROUNDS,
   DRAGON_EVOLUTIONS, FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, ATTACKS, EFFECTS,
   PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL,
 } from './config.js';
+import {PERKS, ROUND_MS} from './config.js';
 import {byName} from './roster.js';
 import {FLIGHT_COUNTERS, FLIGHT_HEAL} from './config.js';
 import {esc, stat} from './util.js';
@@ -87,6 +89,37 @@ export function label(g, t, m) {
 }
 export const tag = (g, t, m) => `<span class="${t[0]}">${TN[t]} ${esc(label(g, t, m))}</span>`;
 
+function perkBonus(g, statName) {
+  if (g.mode !== 'cpu') return 0;
+  let sum = 0;
+  for (const perk of g.perks ?? []) {
+    if (perk.left > 0) sum += PERKS[perk.kind][statName] ?? 0;
+  }
+  return sum;
+}
+
+// Scale current and maximum HP together. Expiry never kills or heals a pet.
+export function syncPerks(g, perks) {
+  g.perks = perks;
+  const health = 1 + perkBonus(g, 'defence');
+  for (const pet of g.teams.blue) {
+    const max = stat(boosted(byName(pet.name).hp, pet.petLevel) * health);
+    if (pet.max === max) continue;
+    pet.hp = pet.hp > 0 ? Math.max(0.0001, stat(pet.hp / pet.max * max)) : 0;
+    pet.max = max;
+  }
+}
+
+export function attackDamage(g, m, base = boosted(byName(m.name).dmg, m.petLevel)) {
+  const bonus = g.teams.blue.includes(m) ? perkBonus(g, 'attack') : 0;
+  return stat(base * (1 + bonus));
+}
+
+function resisted(g, m, n) {
+  const reduction = g.teams.blue.includes(m) ? perkBonus(g, 'defence') : 0;
+  return stat(n * (1 - reduction));
+}
+
 function damage(g, m, n) {
   m.hp = Math.max(0, stat(m.hp - n));
   g.hits.add(m.id);
@@ -152,11 +185,14 @@ function raiseTheDead(g, t) {
   }
 }
 
+const fireDamage = (m, amount) => ICE_CREATURES.has(m.name) ? amount * 2 : amount;
+
 function tickDamage(g, t, m, key, amount, description) {
   if (!m[key]) return false;
   m[key]--;
+  amount = resisted(g, m, amount);
   damage(g, m, amount);
-  g.events.push({type: 'tick', id: m.id, dealt: amount, kind: key === 'burn' ? 'burn' : key === 'blizzard' ? 'ice' : ''});
+  g.events.push({type: 'tick', id: m.id, dealt: amount, kind: key === 'burn' || key === 'fireBall' ? 'burn' : key === 'blizzard' ? 'ice' : ''});
   g.log(`${tag(g, t, m)} takes ${amount} ${description} damage (${m.hp}/${m.max} HP).`, 'ef');
   if (m.hp > 0 || rebirth(g, t, m)) return false;
   defeat(g, t, m, ` by ${description}`);
@@ -208,7 +244,7 @@ export function checkWinner(g) {
   return true;
 }
 
-const ON_HIT_EFFECTS = {burn: 'burn', freeze: 'freeze', flashbang: 'blind', venom: 'venom', blizzard: 'blizzard', darkMagic: 'darkMagic', infection: 'infection'};
+const ON_HIT_EFFECTS = {fireBall: 'fireBall', burn: 'burn', freeze: 'freeze', flashbang: 'blind', venom: 'venom', blizzard: 'blizzard', darkMagic: 'darkMagic', infection: 'infection'};
 
 // Plays one round:
 // 1. Burning, Venom and Frostbite deal damage, frozen and stunned creatures lose their turn
@@ -217,6 +253,27 @@ const ON_HIT_EFFECTS = {burn: 'burn', freeze: 'freeze', flashbang: 'blind', veno
 // 3. Effects from this round's attacks land, and start working next round
 export function nextRound(g) {
   if (g.over || !g.teams.blue.length || !g.teams.red.length) return;
+  resolveRound(g);
+  if (g.mode === 'cpu' && g.perks?.length) {
+    // Count combat time, so pauses and time spent in the shop never heal.
+    const healing = perkBonus(g, 'healing') * ROUND_MS / 1000;
+    if (healing) for (const pet of alive(g, 'blue')) {
+      const restored = stat(Math.min(healing, pet.max - pet.hp));
+      if (restored <= 0) continue;
+      pet.hp = stat(pet.hp + restored);
+      g.log(tag(g, 'blue', pet) + ' recovers ' + restored + ' HP from Healing.', 'ef');
+    }
+    for (const perk of g.perks) {
+      if (--perk.left === 0) g.log(PERKS[perk.kind].name + ' expired.', 'ef');
+    }
+    // Keep the save's array reference, including when a knockout ended the round.
+    const active = g.perks.filter(p => p.left > 0);
+    g.perks.splice(0, g.perks.length, ...active);
+    syncPerks(g, g.perks);
+  }
+}
+
+function resolveRound(g) {
   g.round++;
   g.events = [];
   g.log('Round ' + g.round, 'rh');
@@ -228,7 +285,7 @@ export function nextRound(g) {
       m.flying = false;
       if (FIRE_CREATURES.has(m.name)) m.burn = 0;
       if (BLIZZARD_IMMUNE.has(m.name)) m.blizzard = 0;
-      if (tickDamage(g, t, m, 'burn', 1, 'Burning')) continue;
+      if (tickDamage(g, t, m, 'burn', fireDamage(m, 1), 'Burning')) continue;
       if (m.venom > 0) poisoned.add(m.id);
       if (tickDamage(g, t, m, 'venom', m.venomDamage, 'Venom')) continue;
       if (m.blizzard > 0) frostbitten.add(m.id);
@@ -265,14 +322,19 @@ export function nextRound(g) {
 
   // 2. Attacks, taking turns between teams
   const first = g.round % 2 ? 'blue' : 'red', second = other(first);
-  const order = [];
+  const order = [], shooters = [];
   // Pick once so a replacement waits until the next round after a knockout.
   for (const t of [first, second]) {
     const front = alive(g, t)[0];
     order.push([t, front]);
     const partner = alive(g, t).find(m => m.id === front.duelWith);
     if (partner) order.push([t, partner, true]);
+    const shooter = alive(g, t)[1];
+    if (shooter && !partner && abilitiesUnlocked(g, shooter) && byName(shooter.name).ranged) {
+      shooters.push([t, shooter, false, byName(shooter.name).ranged]);
+    }
   }
+  order.push(...shooters);
   const pending = new Map();
   function applyNextRound(kind, t, member, rounds = 1, detail = {}) {
     const key = `${kind}:${member.id}`;
@@ -283,7 +345,8 @@ export function nextRound(g) {
       amount: Math.max(previous?.amount ?? 0, detail.amount ?? 0),
     });
   }
-  for (const [t, m, duelOnly] of order) {
+  for (const [t, m, duelOnly, ranged] of order) {
+    if (ranged && alive(g, t)[1] !== m) continue;
     if (m.hp <= 0 || (duelOnly && m.duelWith === null)) continue;
     if (!g.teams[t].includes(m)) continue; // Play moved this pet during the round.
     if (m.pouncedBy !== null) {
@@ -299,6 +362,12 @@ export function nextRound(g) {
     const rival = g.teams[t].find(creature => creature.id === m.duelWith && creature.hp > 0);
     const et = rival ? t : other(t), target = rival ?? alive(g, et)[0];
     if (!target) break;
+    if (ranged && Math.random() < RANGED_MISS_CHANCE) {
+      g.log(tag(g, t, m) + ' misses its Ranged attack.', 'ef');
+      g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
+      continue;
+    }
+    if (ranged) g.log(tag(g, t, m) + ' uses Ranged from second place.', 'ef');
     if (blinded.has(m.id) && Math.random() < BLIND_MISS_CHANCE) {
       g.log(`${tag(g, t, m)} is blinded and misses.`, 'ef');
       g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
@@ -337,7 +406,7 @@ export function nextRound(g) {
     const dodged = !special && !poisonedMiss && target.petLevel === MAX_PET_LEVEL && Math.random() < DODGE_CHANCE;
     const landed = !poisonedMiss && !dodged;
     const meal = m.eatUntil >= g.round && skills.eat ? skills.eat.multiplier : 1;
-    const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * meal * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
+    const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * meal * (ranged ?? 1) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
     const effects = [];
     if (special) effects.push({kind: special === 'slam' ? 'stun' : 'hold', holdKind: special});
     if (landed && cast('meow')) {
@@ -349,22 +418,32 @@ export function nextRound(g) {
       if (cast(ability)) effects.push({kind, rounds: skills[ability].rounds, amount: skills[ability].damage});
     }
     const reflected = (dealt > 0 || effects.length > 0) && mirrorAttack(g, target, defender.mirror, poisoned.has(target.id));
+    const actual = resisted(g, reflected ? m : target, attackDamage(g, m, dealt));
     if (dodged) g.log(`${tag(g, et, target)} dodges ${tag(g, t, m)}'s basic attack!`, 'ef');
     else if (poisonedMiss) g.log(`${tag(g, t, m)} is poisoned and misses its basic attack.`, 'ef');
-    g.events.push({type: 'attack', t, id: m.id, target: reflected ? m.id : target.id, dealt, special: special || '', miss: !landed});
+    g.events.push({type: 'attack', t, id: m.id, target: reflected ? m.id : target.id, dealt: actual, special: special || '', miss: !landed});
     if (reflected) {
-      damage(g, m, dealt);
-      g.log(`${tag(g, et, target)} reflects ${tag(g, t, m)}'s ${dealt > 0 ? `attack for ${dealt} damage` : 'ability'}!`, 'ef');
+      damage(g, m, actual);
+      g.log(`${tag(g, et, target)} reflects ${tag(g, t, m)}'s ${dealt > 0 ? `attack for ${actual} damage` : 'ability'}!`, 'ef');
       if (m.hp <= 0 && !rebirth(g, t, m)) defeat(g, t, m, ' by Mirror');
     } else if (landed) {
-      damage(g, target, dealt);
-      g.log(`${tag(g, t, m)} ${ATTACKS[special] ?? 'hits'} ${tag(g, et, target)} for ${dealt} (${target.hp}/${target.max} HP)`);
+      damage(g, target, actual);
+      g.log(`${tag(g, t, m)} ${ATTACKS[special] ?? 'hits'} ${tag(g, et, target)} for ${actual} (${target.hp}/${target.max} HP)`);
       if (target.hp <= 0 && !rebirth(g, et, target)) defeat(g, et, target);
     }
     for (const [index, effect] of effects.entries()) {
       const redirected = reflected && index === 0;
       const receiver = redirected ? m : target, receiverTeam = redirected ? t : et;
-      if (effect.kind === 'blizzard') {
+      if (effect.kind === 'fireBall') {
+        if (receiver.hp <= 0) continue;
+        const amount = fireDamage(receiver, FIRE_BALL_DAMAGE);
+        // Resolve one immediate fire tick separately from the lasting burn.
+        receiver.fireBall = 1;
+        tickDamage(g, receiverTeam, receiver, 'fireBall', amount, 'Fire Ball');
+        if (receiver.hp > 0 && !FIRE_CREATURES.has(receiver.name)) {
+          applyNextRound('burn', receiverTeam, receiver, FIRE_BALL_ROUNDS);
+        }
+      } else if (effect.kind === 'blizzard') {
         const group = rival ? [receiver] : alive(g, receiverTeam);
         for (const creature of group) {
           if (!BLIZZARD_IMMUNE.has(creature.name)) applyNextRound('blizzard', receiverTeam, creature, effect.rounds);
@@ -377,7 +456,7 @@ export function nextRound(g) {
       }
     }
     if (!target.flying && !reflected && abilitiesUnlocked(g, target) && defender.thorns && dealt > 0) {
-      const returned = thornsDamage(target);
+      const returned = resisted(g, m, thornsDamage(target));
       damage(g, m, returned);
       g.log(`${tag(g, et, target)}'s thorns deal ${returned} damage to ${tag(g, t, m)} (${m.hp}/${m.max} HP).`, 'ef');
       if (m.hp <= 0 && !rebirth(g, t, m)) defeat(g, t, m, ' by Thorns');

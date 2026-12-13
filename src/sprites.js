@@ -10,16 +10,31 @@ const B = '................'; // a blank row
 
 export const SPRITES = {
   Bowie: {
-    pal: {"k":"#211522","w":"#fff4dc","t":"#e5a159","b":"#834220","y":"#ffce42","p":"#ff88a5","r":"#e54c48","e":"#201830"},
-    px: ['................', '........kkk.kk..', '.......ktttktbk.', '......kbbtttttk.', '......kbbtwtetk.', '..k...kbbtwwwwkk', '.ktk...kbtwwwkk.', '.kttk..kkrrrk...', '..kttkktttywk...', '...ktttttttwk...', '...kttttttwwk...', '...kbttkkttbk...', '...kbtbk.ktwk...', '...kwwk..kwwk...', '...kkkk..kkkk...', '................'],
+    pal: {k: '#171827', w: '#ffffff', s: '#cddcea', p: '#ff91aa', b: '#1597ff', r: '#924718', n: '#ca546d'},
+    px: [
+      '.....kk......kk.', '.....kwk....kwk.', '.....kpwkkkkwpk.', '.kk..kpwwwwwspk.',
+      'kwwkkwwwwwwwwwsk', 'kwskkwbbwwwrrwsk', 'ksk.kwbkwwwkrwsk', 'kwk.kswwwwnwwwsk',
+      'kskk.kswwwkwwsk.', '.kwwkksssssskk..', '..kwwwwwwwwsk...', '..kwwwwwwwwsk...',
+      '..kswwssswssk...', '..kswsk.kwwsk...', '..kwwwk.kwwwk...', '..kkkkk.kkkkk...',
+    ],
   },
   Mollie: {
-    pal: {"k":"#211522","w":"#fff4dc","t":"#a3acb9","b":"#4d505d","y":"#8cffb6","p":"#ff88a5","r":"#e54c48","e":"#201830"},
-    px: ['................', '.......k.....k..', '.......ktk..ktk.', '.......kptkktpk.', '..kk...kbttbttk.', '.kttk..ktytttyk.', '.ktk...kwwtpwwk.', '.ktkk...kwwwwk..', '..kbtkkktpppk...', '...kbtttttwwk...', '...kttbbttwwk...', '...kbbtttktbk...', '...ktbkkkktwk...', '...kwwk..kwwk...', '...kkkk..kkkk...', '................'],
+    pal: {k: '#090912', g: '#343441', a: '#1c1c26', t: '#d49b63', w: '#fffefa', s: '#d6e0e8', p: '#ff8294', h: '#b57336'},
+    px: [
+      '................', '........kkkkk...', '......kkgggggk..', '.....kgaaaaaaak.',
+      '.....kgaagattak.', '.....kgaagakwak.', '.kk..kgaagakhakk', 'kgk..kaagkaawwkk',
+      'kakkkkkkkaawwpkk', '.kgaaaaaaawwkk..', '..kaaaaaaswwk...', '..kaaswwwwwak...',
+      '..kaaksskkaak...', '..kttk...kttk...', '..kwwwk..kwwwk..', '..kkkkk..kkkkk..',
+    ],
   },
   Tiger: {
-    pal: {"k":"#211522","w":"#fff4dc","t":"#ff8e20","b":"#351814","y":"#ffce42","p":"#ffb420","r":"#e54c48","e":"#201830"},
-    px: ['................', '................', '................', '.........kk.kk..', '........ktkkttk.', '.k......kttktkk.', 'ktk....ktkttytk.', 'ktk.kkkkttkwwwkk', '.kkktkttktwwwwk.', '..kttktktttwkk..', '..kktktktttwk...', '..kttttwwttkk...', '..ktkktkkktk....', '..ktk.kt.kttk...', '..kwwk...kwwk...', '..kkkk...kkkk...'],
+    pal: {k: '#271921', b: '#603822', t: '#bc8050', l: '#e4ae72', s: '#905734', w: '#ffe2ae', r: '#793b14', p: '#f28f86'},
+    px: [
+      '.......k.....k..', '......ktk...ktk.', '......kpkkkktpk.', '.....kltbtbtblk.',
+      '..kk.kbtltltltk.', '.ktkkltwwltwwtbk', '.kbkklwrrllrrwlk', '.ktkkbwkrwwrkwbk',
+      '.kbk.klwwwpwwlk.', '..ktkkstwwkwwk..', '..kbtbtbttwsk...', '..ktbtbtlttbk...',
+      '..kstllwwkbtk...', '..kbtk..kktbk...', '..klllk..klllk..', '..kkkkk..kkkkk..',
+    ],
   },
   Eagle: {
     pal: {"k":"#211522","w":"#fff4dc","t":"#a26638","b":"#5e352a","y":"#ffce42","p":"#ffb420","r":"#e54c48","e":"#201830"},
@@ -161,4 +176,11 @@ export function spriteUrl(name, sprite = SPRITES[name] ?? UNKNOWN) {
   cache.set(name, url);
   return url;
 }
+// Red faces left. Swap Bowie's eyes before the stage mirrors the sprite.
+export function teamSpriteUrl(name, team) {
+  if (name !== 'Bowie' || team !== 'red') return spriteUrl(name);
+  const {px, pal} = SPRITES.Bowie;
+  return spriteUrl('Bowie:red', {px, pal: {...pal, b: pal.r, r: pal.b}});
+}
+
 export const flameUrl = () => spriteUrl('__flame', FLAME);

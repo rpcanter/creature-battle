@@ -1,17 +1,35 @@
 // ===== YOU VS COMPUTER: computer team and saving =====
 import {
   RARITIES, DRAGON_EVOLUTIONS, MAX_PET_LEVEL, TEAM_LIMIT, SAVE_KEY,
-  ROBOT_LEVEL_WAVE, ROBOT_LEVEL_CHANCE, ROBOT_WAVE_BANDS,
+  ROBOT_FULL_LEVEL_WAVE, ROBOT_LEVEL_WAVE, ROBOT_LEVEL_CHANCE, ROBOT_WAVE_BANDS,
 } from './config.js';
+import {PERKS, PERK_SLOTS} from './config.js';
 import {byName, wheelRoster, classesFor} from './roster.js';
 import {newMember} from './battle.js';
 import {pick, randomItem} from './util.js';
 
 const waveBand = wave => ROBOT_WAVE_BANDS.find(band => wave <= band.through);
 
+export function buyPerk(run, kind) {
+  const slots = run.slots ?? 1;
+  const perks = run.perks ?? [];
+  const slot = kind === 'slot';
+  const cost = slot ? PERK_SLOTS[slots] : PERKS[kind]?.cost;
+  if (!Number.isFinite(cost) || run.coins < cost || (!slot && perks.length >= slots)) return false;
+  run.coins -= cost;
+  if (slot) run.slots = slots + 1;
+  else run.perks = [...perks, {kind, left: PERKS[kind].rounds}];
+  return true;
+}
+
 export function redTiers(wave) {
   const {from, to} = waveBand(wave);
   return RARITIES.slice(RARITIES.findIndex(r => r.n === from), RARITIES.findIndex(r => r.n === to) + 1);
+}
+
+export function robotLevelCap(wave) {
+  if (wave < ROBOT_LEVEL_WAVE) return 0;
+  return wave < ROBOT_FULL_LEVEL_WAVE ? 3 : MAX_PET_LEVEL;
 }
 
 export function draftRed(g, wave) {
@@ -20,6 +38,7 @@ export function draftRed(g, wave) {
   const tiers = allowed.filter(r => wheelRoster.some(c => c.rarity === r.n && c.cls !== null));
   const forms = DRAGON_EVOLUTIONS.filter(name => allowed.some(r => r.n === byName(name)?.rarity));
   const team = [];
+  const maxLevel = robotLevelCap(wave);
   // Red drafts from eligible pools. The player's two wheels still allow empty rolls.
   for (let i = 0; tiers.length && i < (wave === 1 ? 2 : slots); i++) {
     const rarity = pick(tiers);
@@ -27,7 +46,7 @@ export function draftRed(g, wave) {
     const cls = pick(classesFor(rarity.n).filter(c => matching.some(pet => pet.cls === c.v)));
     const pet = randomItem(matching.filter(c => c.cls === cls.v));
     let level = wave >= ROBOT_LEVEL_WAVE && Math.random() < ROBOT_LEVEL_CHANCE
-      ? 1 + Math.floor(Math.random() * MAX_PET_LEVEL) : 0;
+      ? 1 + Math.floor(Math.random() * maxLevel) : 0;
     if (pet.name === 'Dragon' && !forms.length) level = Math.min(level, 2);
     team.push(newMember(g, pet.name, level, forms));
   }
@@ -118,6 +137,17 @@ export function switchMatch(saved, index) {
   if (previous && !(previous.run.lives === 'one' && previous.outcome === 'loss')) {
     saved.others.unshift(previous);
   }
+}
+
+// Build a new save first so a failed write leaves the current match intact.
+export function withoutRun(saved, group, index) {
+  if (group === 'active') return {...saved, active: null};
+  if (!['others', 'history'].includes(group) || !saved[group][index]) return null;
+  const next = {...saved, [group]: saved[group].filter((_, i) => i !== index)};
+  // A just-finished one-life match also occupies the result screen.
+  if (group === 'history' && index === 0 && saved.active?.outcome === 'loss' &&
+      saved.active.run.lives === 'one') next.active = null;
+  return next;
 }
 
 // ----- Saving in the browser -----

@@ -27,6 +27,7 @@ export const CLASSES = [
 export const ROUND_MS = 1500; // one battle round every 1.5 seconds
 
 // Abilities
+export const RANGED_MISS_CHANCE = 0.5;
 export const POUNCE_CHANCE = 0.05;           // used when Pounce, Grab or Strangle has no chance set
 export const POUNCE_ESCAPE_CHANCE = 0.4;     // chance to break free from a hold each turn
 export const BLIND_MISS_CHANCE = 0.5;
@@ -38,6 +39,9 @@ export const FLIGHT_COUNTERS = new Set(['Hawk', 'Eagle', 'Sniper', 'Archer']);
 export const FLIGHT_HEAL = [5, 5, 5, 5, 7, 10];
 export const THORNS_ROUNDS = 3;
 export const DRAGON_EVOLUTIONS = ['Ice Dragon', 'Fire Dragon'];
+export const FIRE_BALL_DAMAGE = 5;
+export const FIRE_BALL_ROUNDS = 3;
+export const ICE_CREATURES = new Set(['Yeti', 'Ice Dragon']);
 export const FIRE_CREATURES = new Set(['Phoenix', 'Fire Dragon']);
 export const BLIZZARD_IMMUNE = new Set(['Yeti', 'Ice Dragon']);
 export const HOLDS = {pounce: 'Pounce', grab: 'Grab', strangle: 'Strangle'};
@@ -53,8 +57,23 @@ export const EFFECTS = {
 };
 
 // You vs Computer mode
+export const PERK_SLOTS = [0, 50, 100];
+// Keep the first tier's original keys so older saves can still finish a perk.
+export const PERKS = {
+  offence:    {name: 'Offence I',   cost: 20, rounds: 3, attack: 0.05},
+  defence:    {name: 'Defence I',   cost: 20, rounds: 3, defence: 0.05},
+  healing:    {name: 'Healing I',   cost: 20, rounds: 3, healing: 1},
+  offenceII:  {name: 'Offence II',  cost: 50, rounds: 5, attack: 0.10},
+  defenceII:  {name: 'Defence II',  cost: 50, rounds: 5, defence: 0.10},
+  healingII:  {name: 'Healing II',  cost: 50, rounds: 5, healing: 5},
+  offenceIII: {name: 'Offence III', cost: 75, rounds: 10, attack: 0.20},
+  defenceIII: {name: 'Defence III', cost: 75, rounds: 10, defence: 0.20},
+  healingIII: {name: 'Healing III', cost: 75, rounds: 10, healing: 10},
+};
+
 export const WAVE_SPINS = 3;
 export const TEAM_LIMIT = 6;
+export const ROBOT_FULL_LEVEL_WAVE = 50;
 export const ROBOT_LEVEL_WAVE = 30;
 export const ROBOT_LEVEL_CHANCE = 0.35;
 export const ROBOT_WAVE_BANDS = [
@@ -67,6 +86,6 @@ export const PET_BOOST = [1, 1.01, 1.05, 1.10, 1.25, 1.50];
 export const UPGRADE_COST = [0, 25, 50, 100, 250, 500];
 export const MAX_PET_LEVEL = PET_BOOST.length - 1;
 export const ABILITY_PET_LEVEL = 3;             // abilities unlock at this pet level
-export const ELIMINATION_COINS = 5;
+export const ELIMINATION_COINS = 10;
 export const LOSS_COINS = 5;
 export const SAVE_KEY = 'creatureBattle.campaign.v1';

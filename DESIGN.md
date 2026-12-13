@@ -176,8 +176,8 @@ Computer.
 ### Round structure
 
 -   A battle is made up of rounds.
--   After status damage, only the first living creature in each queue
-    attacks. A replacement waits until the next round after an attack
+-   After status damage, the first living creature in each queue attacks.
+    A Ranged creature in second position can also shoot. A replacement waits until the next round after an attack
     knocks out the leader. A duel partner can fight the leader during
     Infection or Dark Magic. Waiting pets still take status damage.
 -   A creature attacks the **first living enemy** in the opposing team's
@@ -230,6 +230,10 @@ Burning is a damage-over-time effect.
 -   A creature with Burning can apply it when its attack hits.
 -   The target takes **1 extra damage per round** while Burning is
     active.
+-   Yeti and Ice Dragon take **2 damage per round** from Burning.
+-   **Fire Ball** adds 5 immediate damage on a successful trigger (10 to
+    Yeti and Ice Dragon) and applies Burning for 3 rounds starting next
+    round. Fire Dragon and Phoenix take the hit but do not burn.
 -   Burning does not stack.
 -   If Burning is applied again while already active, refresh the
     duration to the full duration rather than adding durations together.
@@ -287,6 +291,9 @@ it is dodged or missed).
 -   **Pounce, Grab, Strangle:** deal 25% damage and hold the target. A
     held creature can't act until it breaks free (40% chance on each of
     its turns) or the holder is defeated.
+-   **Ranged** lets the second living creature shoot after both leaders
+    for an editable share of attack damage. Shots have a 50% chance to
+    miss. A duel replaces the shot. At the front it attacks normally.
 -   **Slam:** 150% damage and the target is stunned for one round.
 -   **Thorns:** an attacker takes the base thorns damage plus 1 per level above 3 (Porcupine returns 1, 2, 3 at levels 3, 4, 5), and its ability
     chances are halved for 3 rounds.
@@ -435,6 +442,9 @@ settings in `src/config.js`.
 
 ### Starting a run
 
+-   Pause before deleting a current or saved match in **Saves / New run**.
+    Finished runs can be deleted in **Game history**. Confirming removes
+    only that run, leaving the best wave and other matches intact.
 -   Name each match and switch between independent saves with **Saves / New run**.
     Pause first during a fight. A lost one-life match can only be viewed in history.
 -   At creation only, enable Admin to spawn Blue pets at levels 0–5
@@ -468,11 +478,11 @@ settings in `src/config.js`.
 
 -   Red drafts from eligible rarity and class pools. From wave 30,
     each pet has a **35%** chance to start at a random pet level from
-    1 to 5. Abilities unlock at pet level 3 on both teams.
+    1 to 3 through wave 49, then 1 to 5 from wave 50. The same caps apply when restoring older saves. Abilities unlock at pet level 3 on both teams.
 
 ### Coins and pet levels
 
--   Every Red creature defeated earns **5 coins**.
+-   Every Red creature defeated earns **10 coins**.
 -   Pets sell for **1 coin for Common** through **8 for Eternal**.
     Loaners cannot be sold or upgraded.
 -   Coins upgrade one pet at a time:
@@ -488,6 +498,22 @@ settings in `src/config.js`.
 
 -   Boosted values are rounded to 2 decimals.
 
+### Team perks
+
+Buy perks before combat. One slot is free. Extra slots cost 50 and 100
+coins and last for the match. Perks carry across waves and retries and stack additively.
+
+| Tier | Coins | Combat rounds | Offence | Defence | Healing per living pet |
+|---|---:|---:|---:|---:|---:|
+| I | 20 | 3 | 5% | 5% | 1 HP/s |
+| II | 50 | 5 | 10% | 10% | 5 HP/s |
+| III | 75 | 10 | 20% | 20% | 10 HP/s |
+
+Offence boosts attack damage. Defence adds max HP and reduces incoming
+damage, including status damage. Current HP keeps the same fraction when
+Defence starts or expires. Healing restores 1.5 seconds of HP at the end
+of each combat round, capped at maximum HP. It cannot revive a defeated pet.
+
 ### Results
 
 -   **Win:** the wave is cleared. Equipped and reserve pets heal and
@@ -499,6 +525,6 @@ settings in `src/config.js`.
 
 ### Open questions
 
--   Unlocking abilities costs 175 coins (35 defeated creatures) for one
+-   Unlocking abilities costs 175 coins (18 defeated creatures without sales) for one
     pet. Is that too slow?
 -   Should "Calvary" be "Cavalry"?

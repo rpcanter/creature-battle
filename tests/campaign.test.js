@@ -1,14 +1,26 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createGame, newMember, abilitiesUnlocked} from '../src/battle.js';
-import {draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
+import {robotLevelCap, draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
 import {collectSpins} from '../src/campaign.js';
-import {TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
+import {ELIMINATION_COINS, TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
 import {adminAmount, bestWave, spawnPet, switchMatch, loadSave, writeSave} from '../src/campaign.js';
 import {byName, wheelRoster} from '../src/roster.js';
 
 afterEach(() => vi.restoreAllMocks());
 
+import {withoutRun} from '../src/campaign.js';
+
 describe('saved matches', () => {
+  it('deletes only the selected run even when names repeat', () => {
+    const saved = {best: 12, active: {run: {name: 'A'}}, others: [{name: 'A'}, {name: 'A'}], history: [{}, {}]};
+    expect(withoutRun(saved, 'active', 0)).toEqual({...saved, active: null});
+    expect(withoutRun(saved, 'others', 0).others[0]).toBe(saved.others[1]);
+    expect(withoutRun(saved, 'history', 1).history).toHaveLength(1);
+    expect(saved.others).toHaveLength(2);
+    saved.active = {run: {lives: 'one'}, outcome: 'loss'};
+    expect(withoutRun(saved, 'history', 0).active).toBeNull();
+    expect(withoutRun(saved, 'history', 1).active).toBe(saved.active);
+  });
   it('only counts normal matches toward the best wave', () => {
     expect(bestWave(4, {testing: false}, 7)).toBe(7);
     expect(bestWave(4, {}, 2)).toBe(4);
@@ -56,6 +68,9 @@ describe('saved matches', () => {
 });
 
 describe('wave progression', () => {
+  it('awards 10 coins for a Red elimination', () => {
+    expect(ELIMINATION_COINS).toBe(10);
+  });
   it.each([
     [1, 'Common', 'Rare', 2], [5, 'Common', 'Rare', 3],
     [6, 'Common', 'Legendary', 4], [10, 'Common', 'Legendary', 4],
@@ -81,9 +96,16 @@ describe('wave progression', () => {
     random.mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValueOnce(0)
       .mockReturnValueOnce(0).mockReturnValueOnce(0.8).mockReturnValue(0.99);
     const {team} = draftRed(g, 30);
-    expect(team[0].petLevel).toBe(5);
+    expect(team[0].petLevel).toBe(3);
     expect(abilitiesUnlocked(g, team[0])).toBe(true);
     expect(abilitiesUnlocked(g, team[1])).toBe(false);
+  });
+
+  it.each([[29, 0], [30, 3], [49, 3], [50, 5], [51, 5]])('caps Red at wave %i', (wave, cap) => {
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0)
+      .mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValue(0.999);
+    expect(robotLevelCap(wave)).toBe(cap);
+    expect(draftRed(createGame('cpu'), wave).team[0].petLevel).toBe(cap);
   });
 
   it('gives three spins per wave and offers a temporary Common loaner', () => {

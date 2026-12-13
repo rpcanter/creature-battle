@@ -13,11 +13,11 @@ const toFraction = percent => Number((percent / 100).toPrecision(12));
 const BASE_KEYS = ['name', 'rarity', 'hp', 'dmg', 'cls'];
 const abilities = [
   ['', 'None'], ['play', 'Play'], ['flight', 'Flight'], ['eat', 'Eat'], ['meow', 'MEOW'], ['tooCute', 'Too Cute'],
-  ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'],
+  ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'], ['ranged', 'Ranged'],
   ['pounce', 'Pounce'], ['grab', 'Grab'], ['strangle', 'Strangle'], ['flashbang', 'Flashbang'],
-  ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['mirror', 'Mirror'],
+  ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['mirror', 'Mirror'], ['fireBall', 'Fire Ball'],
 ];
-const defaultChance = {flashbang: 10, slam: 5, darkMagic: 10, infection: 10, pounce: POUNCE_CHANCE * 100, grab: POUNCE_CHANCE * 100, strangle: POUNCE_CHANCE * 100};
+const defaultChance = {fireBall: 25, flashbang: 10, slam: 5, darkMagic: 10, infection: 10, pounce: POUNCE_CHANCE * 100, grab: POUNCE_CHANCE * 100, strangle: POUNCE_CHANCE * 100};
 let session; // {text}: the roster as it was last loaded or saved
 let controls = [];
 let busy = false;
@@ -29,7 +29,7 @@ const NEW_CREATURE = {name: '', rarity: 'Common', cls: null, hp: 10, dmg: 1, abi
 // In the table it is  {type: 'burn', rounds: 3, percent: 100}
 function readAbility(type, value) {
   if (typeof value === 'number') {
-    return (type === 'rebirth' || type === 'raiseDead') ? {type, percent: toPercent(value)} : {type, amount: value}; // thorns
+    return (type === 'ranged' || type === 'rebirth' || type === 'raiseDead') ? {type, percent: toPercent(value)} : {type, amount: value}; // thorns
   }
   const data = {type};
   if (value.rounds !== undefined) data.rounds = value.rounds;
@@ -42,7 +42,7 @@ function readAbility(type, value) {
 function writeAbility(data) {
   switch (data.type) {
     case 'thorns': return data.amount;
-    case 'raiseDead': case 'rebirth': return toFraction(data.percent);
+    case 'ranged': case 'raiseDead': case 'rebirth': return toFraction(data.percent);
   }
   const out = {};
   if (data.rounds !== undefined) out.rounds = data.rounds;
@@ -124,6 +124,9 @@ function showSettings(slot, data = {}) {
     case 'thorns':
       add('amount', 'Base damage (+1 per level above 3)', 1, Number.MIN_VALUE);
       break;
+    case 'ranged':
+      add('percent', 'Second position damage %', 25, Number.MIN_VALUE, 100);
+      break;
     case 'raiseDead':
       add('percent', 'Revive HP %', 20, Number.MIN_VALUE, 100);
       break;
@@ -134,7 +137,7 @@ function showSettings(slot, data = {}) {
       add('percent', 'Chance %', defaultChance[type], 0, 100);
       add('cooldown', 'Cooldown rounds', 0, 0, undefined, '1');
       break;
-    case 'flashbang': case 'darkMagic': case 'infection':
+    case 'fireBall': case 'flashbang': case 'darkMagic': case 'infection':
       add('percent', 'Chance %', defaultChance[type], 0, 100);
       break;
     case 'venom':

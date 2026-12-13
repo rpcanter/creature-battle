@@ -63,7 +63,12 @@ One creature per line:
 {"name": "Wolf", "rarity": "Rare", "hp": 30, "dmg": 6, "cls": 2, "freeze": {"rounds": 2, "chance": 0.25}},
 ```
 
-The abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`, `chance`; venom also `damage`), `flashbang`, `darkMagic` and `infection` (`chance`), `pounce`, `grab`, `strangle` and `slam` (`chance`, optional `cooldown`), `raiseDead` (share of each ally’s maximum HP, default 0.2 or 20% in the editor), `thorns` (base damage plus 1 per level above 3), `rebirth` (share of HP, for example 0.25) and `mirror` (`cooldown`).
+Choose **Ranged** and edit **Second position damage %** (default 25%). In JSON, `"ranged": 0.25` means 25% damage. The 50% miss chance is separate.
+
+The other abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`, `chance`; venom also `damage`), `flashbang`, `darkMagic` and `infection` (`chance`), `pounce`, `grab`, `strangle` and `slam` (`chance`, optional `cooldown`), `raiseDead` (share of each ally’s maximum HP, default 0.2 or 20% in the editor), `thorns` (base damage plus 1 per level above 3), `rebirth` (share of HP, for example 0.25) and `mirror` (`cooldown`).
+
+In the editor, choose **Fire Ball** and set its chance (default 25%).
+In JSON, use `"fireBall": {"chance": 0.25}`.
 
 ### The roster editor
 
@@ -125,6 +130,8 @@ Players can turn sound off with the button under the round counter; the game rem
 - `RARITIES` and `CLASSES`: the wheel odds (`p:` is the percentage) and colours.
 - `ROUND_MS = 1500`: time between rounds in milliseconds.
 - You vs Computer: `START_SPINS`, `SPINS_PER_WIN`, `cpuSpins`, `PET_BOOST`, `UPGRADE_COST`, `ELIMINATION_COINS` and so on. Each has a comment saying what it does.
+
+Perk costs, percentages, duration and slot prices are in `PERKS` and `PERK_SLOTS` in `src/config.js`.
 
 ## The tests: `tests/battle.test.js`
 

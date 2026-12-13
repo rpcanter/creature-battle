@@ -113,6 +113,8 @@ footer{color:var(--mute);font-size:14px;padding-block:20px 40px}
 .match-fields{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0}
 .match-fields select,.match-fields input:not([type=checkbox]){background:#102619;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;max-width:100%}
 #spawnPanel input[type=number]{width:8em}
+button.delete-run{background:#652d31;color:#fff2ef;font-size:14px}
+button.delete-run:hover{background:#91363c}
 #otherMatches button{margin:0 6px 12px 0;overflow-wrap:anywhere;white-space:normal}
 #saveWarning{color:#ffd47d}
 .run-options{display:flex;flex-wrap:wrap;gap:8px}
@@ -206,6 +208,15 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 
 /* ===== SPIN POP-UP ===== */
 .spin-dialog{width:min(760px,94vw);max-height:94vh;overflow:auto;border:4px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);padding:18px}
+#perkOffers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:620px){#perkOffers{grid-template-columns:1fr}}
+#perkOffers article:nth-child(3n+2) strong{color:#86c9ff}
+#perkOffers article:nth-child(3n) strong{color:#7ce6ab}
+#perkOffers article{background:#102619;padding:14px;border:1px solid var(--line);border-radius:12px;display:grid;gap:8px}
+#perkOffers strong{font-size:19px;color:var(--gold)}
+#perkOffers button{align-self:end}
+#activePerks{display:flex;flex-wrap:wrap;gap:8px}
+#activePerks span{background:#123422;border:1px solid var(--gold);padding:6px 12px;border-radius:20px;margin-bottom:12px;font-weight:800}
 #autoChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px}
 #autoChoices label{display:flex;align-items:center;gap:6px;padding:9px;border-radius:8px;background:#102619;cursor:pointer}
 #autoChoices label:has(:checked){outline:2px solid var(--gold)}

@@ -1,6 +1,9 @@
 // ===== SCREEN AND BUTTONS =====
 // Shows the game on the page and reacts to clicks. The fight rules are in battle.js.
 import './style.css';
+import {PERKS, PERK_SLOTS} from './config.js';
+import {attackDamage, syncPerks} from './battle.js';
+import {buyPerk} from './campaign.js';
 import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
 import {
   ALL_RARITIES, RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
@@ -13,8 +16,9 @@ import {
   alive, label, tag, abilitiesUnlocked, thornsDamage,
 } from './battle.js';
 import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue, makeLoaner} from './campaign.js';
-import {collectSpins} from './campaign.js';
+import {withoutRun, collectSpins} from './campaign.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
+import {robotLevelCap} from './campaign.js';
 import {spriteUrl} from './sprites.js';
 import {renderStage, animateRound} from './stage.js';
 import * as sfx from './sound.js';
@@ -57,12 +61,14 @@ function creatureAbilities(c) {
   if (c.tooCute) chips.push(['ab', `Too Cute: ${percent(c.tooCute.chance)} to make an attacker surrender once per wave`]);
   if (c.burn) chips.push(['burn', `Burning: ${c.burn.rounds} rounds, ${percent(c.burn.chance)}`]);
   if (c.freeze) chips.push(['freeze', `Freeze: ${c.freeze.rounds} rounds, ${percent(c.freeze.chance)}${cooldownLabel(c.freeze)}`]);
+  if (c.ranged) chips.push(['ab', `Ranged: ${percent(c.ranged)} damage from second place, 50% miss chance`]);
   if (c.thorns) chips.push(['ab', `Thorns: returns ${c.thorns} damage + 1 per level above 3 and halves ability chances for ${THORNS_ROUNDS} rounds`]);
   if (c.raiseDead) chips.push(['ab', `Raise the Dead: revive fallen allies ahead at ${percent(c.raiseDead)} HP once per wave`]);
   if (c.rebirth) chips.push(['ab', `Rebirth: revives once with ${percent(c.rebirth)} HP`]);
   for (const [kind, name] of Object.entries(HOLDS)) {
     if (c[kind]) chips.push(['ab', `${name}: ${percent(c[kind].chance ?? POUNCE_CHANCE)}, 25% damage and stun until escape or elimination${cooldownLabel(c[kind])}`]);
   }
+  if (c.fireBall) chips.push(['burn', `Fire Ball: ${percent(c.fireBall.chance)} chance, 5 damage and 3 rounds of Burning. Double fire damage against Yeti and Ice Dragon.`]);
   if (c.flashbang) chips.push(['ab', `Flashbang: ${percent(c.flashbang.chance)}, ${percent(BLIND_MISS_CHANCE)} miss chance for one round`]);
   if (c.slam) chips.push(['ab', `Slam: ${percent(c.slam.chance)}, 150% damage and one round of stun${cooldownLabel(c.slam)}`]);
   if (c.venom) chips.push(['ab', `Venom: ${c.venom.damage} damage per round, 50% attack miss and 25% ability miss for ${c.venom.rounds} rounds`]);
@@ -161,6 +167,7 @@ function renderTeam(t) {
     if (c.tooCute && abilitiesUnlocked(g, m)) fx.push(`<span class="chip ab">Too Cute · ${m.cuteUsed ? 'used' : 'ready'}</span>`);
     if (m.pouncedBy !== null) fx.push(`<span class="chip ab">Held by ${HOLDS[m.holdKind]}</span>`);
     if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? (m.duelCause === 'infection' ? 'Infected' : 'Possessed') : 'Dueling ally'}</span>`);
+    if (abilitiesUnlocked(g, m) && c.ranged) fx.push(`<span class="chip ab">Ranged · ${percent(c.ranged)} from second</span>`);
     if (abilitiesUnlocked(g, m) && c.thorns) fx.push(`<span class="chip ab">Thorns ${thornsDamage(m)}</span>`);
     if (abilitiesUnlocked(g, m) && c.raiseDead) fx.push(`<span class="chip ab">Raise the Dead ${m.raisedThisWave ? 'used' : 'ready'}</span>`);
     if (abilitiesUnlocked(g, m) && c.rebirth) fx.push(`<span class="chip ab">Rebirth ${m.rebirthUsed ? 'used' : 'ready'}</span>`);
@@ -169,7 +176,7 @@ function renderTeam(t) {
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
       ${portrait(m.name, c.rarity)}
       <div><div class="nm">${name}${m.hp <= 0 ? ' (defeated)' : ''}</div>
-        <div class="sub">${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${boosted(c.dmg, m.petLevel)} damage</div>
+        <div class="sub">${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${attackDamage(g, m)} damage</div>
         ${unlockNote ? `<div class="sub">${unlockNote}</div>` : ''}
         <div class="bar"><span style="width:${m.hp / m.max * 100}%"></span></div>
         ${fx.length ? `<div class="fx">${fx.join('')}</div>` : ''}
@@ -219,7 +226,44 @@ function renderInventory() {
   }).join('');
 }
 
+function renderPerks() {
+  const run = S.run;
+  panelAvailable.perkShop = !!run && !S.choosingLives;
+  $('activePerks').innerHTML = '';
+  if (!panelAvailable.perkShop) return;
+  const slots = run.slots ?? 1;
+  const perks = run.perks ?? [];
+  $('perkTab').textContent = 'Perks · ' + perks.length + '/' + slots;
+  $('activePerks').innerHTML = perks.map(p =>
+    '<span>' + PERKS[p.kind].name + ' · ' + p.left + (p.left === 1 ? ' round' : ' rounds') + '</span>'
+  ).join('');
+  const offer = (kind, title, description, cost) => {
+    const full = kind !== 'slot' && perks.length >= slots;
+    const disabled = full || !canManage() || run.coins < cost;
+    return `<article><strong>${title}</strong><div>${description}</div>
+      <button data-perk="${kind}" ${disabled ? 'disabled' : ''}>${full ? 'Slots full' : 'Buy · ' + cost + ' coins'}</button></article>`;
+  };
+  const cards = Object.entries(PERKS).map(([kind, perk]) => {
+    const effect = perk.attack ? '+' + percent(perk.attack) + ' attack damage'
+      : perk.defence ? '+' + percent(perk.defence) + ' HP and ' + percent(perk.defence) + ' resistance'
+      : '+' + perk.healing + ' HP/s per living pet';
+    return offer(kind, perk.name, effect + ' · ' + perk.rounds + ' rounds', perk.cost);
+  });
+  if (slots < PERK_SLOTS.length) {
+    cards.push(offer('slot', 'Slot ' + (slots + 1), 'Lasts for this entire match', PERK_SLOTS[slots]));
+  }
+  $('perkOffers').innerHTML = cards.join('');
+}
+
+$('perkOffers').onclick = event => {
+  const button = event.target.closest('button[data-perk]');
+  if (!button || !canManage() || !buyPerk(S.run, button.dataset.perk)) return;
+  render();
+};
+
 function render() {
+  if (S.run) syncPerks(g, S.run.perks);
+  renderPerks();
   renderTeam('blue'); renderTeam('red');
   renderInventory();
   renderStage(g, $('stage'));
@@ -250,6 +294,7 @@ function render() {
   showPanels();
   showSpinButtons();
   $('newRun').hidden = !cpu || !S.run || S.choosingLives || finishedRun();
+  for (const button of $('historyList').querySelectorAll('button')) button.disabled = !!S.timer || S.spinning;
   $('newRun').disabled = !!S.timer || S.spinning;
   $('cpuSpin').hidden = !cpu || S.choosingLives || locked() || S.spinsLeft <= 0;
   $('spinAll').hidden = !canManage() || S.spinsLeft < 2;
@@ -348,10 +393,10 @@ function saveCampaign() {
 }
 
 function showHistory() {
-  $('historyList').innerHTML = S.history.length ? `<ul>${S.history.map(entry => `
+  $('historyList').innerHTML = S.history.length ? `<ul>${S.history.map((entry, index) => `
     <li><b>${esc(entry.name || "Match")}${entry.testing ? " (Admin)" : ""} · ${livesLabel(entry.lives)} · ${esc(entry.result)}</b>
     <br>Wave ${entry.stage} reached · ${entry.wins} cleared · ${entry.eliminations} eliminations · ${entry.earned} coins earned · highest pet level ${entry.petLevel}
-    <br><time>${esc(new Date(entry.at).toLocaleString())}</time></li>`).join('')}</ul>`
+    <br><time>${esc(new Date(entry.at).toLocaleString())}</time> <button class="delete-run" data-history-delete="${index}">Delete</button></li>`).join('')}</ul>`
     : '<p>No completed runs yet.</p>';
 }
 
@@ -446,10 +491,49 @@ function nextLevel(wave = S.level + 1) {
   prepareCpuFight(`Wave ${S.level}. Your pets are healed and you have ${WAVE_SPINS} spins.`, true);
 }
 
+function deleteRun(group, index, name) {
+  if (S.timer || S.spinning || !window.confirm('Delete ' + name + '? This cannot be undone.')) return;
+  const next = withoutRun(saved, group, index);
+  if (!next || !writeSave(next)) {
+    $('saveWarning').hidden = false;
+    return;
+  }
+  if (next.active !== saved.active) {
+    // Drop all live references so the deleted run cannot be autosaved again.
+    location.reload();
+    return;
+  }
+  saved.others = next.others;
+  saved.history = S.history = next.history;
+  showHistory();
+  if (S.choosingLives) showMatches();
+}
+
+$('historyList').onclick = event => {
+  const button = event.target.closest('[data-history-delete]');
+  if (!button) return;
+  const index = Number(button.dataset.historyDelete);
+  const entry = S.history[index];
+  deleteRun('history', index, (entry.name || 'Match') + ' (wave ' + entry.stage + ') from history');
+};
+
+function deleteButton(group, index, name) {
+  const button = document.createElement('button');
+  button.className = 'delete-run';
+  button.textContent = group === 'active' ? 'Delete current run' : 'Delete';
+  button.setAttribute('aria-label', 'Delete ' + name);
+  button.onclick = () => deleteRun(group, index, name);
+  return button;
+}
+
 function showMatches() {
   const list = $('otherMatches');
   list.replaceChildren();
   $('matchName').placeholder = 'Match ' + (saved.others.length + S.history.length + (S.run && !finishedRun() ? 2 : 1));
+  if (S.run && !finishedRun()) {
+    const name = (S.run.name || 'Match 1') + ' (wave ' + S.level + ')';
+    list.append(deleteButton('active', 0, name));
+  }
   if (!saved.others.length) return;
   const title = document.createElement('h2');
   title.textContent = 'Resume a save';
@@ -462,7 +546,9 @@ function showMatches() {
       switchMatch(saved, index);
       enterCpu();
     };
-    list.append(button);
+    const row = document.createElement('div');
+    row.append(button, deleteButton('others', index, button.textContent));
+    list.append(row);
   });
 }
 
@@ -484,13 +570,17 @@ function enterCpu() {
     g.uid = Math.max(g.uid, active.uid);
     g.over = Boolean(S.outcome);
     g.result = {win: 'blue', loss: 'red', draw: 'draw'}[S.outcome] || '';
-    const restorePets = list => list.filter(m => campaignRoster.includes(byName(m.name))).map(m => {
+    const restorePets = (list, team) => list.filter(m => campaignRoster.includes(byName(m.name))).map(m => {
+      // Old wave 30–49 saves can contain level 4 or 5 opponents.
+      if ((m.homeTeam ?? team) === 'red' && m.petLevel > robotLevelCap(S.level)) {
+        m = {...m, petLevel: robotLevelCap(S.level)};
+      }
       const name = evolvedName(m.name, m.petLevel);
       const max = boosted(byName(name).hp, m.petLevel);
       const hp = stat(m.hp / m.max * max);
       return {...battleState(max), ...m, name, max, hp};
     });
-    for (const t of ['blue', 'red']) g.teams[t] = restorePets(active[t]);
+    for (const t of ['blue', 'red']) g.teams[t] = restorePets(active[t], t);
     S.reserve = restorePets(active.reserve ?? []);
     $('log').innerHTML = '';
     $('banner').className = 'banner';
