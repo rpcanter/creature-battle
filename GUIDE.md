@@ -24,6 +24,13 @@ npm test
 
 All green means the game rules still work. A red test tells you which rule broke.
 
+## Trying a creature
+
+In You vs Computer, open **Saves / New run** and tick **Allow pet spawning**
+before choosing lives. Select a pet and level, then **Spawn for Blue**.
+Level 3 unlocks abilities. Pause to switch saves. Each match keeps its own
+spawning setting and progress in the same browser.
+
 ## Where things are
 
 | I want to change… | File |

@@ -72,19 +72,38 @@ export function makeLoaner(g) {
   return starter ? {...newMember(g, starter.name), loaner: true} : null;
 }
 
+export function spawnPet(g, run, reserve, name, level) {
+  if (!run?.testing || g.mode !== 'cpu' || g.over || g.round || !byName(name)) return;
+  if (!Number.isInteger(level) || level < 0 || level > MAX_PET_LEVEL) return;
+  const pet = newMember(g, name, level);
+  const group = g.teams.blue.length < TEAM_LIMIT ? g.teams.blue : reserve;
+  group.push(pet);
+  return pet;
+}
+
+// Only the selected match is live. A lost one-life run stays in history.
+export function switchMatch(saved, index) {
+  const previous = saved.active;
+  saved.active = index === undefined ? null : saved.others.splice(index, 1)[0];
+  if (previous && !(previous.run.lives === 'one' && previous.outcome === 'loss')) {
+    saved.others.unshift(previous);
+  }
+}
+
 // ----- Saving in the browser -----
 export function loadSave() {
-  const out = {best: 0, history: [], active: null};
+  const out = {best: 0, history: [], active: null, others: []};
   try {
     out.best = +localStorage.getItem('creatureBattle.best') || 0;
     const stored = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
     if (Array.isArray(stored.history)) out.history = stored.history;
     out.best = Math.max(out.best, stored.best || 0);
+    if (Array.isArray(stored.others)) out.others = stored.others;
     if (stored.active) out.active = stored.active;
   } catch (e) { /* a broken save just starts fresh */ }
   return out;
 }
 
 export function writeSave(data) {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* private mode: no saving */ }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
 }
