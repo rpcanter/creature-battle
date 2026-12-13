@@ -291,6 +291,11 @@ Current Freeze creatures:
   Sniper and Archer prevent Flight.
 - **Eat** multiplies attack damage for the selected number of rounds,
   including the current attack. Default is triple damage for two rounds.
+- **Shadow Slash** rolls before attacks for active leaders and duelists.
+  The user fades and keeps attacking. Each incoming attack, including Ranged
+  and special attacks, can be dodged along with its effects. Existing status
+  damage still applies. Duration includes the activation round. Cooldown
+  counts from activation and the effect cannot refresh while active.
 - **MEOW** stuns a hit opponent starting next round.
 - **Too Cute** can make one attacker surrender instead of attacking.
   After success it stays spent until the next wave, including retries.

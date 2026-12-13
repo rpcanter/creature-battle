@@ -75,6 +75,7 @@ export function renderStage(g, box) {
       el.classList.toggle('dead', !up);
       el.classList.toggle('front', up && m === front && g.round > 0);
       el.classList.toggle('flying', up && m.flying);
+      el.classList.toggle('in-shadow', up && g.round > 0 && m.shadowUntil >= g.round);
       el.classList.toggle('burning', up && m.burn > 0);
       el.classList.toggle('frozen', up && m.freeze > 0);
       el.classList.toggle('dazed', up && (m.stun > 0 || m.pouncedBy !== null));

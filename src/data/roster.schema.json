@@ -37,6 +37,15 @@
       "play": {"$ref": "#/definitions/petChance"},
       "flight": {"$ref": "#/definitions/petChance"},
       "tooCute": {"$ref": "#/definitions/chanceOnly"},
+      "shadowSlash": {
+        "type": "object", "additionalProperties": false, "required": ["chance", "dodge", "rounds"],
+        "properties": {
+          "chance": {"$ref": "#/definitions/chance"},
+          "dodge": {"$ref": "#/definitions/chance"},
+          "rounds": {"$ref": "#/definitions/rounds"},
+          "cooldown": {"$ref": "#/definitions/cooldown"}
+        }
+      },
       "meow": {"$ref": "#/definitions/roundsChanceCooldown"},
       "eat": {
         "type": "object", "additionalProperties": false, "required": ["chance", "rounds", "multiplier"],

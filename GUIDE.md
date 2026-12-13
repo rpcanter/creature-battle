@@ -65,6 +65,8 @@ One creature per line:
 {"name": "Wolf", "rarity": "Rare", "hp": 30, "dmg": 6, "cls": 2, "freeze": {"rounds": 2, "chance": 0.25}},
 ```
 
+Choose **Shadow Slash** to set activation chance, dodge chance, hidden rounds and cooldown rounds. The defaults are 20%, 100%, 2 and 3. It unlocks at level 3 in You vs Computer.
+
 Choose **Ranged** and edit **Second position damage %** (default 25%). In JSON, `"ranged": 0.25` means 25% damage. The 50% miss chance is separate.
 
 The other abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`, `chance`; venom also `damage`), `flashbang`, `darkMagic` and `infection` (`chance`), `pounce`, `grab`, `strangle` and `slam` (`chance`, optional `cooldown`), `raiseDead` (share of each ally’s maximum HP, default 0.2 or 20% in the editor), `thorns` (base damage plus 1 per level above 3), `rebirth` (share of HP, for example 0.25) and `mirror` (`cooldown`).
