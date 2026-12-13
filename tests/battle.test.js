@@ -127,6 +127,23 @@ describe('battle rounds', () => {
     }
   });
 
+  it('allows both teams to shoot from second place at level 0', () => {
+    const archer = ROSTER.find(c => c.name === 'Archer');
+    const before = archer.ranged;
+    archer.ranged = 0.5;
+    try {
+      const g = fight(['Boar', 'Archer'], ['Boar', 'Archer'], {mode: 'cpu'});
+      nextRound(g);
+      for (const team of [g.teams.blue, g.teams.red]) {
+        expect(team[1].petLevel).toBe(0);
+        expect(team[0].hp).toBe(46.5);
+      }
+    } finally {
+      if (before === undefined) delete archer.ranged;
+      else archer.ranged = before;
+    }
+  });
+
   it('validates ranged percentages on roster saves', () => {
     const pet = {...ROSTER[0], ranged: 0.25};
     expect(checkRosterText(JSON.stringify([pet]))).toEqual([]);
