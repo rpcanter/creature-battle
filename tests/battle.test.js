@@ -162,6 +162,29 @@ describe('battle rounds', () => {
     expect(boar.burn).toBe(3);          // refreshed to 3, not 2 + 3
   });
 
+  it.each([['Boar', 5, 1], ['Yeti', 10, 2], ['Ice Dragon', 10, 2], ['Phoenix', 5, 0], ['Fire Dragon', 5, 0]])(
+    'Fire Ball and Burning respect %s fire damage', (name, direct, tick) => {
+      const pet = ROSTER.find(c => c.name === 'Knight');
+      const original = pet.fireBall;
+      pet.fireBall = {chance: 1};
+      try {
+        expect(checkRosterText(JSON.stringify([pet]))).toEqual([]);
+        const g = fight(['Knight'], [name]);
+        const target = g.teams.red[0];
+        target.freeze = 5;
+        nextRound(g);
+        expect(target.hp).toBe(target.max - pet.dmg - direct);
+        expect(target.burn).toBe(tick ? 3 : 0);
+        g.teams.blue[0].freeze = 4;
+        for (let i = 0; i < 4; i++) nextRound(g);
+        expect(target.hp).toBe(target.max - pet.dmg - direct - 3 * tick);
+        expect(target.burn).toBe(0);
+      } finally {
+        if (original) pet.fireBall = original;
+        else delete pet.fireBall;
+      }
+    });
+
   it('Freeze starts next round and stops the creature from attacking', () => {
     const g = fight(['Yeti'], ['Boar'], {random: 0.05}); // under Yeti's 10% chance
     nextRound(g);

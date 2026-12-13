@@ -219,6 +219,10 @@ Burning is a damage-over-time effect.
 -   A creature with Burning can apply it when its attack hits.
 -   The target takes **1 extra damage per round** while Burning is
     active.
+-   Yeti and Ice Dragon take **2 damage per round** from Burning.
+-   **Fire Ball** adds 5 immediate damage on a successful trigger (10 to
+    Yeti and Ice Dragon) and applies Burning for 3 rounds starting next
+    round. Fire Dragon and Phoenix take the hit but do not burn.
 -   Burning does not stack.
 -   If Burning is applied again while already active, refresh the
     duration to the full duration rather than adding durations together.

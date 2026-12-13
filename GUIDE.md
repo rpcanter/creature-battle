@@ -66,6 +66,9 @@ Choose **Ranged** and edit **Second position damage %** (default 25%). In JSON, 
 
 The other abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`, `chance`; venom also `damage`), `flashbang`, `darkMagic` and `infection` (`chance`), `pounce`, `grab`, `strangle` and `slam` (`chance`, optional `cooldown`), `raiseDead` (share of each ally’s maximum HP, default 0.2 or 20% in the editor), `thorns` (base damage plus 1 per level above 3), `rebirth` (share of HP, for example 0.25) and `mirror` (`cooldown`).
 
+In the editor, choose **Fire Ball** and set its chance (default 25%).
+In JSON, use `"fireBall": {"chance": 0.25}`.
+
 ### The roster editor
 
 With `npm run dev` running, click **Roster editor** in the local game header, or open http://localhost:5173/roster-editor.html in your browser.

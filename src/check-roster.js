@@ -11,6 +11,9 @@ export function checkRoster(list) {
     else if (list.findIndex(x => x.name === c.name) !== i) bad.push('has the same name as another creature');
     if (!RARITIES.some(r => r.n === c.rarity)) bad.push(`has an unknown rarity "${c.rarity}" (use ${RARITIES.map(r => r.n).join(', ')})`);
     if (![null, 1, 2, 3].includes(c.cls)) bad.push(`has class ${c.cls}, but it must be 1, 2, 3 or null`);
+    if ('fireBall' in c && !(Number.isFinite(c.fireBall?.chance) && c.fireBall.chance >= 0 && c.fireBall.chance <= 1)) {
+      bad.push('needs a Fire Ball chance from 0% to 100%');
+    }
     if (!(c.hp > 0)) bad.push('needs hp above 0');
     if (!(c.dmg >= 0)) bad.push('needs a dmg number');
     if ('ranged' in c && !(Number.isFinite(c.ranged) && c.ranged > 0 && c.ranged <= 1)) bad.push('needs Ranged damage above 0% and at most 100%');

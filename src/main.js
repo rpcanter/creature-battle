@@ -63,6 +63,7 @@ function creatureAbilities(c) {
   for (const [kind, name] of Object.entries(HOLDS)) {
     if (c[kind]) chips.push(['ab', `${name}: ${percent(c[kind].chance ?? POUNCE_CHANCE)}, 25% damage and stun until escape or elimination${cooldownLabel(c[kind])}`]);
   }
+  if (c.fireBall) chips.push(['burn', `Fire Ball: ${percent(c.fireBall.chance)} chance, 5 damage and 3 rounds of Burning. Double fire damage against Yeti and Ice Dragon.`]);
   if (c.flashbang) chips.push(['ab', `Flashbang: ${percent(c.flashbang.chance)}, ${percent(BLIND_MISS_CHANCE)} miss chance for one round`]);
   if (c.slam) chips.push(['ab', `Slam: ${percent(c.slam.chance)}, 150% damage and one round of stun${cooldownLabel(c.slam)}`]);
   if (c.venom) chips.push(['ab', `Venom: ${c.venom.damage} damage per round, 50% attack miss and 25% ability miss for ${c.venom.rounds} rounds`]);
