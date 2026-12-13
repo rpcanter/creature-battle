@@ -1,9 +1,9 @@
 // ===== YOU VS COMPUTER: computer team and saving =====
 import {
-  RARITIES, CLASSES, DRAGON_EVOLUTIONS, MAX_PET_LEVEL, TEAM_LIMIT, SAVE_KEY,
+  RARITIES, DRAGON_EVOLUTIONS, MAX_PET_LEVEL, TEAM_LIMIT, SAVE_KEY,
   ROBOT_LEVEL_WAVE, ROBOT_LEVEL_CHANCE, ROBOT_WAVE_BANDS,
 } from './config.js';
-import {byName, wheelRoster} from './roster.js';
+import {byName, wheelRoster, classesFor} from './roster.js';
 import {newMember} from './battle.js';
 import {pick, randomItem} from './util.js';
 
@@ -24,7 +24,7 @@ export function draftRed(g, wave) {
   for (let i = 0; tiers.length && i < (wave === 1 ? 2 : slots); i++) {
     const rarity = pick(tiers);
     const matching = wheelRoster.filter(c => c.rarity === rarity.n && c.cls !== null);
-    const cls = pick(CLASSES.filter(c => matching.some(pet => pet.cls === c.v)));
+    const cls = pick(classesFor(rarity.n).filter(c => matching.some(pet => pet.cls === c.v)));
     const pet = randomItem(matching.filter(c => c.cls === cls.v));
     let level = wave >= ROBOT_LEVEL_WAVE && Math.random() < ROBOT_LEVEL_CHANCE
       ? 1 + Math.floor(Math.random() * MAX_PET_LEVEL) : 0;
@@ -98,7 +98,7 @@ export function adminAmount(run, amount) {
 }
 
 export function spawnPet(g, run, reserve, name, level) {
-  if (!run?.testing || g.mode !== 'cpu' || g.over || g.round || !byName(name)) return;
+  if (!run?.testing || g.mode !== 'cpu' || g.over || g.round || !byName(name) || byName(name).rarity === 'Admin') return;
   if (!Number.isInteger(level) || level < 0 || level > MAX_PET_LEVEL) return;
   const pet = newMember(g, name, level);
   const group = g.teams.blue.length < TEAM_LIMIT ? g.teams.blue : reserve;

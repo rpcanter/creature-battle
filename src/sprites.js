@@ -9,6 +9,26 @@ const DRAGON_SHAPE = ['...........kw...','..........krrk..','.kk......krrerk.','
 const B = '................'; // a blank row
 
 export const SPRITES = {
+  Bowie: {
+    pal: {"k":"#211522","w":"#fff4dc","t":"#e5a159","b":"#834220","y":"#ffce42","p":"#ff88a5","r":"#e54c48","e":"#201830"},
+    px: ['................', '........kkk.kk..', '.......ktttktbk.', '......kbbtttttk.', '......kbbtwtetk.', '..k...kbbtwwwwkk', '.ktk...kbtwwwkk.', '.kttk..kkrrrk...', '..kttkktttywk...', '...ktttttttwk...', '...kttttttwwk...', '...kbttkkttbk...', '...kbtbk.ktwk...', '...kwwk..kwwk...', '...kkkk..kkkk...', '................'],
+  },
+  Mollie: {
+    pal: {"k":"#211522","w":"#fff4dc","t":"#a3acb9","b":"#4d505d","y":"#8cffb6","p":"#ff88a5","r":"#e54c48","e":"#201830"},
+    px: ['................', '.......k.....k..', '.......ktk..ktk.', '.......kptkktpk.', '..kk...kbttbttk.', '.kttk..ktytttyk.', '.ktk...kwwtpwwk.', '.ktkk...kwwwwk..', '..kbtkkktpppk...', '...kbtttttwwk...', '...kttbbttwwk...', '...kbbtttktbk...', '...ktbkkkktwk...', '...kwwk..kwwk...', '...kkkk..kkkk...', '................'],
+  },
+  Tiger: {
+    pal: {"k":"#211522","w":"#fff4dc","t":"#ff8e20","b":"#351814","y":"#ffce42","p":"#ffb420","r":"#e54c48","e":"#201830"},
+    px: ['................', '................', '................', '.........kk.kk..', '........ktkkttk.', '.k......kttktkk.', 'ktk....ktkttytk.', 'ktk.kkkkttkwwwkk', '.kkktkttktwwwwk.', '..kttktktttwkk..', '..kktktktttwk...', '..kttttwwttkk...', '..ktkktkkktk....', '..ktk.kt.kttk...', '..kwwk...kwwk...', '..kkkk...kkkk...'],
+  },
+  Eagle: {
+    pal: {"k":"#211522","w":"#fff4dc","t":"#a26638","b":"#5e352a","y":"#ffce42","p":"#ffb420","r":"#e54c48","e":"#201830"},
+    px: ['.k..............', '.kbk............', '.kbtk...........', '.kbbtk....kkk...', '..kbbtk..kwwwk..', '..ktbbtkkwwywk..', '...ktbbtkwwwpppk', '...kttbbtkwkkpk.', '..ktttbbbttk....', '.kttbbbbbttk....', 'kbbkktttttk.....', 'kkk..kbbbk......', '.....kpkpk......', '....kppkppk.....', '................', '................'],
+  },
+  Hawk: {
+    pal: {"k":"#211522","w":"#fff4dc","t":"#c97742","b":"#714033","y":"#ffce42","p":"#ffb420","r":"#e54c48","e":"#201830"},
+    px: ['................', '................', '.kk.............', '.ktk....kkk.....', '..ktk..ktttk....', '..kbtkktkyttk...', '...kbtttwwpppk..', '....kbbtwwkkk...', '...ktttbtwwk....', '..kbbttbwtk.....', '.kttbbttwk......', 'kbbkktttk.......', 'kk...kpkpk......', '....kppkppk.....', '................', '................'],
+  },
   Soldier: {
     pal: {k: '#141414', g: '#5a7d3a', G: '#3f5a28', s: '#f1c27d', e: '#141414', u: '#6b8e3f', b: '#4a3020', m: '#8a8f96', w: '#7a5230'},
     px: [B, '.....kkkkkk.....', '....kggggggk....', '...kgGggggggk...', '...kkkkkkkkkkk..', '....ksssssssk...', '....ksssssesk...', '....ksssssssk...', '.....kkkkkkk....', '....kuuuuuuuk...', '...kuuuuuuuukmmm', '...ksuubbbuuswwk', '....kuuuuuuuk...', '....kuuk.kuuk...', '....kbbk.kbbk...', '....kkkk.kkkk...'],

@@ -1,4 +1,9 @@
 [
+  {"name": "Bowie", "rarity": "Admin", "hp": 80, "dmg": 9, "cls": 4, "play": {"chance": 0.1, "cooldown": 4}, "tooCute": {"chance": 0.1}},
+  {"name": "Mollie", "rarity": "Admin", "hp": 65, "dmg": 8, "cls": 4, "meow": {"chance": 0.2, "rounds": 2, "cooldown": 3}, "tooCute": {"chance": 0.15}},
+  {"name": "Tiger", "rarity": "Legendary", "hp": 75, "dmg": 9, "cls": 4, "eat": {"chance": 0.2, "rounds": 2, "multiplier": 3, "cooldown": 4}},
+  {"name": "Eagle", "rarity": "Epic", "hp": 45, "dmg": 7, "cls": 4, "flight": {"chance": 0.25, "cooldown": 3}},
+  {"name": "Hawk", "rarity": "Rare", "hp": 28, "dmg": 5, "cls": 4, "flight": {"chance": 0.25, "cooldown": 3}},
   {"name": "Soldier", "rarity": "Common", "hp": 40, "dmg": 1, "cls": 1, "flashbang": {"chance": 0.1}},
   {"name": "Ant", "rarity": "Common", "hp": 1, "dmg": 1, "cls": 2},
   {"name": "Slime", "rarity": "Common", "hp": 5, "dmg": 1, "cls": 3},

@@ -1,5 +1,5 @@
 import data from './data/roster.json';
-import {RARITIES, DRAGON_EVOLUTIONS} from './config.js';
+import {ALL_RARITIES, CLASSES, DRAGON_EVOLUTIONS} from './config.js';
 import {checkRoster} from './check-roster.js';
 
 export {checkRoster};
@@ -9,5 +9,14 @@ export const ROSTER = checked.good;
 export const rosterProblems = checked.problems;
 export const byName = n => ROSTER.find(x => x.name === n);
 // Ice Dragon and Fire Dragon only come from evolving a Dragon, never from the wheels
-export const wheelRoster = ROSTER.filter(c => !DRAGON_EVOLUTIONS.includes(c.name));
-export const rarityColor = r => RARITIES.find(x => x.n === r).c;
+export const campaignRoster = ROSTER.filter(c => c.rarity !== 'Admin');
+export const wheelRoster = campaignRoster.filter(c => !DRAGON_EVOLUTIONS.includes(c.name));
+export const rarityColor = r => ALL_RARITIES.find(x => x.n === r).c;
+
+// Copies keep each spin's drawing angles independent in a multi-spin.
+export function classesFor(rarity, pool = wheelRoster) {
+  const hasFourth = pool.some(c => c.rarity === rarity && c.cls === 4);
+  return CLASSES.filter(c => hasFourth || c.v !== 4).map(c => ({
+    ...c, p: !hasFourth && c.v === 1 ? 60 : c.p,
+  }));
+}

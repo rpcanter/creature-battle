@@ -15,6 +15,7 @@ import {
   PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL,
 } from './config.js';
 import {byName} from './roster.js';
+import {FLIGHT_COUNTERS, FLIGHT_HEAL} from './config.js';
 import {esc, stat} from './util.js';
 
 export const TN = {blue: 'Blue', red: 'Red'};
@@ -40,13 +41,14 @@ export const abilitiesUnlocked = (g, m) => g.mode === 'free' || m.petLevel >= AB
 export const thornsDamage = m => stat(byName(m.name).thorns + Math.max(0, m.petLevel - ABILITY_PET_LEVEL));
 
 export function battleState(hp) {
-  return {hp, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
+  return {hp, flying: false, eatUntil: 0, surrendered: false, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
     pouncedBy: null, holdKind: 'pounce', duelWith: null, duelCause: '', possessed: false, cooldowns: {}, rebirthUsed: false};
 }
 
 export function evolvedName(name, petLevel, forms = DRAGON_EVOLUTIONS) {
   if (name !== 'Dragon' || petLevel < ABILITY_PET_LEVEL) return name;
-  return forms[Math.floor(Math.random() * forms.length)] ?? name;
+  const eligible = forms.filter(form => byName(form) && byName(form).rarity !== 'Admin');
+  return eligible[Math.floor(Math.random() * eligible.length)] ?? name;
 }
 
 export function newMember(g, name, petLevel = 0, forms = DRAGON_EVOLUTIONS) {
@@ -55,12 +57,26 @@ export function newMember(g, name, petLevel = 0, forms = DRAGON_EVOLUTIONS) {
   return {id: ++g.uid, name, petLevel, max, bountyPaid: false, ...battleState(max)};
 }
 
+// Play changes the battle line only. Keep the original order in the save.
+export function restoreLineups(g) {
+  const members = [...g.teams.blue, ...g.teams.red];
+  if (!members.some(m => m.homeTeam)) return;
+  for (const t of ['blue', 'red']) {
+    g.teams[t] = members.filter(m => m.homeTeam === t).sort((a, b) => a.homeIndex - b.homeIndex);
+  }
+  for (const m of members) {
+    delete m.homeTeam;
+    delete m.homeIndex;
+  }
+}
+
 // Heals everyone and clears all effects, ready for a new fight
 export function resetFight(g) {
+  restoreLineups(g);
   g.round = 0; g.over = false; g.result = '';
   for (const t of ['blue', 'red']) for (const m of g.teams[t]) {
     Object.assign(m, battleState(m.max));
-    if (g.mode === 'free') m.raisedThisWave = false;
+    if (g.mode === 'free') m.raisedThisWave = m.cuteUsed = false;
   }
 }
 
@@ -89,6 +105,11 @@ function rebirth(g, t, m) {
 function defeat(g, t, m, reason = '') {
   g.log(`${tag(g, t, m)} is defeated${reason}!`, 'ko');
   g.events.push({type: 'defeat', id: m.id});
+  releaseLinks(g, t, m);
+  g.onDefeat(t, m);
+}
+
+function releaseLinks(g, t, m) {
   m.pouncedBy = null;
   for (const team of Object.values(g.teams)) {
     for (const creature of team) if (creature.pouncedBy === m.id) creature.pouncedBy = null;
@@ -98,7 +119,18 @@ function defeat(g, t, m, reason = '') {
   m.duelWith = null;
   m.duelCause = '';
   m.possessed = false;
-  g.onDefeat(t, m);
+}
+
+function recruit(g, t, target) {
+  const enemy = other(t);
+  for (const side of ['blue', 'red']) g.teams[side].forEach((pet, i) => {
+    pet.homeTeam ??= side;
+    pet.homeIndex ??= i;
+  });
+  releaseLinks(g, enemy, target);
+  g.teams[enemy].splice(g.teams[enemy].indexOf(target), 1);
+  g.teams[t].push(target);
+  g.log(tag(g, t, target) + ' became friendly through Play and joined the back of the line!', 'ef');
 }
 
 // A caster must have allies ahead of it. Keep their place and any spent
@@ -112,6 +144,7 @@ function raiseTheDead(g, t) {
   if (!share || caster.raisedThisWave || !abilitiesUnlocked(g, caster)) return;
   caster.raisedThisWave = true;
   for (const pet of team.slice(0, index)) {
+    if (pet.surrendered) continue;
     const hp = Math.max(0.0001, stat(pet.max * share));
     Object.assign(pet, battleState(hp), {rebirthUsed: pet.rebirthUsed, cooldowns: pet.cooldowns});
     g.events.push({type: 'rebirth', id: pet.id});
@@ -139,7 +172,7 @@ function activates(g, m, ability, kind, chanceScale, poisoned) {
 }
 
 function mirrorAttack(g, target, mirror, poisoned) {
-  if (!abilitiesUnlocked(g, target) || !mirror || g.round < (target.cooldowns.mirror ?? 0)) return false;
+  if (target.flying || !abilitiesUnlocked(g, target) || !mirror || g.round < (target.cooldowns.mirror ?? 0)) return false;
   if (poisoned && Math.random() < VENOM_ABILITY_MISS_CHANCE) return false;
   target.cooldowns.mirror = g.round + (mirror.cooldown ?? 2) + 1;
   return true;
@@ -192,6 +225,7 @@ export function nextRound(g) {
   const stopped = new Set(), blinded = new Set(), weakened = new Set(), poisoned = new Set(), frostbitten = new Set();
   for (const t of ['blue', 'red']) {
     for (const m of alive(g, t)) {
+      m.flying = false;
       if (FIRE_CREATURES.has(m.name)) m.burn = 0;
       if (BLIZZARD_IMMUNE.has(m.name)) m.blizzard = 0;
       if (tickDamage(g, t, m, 'burn', 1, 'Burning')) continue;
@@ -215,6 +249,20 @@ export function nextRound(g) {
   }
   if (checkWinner(g)) return;
 
+  // Decide Flight before either side attacks so it also works when Red goes first.
+  for (const t of ['blue', 'red']) {
+    const pet = alive(g, t)[0], enemy = alive(g, other(t))[0];
+    const flight = byName(pet.name).flight;
+    if (!flight || !abilitiesUnlocked(g, pet) || pet.hp >= pet.max || pet.duelWith !== null ||
+        pet.pouncedBy !== null || stopped.has(pet.id) || FLIGHT_COUNTERS.has(enemy.name)) continue;
+    if (!activates(g, pet, flight, 'flight', weakened.has(pet.id) ? 0.5 : 1, poisoned.has(pet.id))) continue;
+    pet.flying = true;
+    stopped.add(pet.id);
+    const heal = stat(Math.min(pet.max - pet.hp, FLIGHT_HEAL[pet.petLevel]));
+    pet.hp = stat(pet.hp + heal);
+    g.log(tag(g, t, pet) + ' rests on a branch with Flight and heals ' + heal + ' HP.', 'ef');
+  }
+
   // 2. Attacks, taking turns between teams
   const first = g.round % 2 ? 'blue' : 'red', second = other(first);
   const order = [];
@@ -237,6 +285,7 @@ export function nextRound(g) {
   }
   for (const [t, m, duelOnly] of order) {
     if (m.hp <= 0 || (duelOnly && m.duelWith === null)) continue;
+    if (!g.teams[t].includes(m)) continue; // Play moved this pet during the round.
     if (m.pouncedBy !== null) {
       const hold = HOLDS[m.holdKind];
       if (Math.random() >= POUNCE_ESCAPE_CHANCE) {
@@ -261,16 +310,40 @@ export function nextRound(g) {
       continue;
     }
     const c = byName(m.name), defender = byName(target.name);
-    const skills = abilitiesUnlocked(g, m) ? c : {};
+    const skills = abilitiesUnlocked(g, m) && !target.flying ? c : {};
+    if (!rival && !target.flying && !target.cuteUsed && abilitiesUnlocked(g, target) &&
+        activates(g, target, defender.tooCute, 'tooCute', weakened.has(target.id) ? 0.5 : 1, poisoned.has(target.id))) {
+      target.cuteUsed = true;
+      m.surrendered = true;
+      m.hp = 0;
+      g.log(tag(g, t, m) + ' surrenders to ' + tag(g, et, target) + ' (Too Cute).', 'ef');
+      defeat(g, t, m, ' by surrender');
+      if (checkWinner(g)) return;
+      continue;
+    }
     const chanceScale = weakened.has(m.id) ? 0.5 : 1;
     const cast = kind => activates(g, m, skills[kind], kind, chanceScale, poisoned.has(m.id));
+    if (!rival && (!target.homeTeam || target.homeTeam === et) && cast('play')) {
+      recruit(g, t, target);
+      if (checkWinner(g)) return;
+      continue;
+    }
+    if (!(m.eatUntil >= g.round) && cast('eat')) {
+      m.eatUntil = g.round + c.eat.rounds - 1;
+      g.log(tag(g, t, m) + ' uses Eat for ×' + c.eat.multiplier + ' damage for ' + c.eat.rounds + ' rounds.', 'ef');
+    }
     const special = ['slam', ...Object.keys(HOLDS)].find(cast);
     const poisonedMiss = !special && poisoned.has(m.id) && Math.random() < VENOM_ATTACK_MISS_CHANCE;
     const dodged = !special && !poisonedMiss && target.petLevel === MAX_PET_LEVEL && Math.random() < DODGE_CHANCE;
     const landed = !poisonedMiss && !dodged;
-    const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
+    const meal = m.eatUntil >= g.round && skills.eat ? skills.eat.multiplier : 1;
+    const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * meal * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
     const effects = [];
     if (special) effects.push({kind: special === 'slam' ? 'stun' : 'hold', holdKind: special});
+    if (landed && cast('meow')) {
+      effects.push({kind: 'stun', rounds: skills.meow.rounds});
+      g.log(tag(g, t, m) + ' uses MEOW!', 'ef');
+    }
     // effects only land when the attack lands (not on a dodge or a poisoned miss)
     if (landed) for (const [ability, kind] of Object.entries(ON_HIT_EFFECTS)) {
       if (cast(ability)) effects.push({kind, rounds: skills[ability].rounds, amount: skills[ability].damage});
@@ -303,7 +376,7 @@ export function nextRound(g) {
         });
       }
     }
-    if (!reflected && abilitiesUnlocked(g, target) && defender.thorns && dealt > 0) {
+    if (!target.flying && !reflected && abilitiesUnlocked(g, target) && defender.thorns && dealt > 0) {
       const returned = thornsDamage(target);
       damage(g, m, returned);
       g.log(`${tag(g, et, target)}'s thorns deal ${returned} damage to ${tag(g, t, m)} (${m.hp}/${m.max} HP).`, 'ef');
@@ -316,7 +389,7 @@ export function nextRound(g) {
   // 3. New effects land after the attacks and start next round.
   // Burning and Freeze don't stack: landing again resets the rounds left.
   for (const {kind, t, member, rounds, holds, amount} of pending.values()) {
-    if (member.hp <= 0) continue;
+    if (member.hp <= 0 || member.flying || !g.teams[t].includes(member)) continue;
     if (kind === 'hold') {
       const hold = holds.find(({source}) => source.hp > 0);
       if (!hold) continue;
