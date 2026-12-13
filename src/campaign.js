@@ -14,13 +14,18 @@ export function redTiers(wave) {
   return RARITIES.slice(RARITIES.findIndex(r => r.n === from), RARITIES.findIndex(r => r.n === to) + 1);
 }
 
+export function robotLevelCap(wave) {
+  if (wave < ROBOT_LEVEL_WAVE) return 0;
+  return wave < ROBOT_FULL_LEVEL_WAVE ? 3 : MAX_PET_LEVEL;
+}
+
 export function draftRed(g, wave) {
   const {from, to, slots} = waveBand(wave);
   const allowed = redTiers(wave);
   const tiers = allowed.filter(r => wheelRoster.some(c => c.rarity === r.n && c.cls !== null));
   const forms = DRAGON_EVOLUTIONS.filter(name => allowed.some(r => r.n === byName(name)?.rarity));
   const team = [];
-  const maxLevel = wave < ROBOT_FULL_LEVEL_WAVE ? 3 : MAX_PET_LEVEL;
+  const maxLevel = robotLevelCap(wave);
   // Red drafts from eligible pools. The player's two wheels still allow empty rolls.
   for (let i = 0; tiers.length && i < (wave === 1 ? 2 : slots); i++) {
     const rarity = pick(tiers);

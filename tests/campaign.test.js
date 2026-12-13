@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createGame, newMember, abilitiesUnlocked} from '../src/battle.js';
-import {draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
+import {robotLevelCap, draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
 import {collectSpins} from '../src/campaign.js';
 import {TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
 import {adminAmount, bestWave, spawnPet, switchMatch, loadSave, writeSave} from '../src/campaign.js';
@@ -89,6 +89,7 @@ describe('wave progression', () => {
   it.each([[29, 0], [30, 3], [49, 3], [50, 5], [51, 5]])('caps Red at wave %i', (wave, cap) => {
     vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0)
       .mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValue(0.999);
+    expect(robotLevelCap(wave)).toBe(cap);
     expect(draftRed(createGame('cpu'), wave).team[0].petLevel).toBe(cap);
   });
 
