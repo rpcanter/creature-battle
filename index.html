@@ -120,7 +120,16 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
         <button id="next">Next Round</button>
         <button id="reset">Reset Battle</button>
       </div>
+      <!-- 1× is the normal 1.5-second round. Faster speeds only shorten the wait. -->
+      <div class="speed" role="group" aria-label="Battle speed">
+        <span>Speed</span>
+        <button type="button" data-speed="1">1×</button>
+        <button type="button" data-speed="2">2×</button>
+        <button type="button" data-speed="4">4×</button>
+        <button type="button" id="skip">Skip to result</button>
+      </div>
       <p class="note" id="lockNote">Add creatures to both teams, then press Start. One round every 1.5 seconds.</p>
+      <div class="log-head"><b>Battle log</b><button type="button" id="logFilter" aria-pressed="false">Key moments only</button></div>
       <div id="log" aria-live="polite"></div>
     </div>
     <div class="team red" id="team-red"></div>
