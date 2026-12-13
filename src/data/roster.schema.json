@@ -29,6 +29,7 @@
       "grab": {"$ref": "#/definitions/chanceCooldown", "description": "Grab: 25% damage and a stun until the target escapes or is eliminated."},
       "strangle": {"$ref": "#/definitions/chanceCooldown", "description": "Strangle: 25% damage and a stun until the target escapes or is eliminated."},
       "slam": {"$ref": "#/definitions/chanceCooldown", "description": "Slam: 150% damage and one round of stun."},
+      "fireBall": {"$ref": "#/definitions/chanceOnly", "description": "Fire Ball deals 5 damage and applies Burning for 3 rounds."},
       "flashbang": {"$ref": "#/definitions/chanceOnly", "description": "Flashbang: the target has a 50% miss chance for one round."},
       "darkMagic": {"$ref": "#/definitions/chanceOnly", "description": "Dark Magic."},
       "infection": {"$ref": "#/definitions/chanceOnly", "description": "Infection: makes the target duel its next living ally."},

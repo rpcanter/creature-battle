@@ -14,9 +14,9 @@ const BASE_KEYS = ['name', 'rarity', 'hp', 'dmg', 'cls'];
 const abilities = [
   ['', 'None'], ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'],
   ['pounce', 'Pounce'], ['grab', 'Grab'], ['strangle', 'Strangle'], ['flashbang', 'Flashbang'],
-  ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['mirror', 'Mirror'],
+  ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['mirror', 'Mirror'], ['fireBall', 'Fire Ball'],
 ];
-const defaultChance = {flashbang: 10, slam: 5, darkMagic: 10, infection: 10, pounce: POUNCE_CHANCE * 100, grab: POUNCE_CHANCE * 100, strangle: POUNCE_CHANCE * 100};
+const defaultChance = {fireBall: 25, flashbang: 10, slam: 5, darkMagic: 10, infection: 10, pounce: POUNCE_CHANCE * 100, grab: POUNCE_CHANCE * 100, strangle: POUNCE_CHANCE * 100};
 let session; // {text}: the roster as it was last loaded or saved
 let controls = [];
 let busy = false;
@@ -131,7 +131,7 @@ function showSettings(slot, data = {}) {
       add('percent', 'Chance %', defaultChance[type], 0, 100);
       add('cooldown', 'Cooldown rounds', 0, 0, undefined, '1');
       break;
-    case 'flashbang': case 'darkMagic': case 'infection':
+    case 'fireBall': case 'flashbang': case 'darkMagic': case 'infection':
       add('percent', 'Chance %', defaultChance[type], 0, 100);
       break;
     case 'venom':

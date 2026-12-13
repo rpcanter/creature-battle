@@ -11,6 +11,7 @@
 import {
   POUNCE_CHANCE, POUNCE_ESCAPE_CHANCE, BLIND_MISS_CHANCE, VENOM_ATTACK_MISS_CHANCE,
   VENOM_ABILITY_MISS_CHANCE, BLIZZARD_MISS_CHANCE, DODGE_CHANCE, THORNS_ROUNDS,
+  ICE_CREATURES, FIRE_BALL_DAMAGE, FIRE_BALL_ROUNDS,
   DRAGON_EVOLUTIONS, FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, ATTACKS, EFFECTS,
   PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL,
 } from './config.js';
@@ -119,11 +120,13 @@ function raiseTheDead(g, t) {
   }
 }
 
+const fireDamage = (m, amount) => ICE_CREATURES.has(m.name) ? amount * 2 : amount;
+
 function tickDamage(g, t, m, key, amount, description) {
   if (!m[key]) return false;
   m[key]--;
   damage(g, m, amount);
-  g.events.push({type: 'tick', id: m.id, dealt: amount, kind: key === 'burn' ? 'burn' : key === 'blizzard' ? 'ice' : ''});
+  g.events.push({type: 'tick', id: m.id, dealt: amount, kind: key === 'burn' || key === 'fireBall' ? 'burn' : key === 'blizzard' ? 'ice' : ''});
   g.log(`${tag(g, t, m)} takes ${amount} ${description} damage (${m.hp}/${m.max} HP).`, 'ef');
   if (m.hp > 0 || rebirth(g, t, m)) return false;
   defeat(g, t, m, ` by ${description}`);
@@ -175,7 +178,7 @@ export function checkWinner(g) {
   return true;
 }
 
-const ON_HIT_EFFECTS = {burn: 'burn', freeze: 'freeze', flashbang: 'blind', venom: 'venom', blizzard: 'blizzard', darkMagic: 'darkMagic', infection: 'infection'};
+const ON_HIT_EFFECTS = {fireBall: 'fireBall', burn: 'burn', freeze: 'freeze', flashbang: 'blind', venom: 'venom', blizzard: 'blizzard', darkMagic: 'darkMagic', infection: 'infection'};
 
 // Plays one round:
 // 1. Burning, Venom and Frostbite deal damage, frozen and stunned creatures lose their turn
@@ -194,7 +197,7 @@ export function nextRound(g) {
     for (const m of alive(g, t)) {
       if (FIRE_CREATURES.has(m.name)) m.burn = 0;
       if (BLIZZARD_IMMUNE.has(m.name)) m.blizzard = 0;
-      if (tickDamage(g, t, m, 'burn', 1, 'Burning')) continue;
+      if (tickDamage(g, t, m, 'burn', fireDamage(m, 1), 'Burning')) continue;
       if (m.venom > 0) poisoned.add(m.id);
       if (tickDamage(g, t, m, 'venom', m.venomDamage, 'Venom')) continue;
       if (m.blizzard > 0) frostbitten.add(m.id);
@@ -291,7 +294,16 @@ export function nextRound(g) {
     for (const [index, effect] of effects.entries()) {
       const redirected = reflected && index === 0;
       const receiver = redirected ? m : target, receiverTeam = redirected ? t : et;
-      if (effect.kind === 'blizzard') {
+      if (effect.kind === 'fireBall') {
+        if (receiver.hp <= 0) continue;
+        const amount = fireDamage(receiver, FIRE_BALL_DAMAGE);
+        // Resolve one immediate fire tick separately from the lasting burn.
+        receiver.fireBall = 1;
+        tickDamage(g, receiverTeam, receiver, 'fireBall', amount, 'Fire Ball');
+        if (receiver.hp > 0 && !FIRE_CREATURES.has(receiver.name)) {
+          applyNextRound('burn', receiverTeam, receiver, FIRE_BALL_ROUNDS);
+        }
+      } else if (effect.kind === 'blizzard') {
         const group = rival ? [receiver] : alive(g, receiverTeam);
         for (const creature of group) {
           if (!BLIZZARD_IMMUNE.has(creature.name)) applyNextRound('blizzard', receiverTeam, creature, effect.rounds);
