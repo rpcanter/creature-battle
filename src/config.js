@@ -13,11 +13,15 @@ export const RARITIES = [
   {n: 'Eternal',   p: 0.5,  c: '#5ff2f2'},
 ];
 
+// Admin is a manual Free battle pick, never a wheel slice.
+export const ALL_RARITIES = [...RARITIES, {n: 'Admin', c: '#ff72cf'}];
+
 // Class wheel odds (percent). Must add up to 100.
 export const CLASSES = [
-  {n: 'Class 1', v: 1, p: 60, c: '#7dd3fc'},
+  {n: 'Class 1', v: 1, p: 50, c: '#7dd3fc'},
   {n: 'Class 2', v: 2, p: 30, c: '#fbbf24'},
   {n: 'Class 3', v: 3, p: 10, c: '#f472b6'},
+  {v: 4, n: 'Class 4', p: 10, c: '#b88aff'},
 ];
 
 export const ROUND_MS = 1500; // one battle round every 1.5 seconds
@@ -31,6 +35,8 @@ export const VENOM_ATTACK_MISS_CHANCE = 0.5;
 export const VENOM_ABILITY_MISS_CHANCE = 0.25;
 export const BLIZZARD_MISS_CHANCE = 0.4;
 export const DODGE_CHANCE = 0.05;            // pet level 5 only
+export const FLIGHT_COUNTERS = new Set(['Hawk', 'Eagle', 'Sniper', 'Archer']);
+export const FLIGHT_HEAL = [5, 5, 5, 5, 7, 10];
 export const THORNS_ROUNDS = 3;
 export const DRAGON_EVOLUTIONS = ['Ice Dragon', 'Fire Dragon'];
 export const FIRE_BALL_DAMAGE = 5;

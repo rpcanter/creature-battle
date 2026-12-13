@@ -2,7 +2,7 @@
 // The arena where the two teams face each other. It only shows what battle.js
 // decided: it never changes the fight.
 import * as sfx from './sound.js';
-import {spriteUrl, flameUrl} from './sprites.js';
+import {teamSpriteUrl, flameUrl} from './sprites.js';
 import {byName, rarityColor} from './roster.js';
 import {alive, label} from './battle.js';
 import {reduced} from './wheels.js';
@@ -36,8 +36,9 @@ export function renderStage(g, box) {
       let el = units.get(m.id);
       if (!el) { el = makeUnit(m); units.set(m.id, el); }
       const sprite = el.querySelector('.spr > img');
-      if (sprite.dataset.name !== m.name) { // new creature, or a Dragon that evolved
-        sprite.src = spriteUrl(m.name);
+      if (sprite.dataset.name !== m.name || sprite.dataset.team !== t) {
+        sprite.src = teamSpriteUrl(m.name, t);
+        sprite.dataset.team = t;
         sprite.dataset.name = m.name;
       }
       el.style.setProperty('--rc', rarityColor(byName(m.name).rarity));
@@ -48,6 +49,7 @@ export function renderStage(g, box) {
       const up = m.hp > 0;
       el.classList.toggle('dead', !up);
       el.classList.toggle('front', up && m === front && g.round > 0);
+      el.classList.toggle('flying', up && m.flying);
       el.classList.toggle('burning', up && m.burn > 0);
       el.classList.toggle('frozen', up && m.freeze > 0);
       el.classList.toggle('dazed', up && (m.stun > 0 || m.pouncedBy !== null));

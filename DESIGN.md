@@ -88,10 +88,16 @@ class:
 
   Class           Chance
   ----------- ----------
-  Class 1            60%
+  Class 1            50%
   Class 2            30%
   Class 3            10%
+  Class 4            10%
   **Total**     **100%**
+
+When the rolled rarity has no wheel-eligible Class 4 creature, remove that
+slice and return its 10% to Class 1. This applies automatically to future
+additions. Admin pets can be picked in Free battle or spawned for Blue in Admin runs.
+They never appear on wheels or in robot drafts.
 
 The creature added to the team must match **both** the selected rarity
 and the selected class.
@@ -127,6 +133,11 @@ they live in `src/data/roster.json`.
 
   Creature       Rarity        HP   Damage  Class  Abilities
   -------------- ---------- ----- -------- ------ ---------------------------------
+  Bowie          Admin         80        9      4  Play 10%, Too Cute 10%
+  Mollie         Admin         65        8      4  MEOW 20%, Too Cute 15%
+  Hawk           Rare          28        5      4  Flight 25%
+  Eagle          Epic          45        7      4  Flight 25%
+  Tiger          Legendary     75        9      4  Eat 20%
   Soldier        Common        40        1      1  Flashbang 10%
   Ant            Common         1        1      2
   Slime          Common         5        1      3
@@ -254,6 +265,22 @@ Current Freeze creatures:
   ---------- ----------------- -----------------
   Yeti                3 rounds               10%
   Ice Dragon          2 rounds               25%
+
+### Play, Flight, Eat, MEOW and Too Cute
+
+- **Play** replaces the attack and moves the opponent to the back of the
+  caster's line for the fight. Each creature can switch sides once.
+  Original lineups return on reset or before the next fight.
+- **Flight** gives a wounded leader a turn on a branch. It cannot attack.
+  Basic hits can still land but opposing attack abilities are blocked.
+  It heals 5/7/10 HP at levels 3/4/5 (5 in Free battle). Hawk, Eagle,
+  Sniper and Archer prevent Flight.
+- **Eat** multiplies attack damage for the selected number of rounds,
+  including the current attack. Default is triple damage for two rounds.
+- **MEOW** stuns a hit opponent starting next round.
+- **Too Cute** can make one attacker surrender instead of attacking.
+  After success it stays spent until the next wave, including retries.
+  Surrendered creatures cannot be revived during the fight.
 
 ### Other abilities
 
@@ -391,17 +418,18 @@ These points should be preserved rather than guessed:
 
 ## 11. Current roster count
 
-There are currently **26 creatures** in the roster (24 on the wheels,
-plus the two Dragon evolutions):
+There are currently **31 creatures** in the roster (27 on the wheels,
+two Admin picks and the two Dragon evolutions):
 
 -   3 Common
 -   3 Uncommon
--   3 Rare
--   3 Epic
--   3 Legendary
+-   4 Rare
+-   4 Epic
+-   4 Legendary
 -   3 Exotic
 -   3 Mythic
 -   5 Eternal (3 on the wheels)
+-   2 Admin
 
 Every creature has a class.
 

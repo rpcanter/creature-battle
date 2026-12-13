@@ -1,7 +1,7 @@
 // Tests for the game rules. Run them with: npm test
 // If a change breaks one of these rules, the test says which one.
 import {describe, it, expect, vi, afterEach} from 'vitest';
-import {RARITIES, CLASSES} from '../src/config.js';
+import {ALL_RARITIES, RARITIES, CLASSES} from '../src/config.js';
 import {ROSTER, rosterProblems, wheelRoster, checkRoster} from '../src/roster.js';
 import {createGame, newMember, nextRound, boosted, alive} from '../src/battle.js';
 import {draftRed, redTiers} from '../src/campaign.js';
@@ -36,7 +36,7 @@ describe('wheels', () => {
     });
   });
   it('use the exact class odds', () => {
-    expect(CLASSES.map(c => c.p)).toEqual([60, 30, 10]);
+    expect(CLASSES.map(c => c.p)).toEqual([50, 30, 10, 10]);
   });
   it('class odds add up to 100%', () => {
     expect(CLASSES.reduce((s, c) => s + c.p, 0)).toBe(100);
@@ -314,7 +314,7 @@ describe('roster schema', () => {
     for (const c of ROSTER) for (const key of Object.keys(c)) expect(props, `${c.name}.${key}`).toHaveProperty(key);
   });
   it('lists the same rarities as the game', () => {
-    expect(props.rarity.enum).toEqual(RARITIES.map(r => r.n));
+    expect(props.rarity.enum).toEqual(ALL_RARITIES.map(r => r.n));
   });
 });
 

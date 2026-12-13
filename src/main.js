@@ -6,13 +6,13 @@ import {attackDamage, syncPerks} from './battle.js';
 import {buyPerk} from './campaign.js';
 import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
 import {
-  RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
+  ALL_RARITIES, RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
   FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, EFFECTS, WAVE_SPINS, TEAM_LIMIT, PET_BOOST,
   UPGRADE_COST, MAX_PET_LEVEL, ELIMINATION_COINS, LOSS_COINS, ABILITY_PET_LEVEL,
 } from './config.js';
-import {ROSTER, rosterProblems, byName, wheelRoster, rarityColor} from './roster.js';
+import {campaignRoster, classesFor, ROSTER, rosterProblems, byName, wheelRoster, rarityColor} from './roster.js';
 import {
-  TN, createGame, newMember, evolvedName, boosted, battleState, resetFight, nextRound,
+  TN, restoreLineups, createGame, newMember, evolvedName, boosted, battleState, resetFight, nextRound,
   alive, label, tag, abilitiesUnlocked, thornsDamage,
 } from './battle.js';
 import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue, makeLoaner} from './campaign.js';
@@ -54,6 +54,11 @@ const cooldownLabel = ability => ability.cooldown ? `, ${ability.cooldown} round
 
 function creatureAbilities(c) {
   const chips = [];
+  if (c.play) chips.push(['ab', `Play: ${percent(c.play.chance)} to recruit the opponent for this fight${cooldownLabel(c.play)}`]);
+  if (c.flight) chips.push(['ab', `Flight: ${percent(c.flight.chance)} to rest for one round and heal 5/7/10 HP${cooldownLabel(c.flight)}`]);
+  if (c.eat) chips.push(['ab', `Eat: ${percent(c.eat.chance)} for ×${c.eat.multiplier} damage for ${c.eat.rounds} rounds${cooldownLabel(c.eat)}`]);
+  if (c.meow) chips.push(['ab', `MEOW: ${percent(c.meow.chance)} to stun for ${c.meow.rounds} rounds${cooldownLabel(c.meow)}`]);
+  if (c.tooCute) chips.push(['ab', `Too Cute: ${percent(c.tooCute.chance)} to make an attacker surrender once per wave`]);
   if (c.burn) chips.push(['burn', `Burning: ${c.burn.rounds} rounds, ${percent(c.burn.chance)}`]);
   if (c.freeze) chips.push(['freeze', `Freeze: ${c.freeze.rounds} rounds, ${percent(c.freeze.chance)}${cooldownLabel(c.freeze)}`]);
   if (c.ranged) chips.push(['ab', `Ranged: ${percent(c.ranged)} damage from second place, 50% miss chance`]);
@@ -156,6 +161,10 @@ function renderTeam(t) {
     const name = esc(label(g, t, m));
     const fx = Object.entries(EFFECTS).filter(([effect]) => m[effect] > 0)
       .map(([effect, {name, style}]) => `<span class="chip ${style}">${name} ${m[effect]} left</span>`);
+    if (m.homeTeam && m.homeTeam !== t) fx.push('<span class="chip ab">Friendly</span>');
+    if (m.flying) fx.push('<span class="chip ab">Flight</span>');
+    if (m.eatUntil > g.round) fx.push(`<span class="chip ab">Eat ×${c.eat?.multiplier} · ${m.eatUntil - g.round} left</span>`);
+    if (c.tooCute && abilitiesUnlocked(g, m)) fx.push(`<span class="chip ab">Too Cute · ${m.cuteUsed ? 'used' : 'ready'}</span>`);
     if (m.pouncedBy !== null) fx.push(`<span class="chip ab">Held by ${HOLDS[m.holdKind]}</span>`);
     if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? (m.duelCause === 'infection' ? 'Infected' : 'Possessed') : 'Dueling ally'}</span>`);
     if (abilitiesUnlocked(g, m) && c.ranged) fx.push(`<span class="chip ab">Ranged · ${percent(c.ranged)} from second</span>`);
@@ -362,7 +371,7 @@ function resetBattle(msg = 'Battle reset. Teams are unlocked.') {
 
 // ===== YOU VS COMPUTER =====
 function payBounty(t, m) {
-  if (g.mode !== 'cpu' || !S.run || t !== 'red' || m.bountyPaid) return;
+  if (g.mode !== 'cpu' || !S.run || t !== 'red' || m.homeTeam === 'blue' || m.bountyPaid) return;
   m.bountyPaid = true;
   S.run.eliminations++;
   S.run.coins += ELIMINATION_COINS;
@@ -446,6 +455,7 @@ function rollComputer() {
 }
 
 function prepareCpuFight(message, replaceOpponent) {
+  restoreLineups(g);
   S.reserve.unshift(...g.teams.blue.splice(TEAM_LIMIT));
   g.teams.red.splice(TEAM_LIMIT);
   resetBattle(message);
@@ -472,11 +482,12 @@ function startCpu(lives) {
 }
 
 function nextLevel(wave = S.level + 1) {
+  restoreLineups(g);
   S.level = wave;
   S.spinsLeft = WAVE_SPINS;
   g.teams.blue = g.teams.blue.filter(m => !m.loaner);
   S.reserve = S.reserve.filter(m => !m.loaner);
-  for (const pet of ownedPets()) pet.raisedThisWave = false;
+  for (const pet of ownedPets()) pet.raisedThisWave = pet.cuteUsed = false;
   prepareCpuFight(`Wave ${S.level}. Your pets are healed and you have ${WAVE_SPINS} spins.`, true);
 }
 
@@ -559,9 +570,13 @@ function enterCpu() {
     g.uid = Math.max(g.uid, active.uid);
     g.over = Boolean(S.outcome);
     g.result = {win: 'blue', loss: 'red', draw: 'draw'}[S.outcome] || '';
-    const restorePets = (list, team) => list.filter(m => byName(m.name)).map(m => {
+    const restorePets = (list, team) => list.filter(m => {
+      const pet = byName(m.name);
+      const owned = (m.homeTeam ?? team ?? 'blue') === 'blue';
+      return campaignRoster.includes(pet) || (S.run.testing && owned && pet?.rarity === 'Admin');
+    }).map(m => {
       // Old wave 30–49 saves can contain level 4 or 5 opponents.
-      if (team === 'red' && m.petLevel > robotLevelCap(S.level)) {
+      if ((m.homeTeam ?? team) === 'red' && m.petLevel > robotLevelCap(S.level)) {
         m = {...m, petLevel: robotLevelCap(S.level)};
       }
       const name = evolvedName(m.name, m.petLevel);
@@ -617,10 +632,10 @@ $('autoChoices').onchange = () => {
 };
 
 function rollCreature() {
-  const r = pick(RARITIES), c = pick(CLASSES);
+  const r = pick(RARITIES), slices = classesFor(r.n), c = pick(slices);
   const pool = wheelRoster.filter(x => x.rarity === r.n && x.cls === c.v);
   const got = pool.length ? newMember(g, randomItem(pool).name) : null;
-  return {r, c, got};
+  return {r, c, got, slices};
 }
 
 function prepareWheels(results) {
@@ -665,9 +680,9 @@ async function spinFor(t, all = false) {
   void rarity[0].getBoundingClientRect();
   await Promise.all(results.map(({r}, i) => spinTo(rarity[i], r)));
   status.innerHTML = results.map(({r}) => `<b style="color:${r.c}">${r.n}</b>`).join(' · ') + ' — Rolling class…';
-  if (count > 1) for (const svg of classes) {
+  for (const [i, svg] of classes.entries()) {
     const rotation = svg.rot;
-    drawWheel(svg, CLASSES);
+    drawWheel(svg, results[i].slices);
     svg.rot = rotation;
   }
   sfx.spinTicks(spinSeconds);
@@ -703,7 +718,11 @@ function openSpinDialog(title, viewing = false) {
   $('spinTitle').textContent = title;
   dialog.classList.remove('batch');
   dialog.classList.toggle('viewing', viewing); // viewing: show the odds and last spins, no spin running
-  if (viewing) $('spinStatus').textContent = '';
+  if (viewing) {
+    $('spinStatus').textContent = '';
+    drawWheel($('wC'), CLASSES);
+    $('wC').style.transform = '';
+  }
   $('reveal').hidden = true;
   if (!dialog.open) dialog.showModal();
   showSpinButtons();
@@ -756,14 +775,17 @@ function focusBattle() {
 function chanceNote() {
   let hit = 0;
   const rSum = total(RARITIES), cSum = total(CLASSES);
-  for (const r of RARITIES) for (const c of CLASSES)
+  for (const r of RARITIES) for (const c of classesFor(r.n))
     if (wheelRoster.some(x => x.rarity === r.n && x.cls === c.v)) hit += r.p / rSum * c.p / cSum * 100;
+  const fourth = RARITIES.filter(r => classesFor(r.n).length === 4).map(r => r.n);
+  $('oddsC').insertAdjacentHTML('afterend', '<p class="note">Class 4 is available for ' +
+    (fourth.join(', ') || 'no rarities yet') + '. Otherwise Class 1 gets 60% and Class 4 is skipped.</p>');
   $('chanceNote').textContent = `With the classes assigned so far, about ${Math.round(hit)}% of spins land on a creature. The rest hit an empty rarity and class.`;
 }
 
 // ===== CREATURE PICKER =====
 function renderPicker() {
-  $('filters').innerHTML = ['All', ...RARITIES.map(r => r.n)]
+  $('filters').innerHTML = ['All', ...ALL_RARITIES.map(r => r.n)]
     .map(n => `<button data-f="${n}" aria-pressed="${n === S.filter}">${n}</button>`).join('');
   $('picker').innerHTML = ROSTER.filter(c => S.filter === 'All' || c.rarity === S.filter).map(c => `
     <div class="card" style="--rc:${rarityColor(c.rarity)}">
@@ -868,7 +890,10 @@ $('spinR').onclick = () => spinFor('red');
 $('mFree').onclick = () => { if (g.mode !== 'free') freeMode(); };
 $('mCpu').onclick = () => { if (g.mode !== 'cpu') enterCpu(); };
 $('newRun').onclick = chooseLives;
-for (const c of ROSTER) $('spawnName').add(new Option(c.name, c.name));
+for (const c of ROSTER) {
+  const title = c.rarity === 'Admin' ? c.name + ' (Admin)' : c.name;
+  $('spawnName').add(new Option(title, c.name));
+}
 for (let i = 0; i <= MAX_PET_LEVEL; i++) $('spawnLevel').add(new Option(i, i, false, i === ABILITY_PET_LEVEL));
 $('adminWave').onsubmit = event => {
   event.preventDefault();
@@ -889,6 +914,7 @@ $('spawnPet').onclick = () => {
   if (!canManage()) return;
   const pet = spawnPet(g, S.run, S.reserve, $('spawnName').value, Number($('spawnLevel').value));
   if (!pet) return;
+  if (S.reserve.includes(pet)) openPanel = 'inventory';
   log('Spawned ' + esc(pet.name) + (S.reserve.includes(pet) ? ' in reserve.' : ' on Blue.'));
   render();
 };

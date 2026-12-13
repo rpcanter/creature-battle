@@ -28,6 +28,7 @@ All green means the game rules still work. A red test tells you which rule broke
 
 In You vs Computer, open **Saves / New run** and tick **Admin**
 before choosing lives. Select a pet and level, then **Spawn for Blue**.
+Admin pets equip automatically if there is space. Otherwise use **Swap with** in the inventory.
 Level 3 unlocks abilities. Use **Set wave** or **Spawn coins** before battle. Pause to switch saves. Each match keeps its own
 spawning setting and progress in the same browser.
 
@@ -54,8 +55,9 @@ One creature per line:
 ```
 
 - **Add a creature:** copy a line, paste it below and change the values. Every line ends with a comma except the last one.
-- **Rarity** must be spelt exactly like one on the wheel: `Common`, `Uncommon`, `Rare`, `Epic`, `Legendary`, `Exotic`, `Mythic` or `Eternal`.
-- **Class** is `1`, `2`, `3`, or `null` for "not chosen yet". A creature with `null` never comes out of the wheels.
+- **Rarity** must be spelt exactly like one on the wheel: `Common`, `Uncommon`, `Rare`, `Epic`, `Legendary`, `Exotic`, `Mythic` `Eternal` or `Admin` (Free battle or Admin spawning only).
+- **Class** is `1`, `2`, `3`, `4`, or `null` for "not chosen yet". A creature with `null` never comes out of the wheels.
+- Adding a Class 4 wheel creature automatically moves 10% from Class 1 to Class 4 for that rarity. Removing the last one puts it back.
 - **Abilities** go at the end. `chance` 1 means 100%, 0.25 means 25%:
 
 ```json
@@ -83,6 +85,13 @@ The editor is a tool for your own computer only: it isn't on the published websi
 ### Editing roster.json by hand
 
 Open the project folder in VS Code and edit `src/data/roster.json`. VS Code uses `src/data/roster.schema.json` to underline mistakes (a typo in a rarity or an ability, a missing `hp`) and to suggest field names as you type. Hover over a field to see what it does. If you add a new ability to the game, add it to the schema too (`npm test` reminds you).
+
+### New pet abilities
+
+Choose **Play**, **Flight**, **Eat**, **MEOW** or **Too Cute** in either
+ability slot. Set the trigger chance as a percentage. Cooldowns count
+rounds after a trigger. Eat also has a damage multiplier and a duration.
+MEOW has a stun duration. Too Cute is limited to one success per wave.
 
 ## Creature pictures: `src/sprites.js`
 

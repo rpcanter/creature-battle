@@ -1,7 +1,7 @@
 // ===== ROSTER EDITOR =====
 // Edits src/data/roster.json in a table. It talks to the dev server (tools/roster-plugin.js),
 // so it only works while `npm run dev` runs, and it is not part of the published game.
-import {RARITIES, CLASSES, POUNCE_CHANCE} from './config.js';
+import {ALL_RARITIES as RARITIES, CLASSES, POUNCE_CHANCE} from './config.js';
 import {checkRoster} from './check-roster.js';
 import {spriteUrl} from './sprites.js';
 
@@ -12,7 +12,8 @@ const toPercent = fraction => Number((Number(fraction) * 100).toPrecision(12));
 const toFraction = percent => Number((percent / 100).toPrecision(12));
 const BASE_KEYS = ['name', 'rarity', 'hp', 'dmg', 'cls'];
 const abilities = [
-  ['', 'None'], ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'], ['ranged', 'Ranged'],
+  ['', 'None'], ['play', 'Play'], ['flight', 'Flight'], ['eat', 'Eat'], ['meow', 'MEOW'], ['tooCute', 'Too Cute'],
+  ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'], ['ranged', 'Ranged'],
   ['pounce', 'Pounce'], ['grab', 'Grab'], ['strangle', 'Strangle'], ['flashbang', 'Flashbang'],
   ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['mirror', 'Mirror'], ['fireBall', 'Fire Ball'],
 ];
@@ -33,6 +34,7 @@ function readAbility(type, value) {
   const data = {type};
   if (value.rounds !== undefined) data.rounds = value.rounds;
   if (value.chance !== undefined) data.percent = toPercent(value.chance);
+  if (value.multiplier !== undefined) data.multiplier = value.multiplier;
   if (value.damage !== undefined) data.amount = value.damage;
   if (value.cooldown !== undefined) data.cooldown = value.cooldown;
   return data;
@@ -45,6 +47,7 @@ function writeAbility(data) {
   const out = {};
   if (data.rounds !== undefined) out.rounds = data.rounds;
   if (data.percent !== undefined) out.chance = toFraction(data.percent);
+  if (data.multiplier !== undefined) out.multiplier = data.multiplier;
   if (data.amount !== undefined) out.damage = data.amount;
   // A cooldown of 0 is left out (that's the default), except for Mirror,
   // whose default is 2: there, 0 has to be written down to mean "every round".
@@ -141,6 +144,12 @@ function showSettings(slot, data = {}) {
       add('rounds', 'Rounds', 3, 1, undefined, '1');
       add('percent', 'Chance %', 20, 0, 100);
       add('amount', 'Damage per round', 3, 0);
+      break;
+    case 'play': case 'flight': case 'eat': case 'meow': case 'tooCute':
+      add('percent', 'Chance %', {play: 10, flight: 25, eat: 20, meow: 15, tooCute: 10}[type], 0, 100);
+      if (type === 'eat' || type === 'meow') add('rounds', type === 'eat' ? 'Boost rounds' : 'Stun rounds', 2, 1, undefined, '1');
+      if (type === 'eat') add('multiplier', 'Damage multiplier', 3, 1);
+      if (type !== 'tooCute') add('cooldown', 'Cooldown rounds', 3, 0, undefined, '1');
       break;
     case 'mirror':
       add('cooldown', 'Cooldown rounds', 2, 0, undefined, '1');

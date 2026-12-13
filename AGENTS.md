@@ -4,7 +4,7 @@ This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is h
 
 ## Rules that must not change unless he asks
 
-- **Wheel odds are exact** (`src/config.js`): rarity Common 29, Uncommon 25, Rare 15, Epic 13.5, Legendary 10, Exotic 5, Mythic 1, Eternal 0.5; class 60 / 30 / 10.
+- **Wheel odds are exact** (`src/config.js`): rarity Common 29, Uncommon 25, Rare 15, Epic 13.5, Legendary 10, Exotic 5, Mythic 1, Eternal 0.5; class 50 / 30 / 10 / 10 where an eligible Class 4 exists in that rarity, otherwise 60 / 30 / 10. Admin pets are manual picks in Free battle and Admin runs only.
 - **Never invent a class** for a creature. `cls: null` means "not chosen yet".
 - **Empty wheel pools stay empty.** If a rarity and class have no creature, show "No creature has been assigned to this rarity and class yet." Never substitute another creature.
 - **Don't change existing stats** (HP, damage, abilities) without being asked.

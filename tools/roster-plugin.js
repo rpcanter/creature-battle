@@ -3,7 +3,7 @@
 // way to change the roster.
 import {readFile, writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import {checkRoster} from '../src/check-roster.js';
+import {checkRoster, PET_ABILITIES} from '../src/check-roster.js';
 
 const ROSTER_FILE = fileURLToPath(new URL('../src/data/roster.json', import.meta.url));
 const ABILITY_KEYS = ['burn', 'freeze', 'thorns', 'rebirth', 'raiseDead', 'ranged', 'pounce', 'grab', 'strangle', 'flashbang',
@@ -17,7 +17,7 @@ export function checkRosterText(text) {
   if (!Array.isArray(list) || list.length === 0) return ['The roster must be a list with at least one creature.'];
   const problems = checkRoster(list).problems.map(p => p.replace(' It has been left out of the game until this is fixed.', ''));
   for (const c of list) {
-    const unknown = Object.keys(c).filter(k => !ALLOWED_KEYS.includes(k));
+    const unknown = Object.keys(c).filter(k => !ALLOWED_KEYS.includes(k) && !PET_ABILITIES.includes(k));
     if (unknown.length) problems.push(`${c.name} has unknown fields: ${unknown.join(', ')}.`);
   }
   return problems;

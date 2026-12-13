@@ -10,10 +10,10 @@
     "additionalProperties": false,
     "properties": {
       "name": {"type": "string", "minLength": 1, "description": "The creature's name. It must be unique, and the sprite in src/sprites.js uses the same name."},
-      "rarity": {"enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Exotic", "Mythic", "Eternal"], "description": "Which slice of the rarity wheel the creature is on."},
+      "rarity": {"enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Exotic", "Mythic", "Eternal", "Admin"], "description": "Which slice of the rarity wheel the creature is on."},
       "hp": {"type": "number", "exclusiveMinimum": 0, "description": "Health points."},
       "dmg": {"type": "number", "minimum": 0, "description": "Damage per attack."},
-      "cls": {"enum": [1, 2, 3, null], "description": "Class 1, 2 or 3 on the class wheel. null means not chosen yet (the creature is never on the wheels)."},
+      "cls": {"enum": [1, 2, 3, 4, null], "description": "Class 1, 2, 3 or 4 on the class wheel. null means not chosen yet (the creature is never on the wheels)."},
       "burn": {"$ref": "#/definitions/roundsChance", "description": "Burning: sets the target on fire for some rounds. Doesn't stack; landing again resets the rounds."},
       "freeze": {"$ref": "#/definitions/roundsChanceCooldown", "description": "Freeze: the target can't attack for some rounds. Doesn't stack; landing again resets the rounds."},
       "blizzard": {"$ref": "#/definitions/roundsChance", "description": "Blizzard: frostbite and a 40% attack miss chance for some rounds."},
@@ -34,6 +34,14 @@
       "flashbang": {"$ref": "#/definitions/chanceOnly", "description": "Flashbang: the target has a 50% miss chance for one round."},
       "darkMagic": {"$ref": "#/definitions/chanceOnly", "description": "Dark Magic."},
       "infection": {"$ref": "#/definitions/chanceOnly", "description": "Infection: makes the target duel its next living ally."},
+      "play": {"$ref": "#/definitions/petChance"},
+      "flight": {"$ref": "#/definitions/petChance"},
+      "tooCute": {"$ref": "#/definitions/chanceOnly"},
+      "meow": {"$ref": "#/definitions/roundsChanceCooldown"},
+      "eat": {
+        "type": "object", "additionalProperties": false, "required": ["chance", "rounds", "multiplier"],
+        "properties": {"chance": {"$ref": "#/definitions/chance"}, "rounds": {"$ref": "#/definitions/rounds"}, "multiplier": {"type": "number", "minimum": 1}, "cooldown": {"$ref": "#/definitions/cooldown"}}
+      },
       "mirror": {
         "type": "object", "additionalProperties": false,
         "description": "Mirror. Without a cooldown it waits 2 rounds between uses.",
@@ -45,6 +53,8 @@
     "chance": {"type": "number", "minimum": 0, "maximum": 1, "description": "Chance from 0 to 1 (0.1 = 10%)."},
     "rounds": {"type": "integer", "minimum": 1, "description": "How many rounds the effect lasts."},
     "cooldown": {"type": "integer", "minimum": 0, "description": "Rounds to wait before it can be used again."},
+    "petChance": {"type": "object", "additionalProperties": false, "required": ["chance"],
+      "properties": {"chance": {"$ref": "#/definitions/chance"}, "cooldown": {"$ref": "#/definitions/cooldown"}}},
     "roundsChance": {"type": "object", "additionalProperties": false, "required": ["rounds", "chance"],
       "properties": {"rounds": {"$ref": "#/definitions/rounds"}, "chance": {"$ref": "#/definitions/chance"}}},
     "roundsChanceCooldown": {"type": "object", "additionalProperties": false, "required": ["rounds", "chance"],
