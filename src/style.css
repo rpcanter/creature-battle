@@ -279,3 +279,16 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .intro-steps li::before{content:counter(step);grid-row:span 2;width:32px;height:32px;border-radius:50%;background:var(--gold);color:#1a1200;font-weight:800;display:grid;place-items:center}
 .intro-steps span{color:var(--mute);font-size:15px}
 .intro .note{text-align:center;margin-top:12px}
+/* Battle speed and log */
+.speed{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.speed span{color:var(--mute);font-size:14px;margin-right:2px}
+.speed button{min-height:34px;font-size:14px;padding:0 12px;background:transparent;border:2px solid var(--line)}
+.speed button[aria-pressed=true]{background:var(--line)}
+.speed #skip{margin-left:auto}
+.log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px}
+.log-head button{min-height:32px;font-size:13px;padding:0 10px;background:transparent;border:2px solid var(--line)}
+.log-head button[aria-pressed=true]{background:var(--line)}
+#log .log-round{border-top:1px solid #1d3a26;padding-top:2px}
+#log .log-round:first-child{border-top:0}
+#log .sp{color:#ffd9a0;font-weight:700}
+#log.key-only .log-round:not(.has-key),#log.key-only p.hit{display:none}

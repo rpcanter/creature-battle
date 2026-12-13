@@ -29,7 +29,7 @@ const oops = window.oops;
 
 // ----- State -----
 const g = createGame('cpu'); // the fight: teams, round, effects
-g.log = log;
+g.log = (html, cls) => log(html, cls || 'hit'); // battle lines without a style are plain hits
 g.onDefeat = payBounty;
 const saved = loadSave();
 const S = {
@@ -300,6 +300,7 @@ function render() {
   $('start').disabled = !ready || g.over || !!S.timer || S.spinning;
   $('pause').disabled = !S.timer;
   $('next').disabled = !ready || g.over || !!S.timer || S.spinning;
+  $('skip').disabled = !ready || g.over || S.spinning;
   $('reset').hidden = cpu;
   $('reset').disabled = g.round === 0 && !S.timer;
   $('spinB').disabled = S.spinning || locked();
@@ -347,20 +348,76 @@ function render() {
 }
 
 // ===== BATTLE LOG =====
+// Each round gets its own box, so "Key moments only" can hide rounds that
+// were only plain hits ('hit'). Every other line counts as a key moment,
+// including special attacks like Slam and Pounce ('sp').
+let logRound = null;
 function log(html, cls) {
   const p = document.createElement('p');
   if (cls) p.className = cls;
   p.innerHTML = html;
-  $('log').appendChild(p);
+  if (cls === 'rh') {
+    logRound = document.createElement('div');
+    logRound.className = 'log-round'; // not 'round': that is the header's round counter
+    $('log').appendChild(logRound);
+  }
+  // The log is cleared on reset, so an old round box may be gone
+  const box = logRound?.parentNode === $('log') ? logRound : $('log');
+  box.appendChild(p);
+  if (cls !== 'rh' && cls !== 'hit' && box !== $('log')) box.classList.add('has-key');
   $('log').scrollTop = $('log').scrollHeight;
 }
+
+const LOG_KEY = 'creatureBattle.logKeyOnly';
+function showLogFilter(keyOnly) {
+  $('log').classList.toggle('key-only', keyOnly);
+  $('logFilter').setAttribute('aria-pressed', String(keyOnly));
+  $('log').scrollTop = $('log').scrollHeight;
+}
+$('logFilter').onclick = () => {
+  const keyOnly = !$('log').classList.contains('key-only');
+  try { localStorage.setItem(LOG_KEY, keyOnly ? 'yes' : 'no'); } catch { /* not saved */ }
+  showLogFilter(keyOnly);
+};
+try { showLogFilter(localStorage.getItem(LOG_KEY) === 'yes'); } catch { /* storage blocked: show everything */ }
+
+// ===== BATTLE SPEED =====
+// 1× is the normal round (ROUND_MS, 1.5 seconds). 2× and 4× only shorten
+// the wait between rounds; the rules and the fight stay the same.
+const SPEED_KEY = 'creatureBattle.speed', SPEEDS = [1, 2, 4];
+let speed = 1;
+try { speed = SPEEDS.includes(Number(localStorage.getItem(SPEED_KEY))) ? Number(localStorage.getItem(SPEED_KEY)) : 1; } catch { /* storage blocked */ }
+const roundMs = () => ROUND_MS / speed;
+function showSpeed() {
+  for (const button of document.querySelectorAll('[data-speed]')) button.setAttribute('aria-pressed', String(Number(button.dataset.speed) === speed));
+}
+document.querySelectorAll('[data-speed]').forEach(button => button.addEventListener('click', () => {
+  speed = Number(button.dataset.speed);
+  try { localStorage.setItem(SPEED_KEY, String(speed)); } catch { /* not saved */ }
+  showSpeed();
+  // a running battle switches speed straight away
+  if (S.timer) { clearInterval(S.timer); S.timer = setInterval(playRound, roundMs()); }
+}));
+showSpeed();
+
+// Plays every remaining round at once, without animation
+function skipBattle() {
+  if ($('skip').disabled) return;
+  if (g.round === 0) { log('The battle begins!', 'win'); focusBattle(); }
+  stop();
+  for (let i = 0; !g.over && i < 10000; i++) nextRound(g);
+  if (g.over) finishBattle();
+  else log('No winner after 10,000 rounds. Press Start to keep going.');
+  render();
+}
+$('skip').onclick = skipBattle;
 
 // ===== BATTLE =====
 function playRound() {
   nextRound(g);
   if (g.over) finishBattle();
   render();
-  animateRound(g, ROUND_MS);
+  animateRound(g, roundMs());
 }
 
 function finishBattle() {
@@ -369,7 +426,7 @@ function finishBattle() {
   if (g.result === 'draw') { ban.textContent = "It's a draw!"; ban.className = 'banner on'; }
   else { ban.textContent = TN[g.result] + ' Team wins!'; ban.className = 'banner on ' + g.result; }
   // the result jingle waits until this round's hits have been played
-  const delay = reduced ? 0.2 : Math.min(ROUND_MS * 0.8, g.events.length * 260) / 1000 + 0.2;
+  const delay = reduced ? 0.2 : Math.min(roundMs() * 0.8, g.events.length * 260) / 1000 + 0.2;
   if (g.result === 'draw') sfx.draw(delay);
   else if (g.mode === 'cpu' && g.result === 'red') sfx.lose(delay);
   else sfx.win(delay);
@@ -380,7 +437,7 @@ function start() {
   if (S.timer || g.over || S.spinning || !g.teams.blue.length || !g.teams.red.length) return;
   if (g.mode === 'cpu' && (!S.run || S.choosingLives)) return;
   if (g.round === 0) log('The battle begins!', 'win');
-  S.timer = setInterval(playRound, ROUND_MS);
+  S.timer = setInterval(playRound, roundMs());
   playRound(); // this redraws the page, so no extra render() here (it would cancel the hit shake)
 }
 function stop() { clearInterval(S.timer); S.timer = null; }

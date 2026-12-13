@@ -9,7 +9,7 @@ This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is h
 - **Empty wheel pools stay empty.** If a rarity and class have no creature, show "No creature has been assigned to this rarity and class yet." Never substitute another creature.
 - **Don't change existing stats** (HP, damage, abilities) without being asked.
 - **Effects:** Burning and Freeze don't stack; landing again resets the rounds left. New effects land after the attacks and start working next round.
-- **Rounds take 1.5 seconds** (`ROUND_MS`).
+- **Rounds take 1.5 seconds** (`ROUND_MS`) at normal speed. The 2× and 4× speed buttons and Skip to result only change how fast rounds are shown, never `ROUND_MS` or the rules.
 - The deck tracker is separate from this game.
 
 ## How the code is organised

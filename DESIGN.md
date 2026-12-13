@@ -215,6 +215,14 @@ For the standalone browser version, the desired automatic speed is:
     play.
 -   Include a Reset Battle control.
 -   Stop automatically when a winner is determined.
+-   **Speed 1×, 2×, 4×:** 1× is the normal 1.5-second round. 2× and 4×
+    only shorten the wait between rounds; the fight itself is the same.
+    The choice is remembered.
+-   **Skip to result:** play all remaining rounds at once, without the
+    animation, and show the winner.
+-   **Key moments only:** a log switch that hides plain hits and shows
+    abilities, effects, defeats, coins and the result. Each round is a
+    separate block in the log.
 
 For an in-chat version, use manual round advancement rather than
 claiming that a continuous 1.5-second timer is running.
