@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createGame, newMember, abilitiesUnlocked} from '../src/battle.js';
-import {draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
+import {robotLevelCap, draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
 import {collectSpins} from '../src/campaign.js';
 import {ELIMINATION_COINS, TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
 import {adminAmount, bestWave, spawnPet, switchMatch, loadSave, writeSave} from '../src/campaign.js';
@@ -84,9 +84,16 @@ describe('wave progression', () => {
     random.mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValueOnce(0)
       .mockReturnValueOnce(0).mockReturnValueOnce(0.8).mockReturnValue(0.99);
     const {team} = draftRed(g, 30);
-    expect(team[0].petLevel).toBe(5);
+    expect(team[0].petLevel).toBe(3);
     expect(abilitiesUnlocked(g, team[0])).toBe(true);
     expect(abilitiesUnlocked(g, team[1])).toBe(false);
+  });
+
+  it.each([[29, 0], [30, 3], [49, 3], [50, 5], [51, 5]])('caps Red at wave %i', (wave, cap) => {
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0)
+      .mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValue(0.999);
+    expect(robotLevelCap(wave)).toBe(cap);
+    expect(draftRed(createGame('cpu'), wave).team[0].petLevel).toBe(cap);
   });
 
   it('gives three spins per wave and offers a temporary Common loaner', () => {

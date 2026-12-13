@@ -1,7 +1,7 @@
 // ===== YOU VS COMPUTER: computer team and saving =====
 import {
   RARITIES, CLASSES, DRAGON_EVOLUTIONS, MAX_PET_LEVEL, TEAM_LIMIT, SAVE_KEY,
-  ROBOT_LEVEL_WAVE, ROBOT_LEVEL_CHANCE, ROBOT_WAVE_BANDS,
+  ROBOT_FULL_LEVEL_WAVE, ROBOT_LEVEL_WAVE, ROBOT_LEVEL_CHANCE, ROBOT_WAVE_BANDS,
 } from './config.js';
 import {PERKS, PERK_SLOTS} from './config.js';
 import {byName, wheelRoster} from './roster.js';
@@ -27,12 +27,18 @@ export function redTiers(wave) {
   return RARITIES.slice(RARITIES.findIndex(r => r.n === from), RARITIES.findIndex(r => r.n === to) + 1);
 }
 
+export function robotLevelCap(wave) {
+  if (wave < ROBOT_LEVEL_WAVE) return 0;
+  return wave < ROBOT_FULL_LEVEL_WAVE ? 3 : MAX_PET_LEVEL;
+}
+
 export function draftRed(g, wave) {
   const {from, to, slots} = waveBand(wave);
   const allowed = redTiers(wave);
   const tiers = allowed.filter(r => wheelRoster.some(c => c.rarity === r.n && c.cls !== null));
   const forms = DRAGON_EVOLUTIONS.filter(name => allowed.some(r => r.n === byName(name)?.rarity));
   const team = [];
+  const maxLevel = robotLevelCap(wave);
   // Red drafts from eligible pools. The player's two wheels still allow empty rolls.
   for (let i = 0; tiers.length && i < (wave === 1 ? 2 : slots); i++) {
     const rarity = pick(tiers);
@@ -40,7 +46,7 @@ export function draftRed(g, wave) {
     const cls = pick(CLASSES.filter(c => matching.some(pet => pet.cls === c.v)));
     const pet = randomItem(matching.filter(c => c.cls === cls.v));
     let level = wave >= ROBOT_LEVEL_WAVE && Math.random() < ROBOT_LEVEL_CHANCE
-      ? 1 + Math.floor(Math.random() * MAX_PET_LEVEL) : 0;
+      ? 1 + Math.floor(Math.random() * maxLevel) : 0;
     if (pet.name === 'Dragon' && !forms.length) level = Math.min(level, 2);
     team.push(newMember(g, pet.name, level, forms));
   }

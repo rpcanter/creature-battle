@@ -18,6 +18,7 @@ import {
 import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue, makeLoaner} from './campaign.js';
 import {collectSpins} from './campaign.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
+import {robotLevelCap} from './campaign.js';
 import {spriteUrl} from './sprites.js';
 import {renderStage, animateRound} from './stage.js';
 import * as sfx from './sound.js';
@@ -515,13 +516,17 @@ function enterCpu() {
     g.uid = Math.max(g.uid, active.uid);
     g.over = Boolean(S.outcome);
     g.result = {win: 'blue', loss: 'red', draw: 'draw'}[S.outcome] || '';
-    const restorePets = list => list.filter(m => byName(m.name)).map(m => {
+    const restorePets = (list, team) => list.filter(m => byName(m.name)).map(m => {
+      // Old wave 30–49 saves can contain level 4 or 5 opponents.
+      if (team === 'red' && m.petLevel > robotLevelCap(S.level)) {
+        m = {...m, petLevel: robotLevelCap(S.level)};
+      }
       const name = evolvedName(m.name, m.petLevel);
       const max = boosted(byName(name).hp, m.petLevel);
       const hp = stat(m.hp / m.max * max);
       return {...battleState(max), ...m, name, max, hp};
     });
-    for (const t of ['blue', 'red']) g.teams[t] = restorePets(active[t]);
+    for (const t of ['blue', 'red']) g.teams[t] = restorePets(active[t], t);
     S.reserve = restorePets(active.reserve ?? []);
     $('log').innerHTML = '';
     $('banner').className = 'banner';
