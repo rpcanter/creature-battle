@@ -13,6 +13,7 @@ export function checkRoster(list) {
     if (![null, 1, 2, 3].includes(c.cls)) bad.push(`has class ${c.cls}, but it must be 1, 2, 3 or null`);
     if (!(c.hp > 0)) bad.push('needs hp above 0');
     if (!(c.dmg >= 0)) bad.push('needs a dmg number');
+    if ('raiseDead' in c && !(Number.isFinite(c.raiseDead) && c.raiseDead > 0 && c.raiseDead <= 1)) bad.push('needs Raise the Dead HP above 0% and at most 100%');
     if (bad.length) problems.push(`${name} ${bad.join(' and ')}. It has been left out of the game until this is fixed.`);
     else good.push(c);
   });

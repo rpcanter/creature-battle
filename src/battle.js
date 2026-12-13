@@ -37,6 +37,8 @@ export function boosted(value, petLevel) {
 // In Free battle every ability works. In You vs Computer they unlock at pet level 3.
 export const abilitiesUnlocked = (g, m) => g.mode === 'free' || m.petLevel >= ABILITY_PET_LEVEL;
 
+export const thornsDamage = m => stat(byName(m.name).thorns + Math.max(0, m.petLevel - ABILITY_PET_LEVEL));
+
 export function battleState(hp) {
   return {hp, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
     pouncedBy: null, holdKind: 'pounce', duelWith: null, duelCause: '', possessed: false, cooldowns: {}, rebirthUsed: false};
@@ -56,7 +58,10 @@ export function newMember(g, name, petLevel = 0, forms = DRAGON_EVOLUTIONS) {
 // Heals everyone and clears all effects, ready for a new fight
 export function resetFight(g) {
   g.round = 0; g.over = false; g.result = '';
-  for (const t of ['blue', 'red']) for (const m of g.teams[t]) Object.assign(m, battleState(m.max));
+  for (const t of ['blue', 'red']) for (const m of g.teams[t]) {
+    Object.assign(m, battleState(m.max));
+    if (g.mode === 'free') m.raisedThisWave = false;
+  }
 }
 
 export function label(g, t, m) {
@@ -94,6 +99,24 @@ function defeat(g, t, m, reason = '') {
   m.duelCause = '';
   m.possessed = false;
   g.onDefeat(t, m);
+}
+
+// A caster must have allies ahead of it. Keep their place and any spent
+// once-only abilities, but clear harmful effects when they return.
+function raiseTheDead(g, t) {
+  const team = g.teams[t];
+  const index = team.findIndex(m => m.hp > 0);
+  if (index < 1) return;
+  const caster = team[index];
+  const share = byName(caster.name).raiseDead;
+  if (!share || caster.raisedThisWave || !abilitiesUnlocked(g, caster)) return;
+  caster.raisedThisWave = true;
+  for (const pet of team.slice(0, index)) {
+    const hp = Math.max(0.0001, stat(pet.max * share));
+    Object.assign(pet, battleState(hp), {rebirthUsed: pet.rebirthUsed, cooldowns: pet.cooldowns});
+    g.events.push({type: 'rebirth', id: pet.id});
+    g.log(tag(g, t, caster) + ' uses Raise the Dead on ' + tag(g, t, pet) + ' for ' + hp + ' HP.', 'ef');
+  }
 }
 
 function tickDamage(g, t, m, key, amount, description) {
@@ -281,8 +304,9 @@ export function nextRound(g) {
       }
     }
     if (!reflected && abilitiesUnlocked(g, target) && defender.thorns && dealt > 0) {
-      damage(g, m, defender.thorns);
-      g.log(`${tag(g, et, target)}'s thorns deal ${defender.thorns} damage to ${tag(g, t, m)} (${m.hp}/${m.max} HP).`, 'ef');
+      const returned = thornsDamage(target);
+      damage(g, m, returned);
+      g.log(`${tag(g, et, target)}'s thorns deal ${returned} damage to ${tag(g, t, m)} (${m.hp}/${m.max} HP).`, 'ef');
       if (m.hp <= 0 && !rebirth(g, t, m)) defeat(g, t, m, ' by Thorns');
       else applyNextRound('thorned', t, m, THORNS_ROUNDS);
     }
@@ -309,4 +333,5 @@ export function nextRound(g) {
       g.events.push({type: 'effect', id: member.id, kind});
     }
   }
+  for (const t of ['blue', 'red']) raiseTheDead(g, t);
 }

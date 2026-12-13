@@ -12,7 +12,7 @@ const toPercent = fraction => Number((Number(fraction) * 100).toPrecision(12));
 const toFraction = percent => Number((percent / 100).toPrecision(12));
 const BASE_KEYS = ['name', 'rarity', 'hp', 'dmg', 'cls'];
 const abilities = [
-  ['', 'None'], ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'],
+  ['', 'None'], ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'],
   ['pounce', 'Pounce'], ['grab', 'Grab'], ['strangle', 'Strangle'], ['flashbang', 'Flashbang'],
   ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['mirror', 'Mirror'],
 ];
@@ -28,7 +28,7 @@ const NEW_CREATURE = {name: '', rarity: 'Common', cls: null, hp: 10, dmg: 1, abi
 // In the table it is  {type: 'burn', rounds: 3, percent: 100}
 function readAbility(type, value) {
   if (typeof value === 'number') {
-    return type === 'rebirth' ? {type, percent: toPercent(value)} : {type, amount: value}; // thorns
+    return (type === 'rebirth' || type === 'raiseDead') ? {type, percent: toPercent(value)} : {type, amount: value}; // thorns
   }
   const data = {type};
   if (value.rounds !== undefined) data.rounds = value.rounds;
@@ -40,7 +40,7 @@ function readAbility(type, value) {
 function writeAbility(data) {
   switch (data.type) {
     case 'thorns': return data.amount;
-    case 'rebirth': return toFraction(data.percent);
+    case 'raiseDead': case 'rebirth': return toFraction(data.percent);
   }
   const out = {};
   if (data.rounds !== undefined) out.rounds = data.rounds;
@@ -119,7 +119,10 @@ function showSettings(slot, data = {}) {
       if (type === 'freeze') add('cooldown', 'Cooldown rounds', 0, 0, undefined, '1');
       break;
     case 'thorns':
-      add('amount', 'Return damage', 1, Number.MIN_VALUE);
+      add('amount', 'Base damage (+1 per level above 3)', 1, Number.MIN_VALUE);
+      break;
+    case 'raiseDead':
+      add('percent', 'Revive HP %', 20, Number.MIN_VALUE, 100);
       break;
     case 'rebirth':
       add('percent', 'Revive HP %', 25, Number.MIN_VALUE, 100);
