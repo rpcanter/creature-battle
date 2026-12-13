@@ -96,8 +96,8 @@ class:
 
 When the rolled rarity has no wheel-eligible Class 4 creature, remove that
 slice and return its 10% to Class 1. This applies automatically to future
-additions. Admin is a manual Free battle rarity, excluded from both wheels,
-robot teams and You vs Computer, even with Admin spawning enabled.
+additions. Admin pets can be picked in Free battle or spawned for Blue in Admin runs.
+They never appear on wheels or in robot drafts.
 
 The creature added to the team must match **both** the selected rarity
 and the selected class.

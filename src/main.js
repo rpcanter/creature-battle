@@ -570,7 +570,11 @@ function enterCpu() {
     g.uid = Math.max(g.uid, active.uid);
     g.over = Boolean(S.outcome);
     g.result = {win: 'blue', loss: 'red', draw: 'draw'}[S.outcome] || '';
-    const restorePets = (list, team) => list.filter(m => campaignRoster.includes(byName(m.name))).map(m => {
+    const restorePets = (list, team) => list.filter(m => {
+      const pet = byName(m.name);
+      const owned = (m.homeTeam ?? team ?? 'blue') === 'blue';
+      return campaignRoster.includes(pet) || (S.run.testing && owned && pet?.rarity === 'Admin');
+    }).map(m => {
       // Old wave 30–49 saves can contain level 4 or 5 opponents.
       if ((m.homeTeam ?? team) === 'red' && m.petLevel > robotLevelCap(S.level)) {
         m = {...m, petLevel: robotLevelCap(S.level)};
@@ -886,7 +890,10 @@ $('spinR').onclick = () => spinFor('red');
 $('mFree').onclick = () => { if (g.mode !== 'free') freeMode(); };
 $('mCpu').onclick = () => { if (g.mode !== 'cpu') enterCpu(); };
 $('newRun').onclick = chooseLives;
-for (const c of campaignRoster) $('spawnName').add(new Option(c.name, c.name));
+for (const c of ROSTER) {
+  const title = c.rarity === 'Admin' ? c.name + ' (Admin)' : c.name;
+  $('spawnName').add(new Option(title, c.name));
+}
 for (let i = 0; i <= MAX_PET_LEVEL; i++) $('spawnLevel').add(new Option(i, i, false, i === ABILITY_PET_LEVEL));
 $('adminWave').onsubmit = event => {
   event.preventDefault();
@@ -907,6 +914,7 @@ $('spawnPet').onclick = () => {
   if (!canManage()) return;
   const pet = spawnPet(g, S.run, S.reserve, $('spawnName').value, Number($('spawnLevel').value));
   if (!pet) return;
+  if (S.reserve.includes(pet)) openPanel = 'inventory';
   log('Spawned ' + esc(pet.name) + (S.reserve.includes(pet) ? ' in reserve.' : ' on Blue.'));
   render();
 };

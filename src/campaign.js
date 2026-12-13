@@ -117,7 +117,7 @@ export function adminAmount(run, amount) {
 }
 
 export function spawnPet(g, run, reserve, name, level) {
-  if (!run?.testing || g.mode !== 'cpu' || g.over || g.round || !byName(name) || byName(name).rarity === 'Admin') return;
+  if (!run?.testing || g.mode !== 'cpu' || g.over || g.round || !byName(name)) return;
   if (!Number.isInteger(level) || level < 0 || level > MAX_PET_LEVEL) return;
   const pet = newMember(g, name, level);
   const group = g.teams.blue.length < TEAM_LIMIT ? g.teams.blue : reserve;

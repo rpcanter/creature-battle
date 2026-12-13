@@ -28,6 +28,7 @@ All green means the game rules still work. A red test tells you which rule broke
 
 In You vs Computer, open **Saves / New run** and tick **Admin**
 before choosing lives. Select a pet and level, then **Spawn for Blue**.
+Admin pets equip automatically if there is space. Otherwise use **Swap with** in the inventory.
 Level 3 unlocks abilities. Use **Set wave** or **Spawn coins** before battle. Pause to switch saves. Each match keeps its own
 spawning setting and progress in the same browser.
 
@@ -54,7 +55,7 @@ One creature per line:
 ```
 
 - **Add a creature:** copy a line, paste it below and change the values. Every line ends with a comma except the last one.
-- **Rarity** must be spelt exactly like one on the wheel: `Common`, `Uncommon`, `Rare`, `Epic`, `Legendary`, `Exotic`, `Mythic` `Eternal` or `Admin` (manual Free battle only).
+- **Rarity** must be spelt exactly like one on the wheel: `Common`, `Uncommon`, `Rare`, `Epic`, `Legendary`, `Exotic`, `Mythic` `Eternal` or `Admin` (Free battle or Admin spawning only).
 - **Class** is `1`, `2`, `3`, `4`, or `null` for "not chosen yet". A creature with `null` never comes out of the wheels.
 - Adding a Class 4 wheel creature automatically moves 10% from Class 1 to Class 4 for that rarity. Removing the last one puts it back.
 - **Abilities** go at the end. `chance` 1 means 100%, 0.25 means 25%:

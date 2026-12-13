@@ -22,11 +22,18 @@ describe('roster rules', () => {
     expect(classesFor('Rare', []).map(c => c.p)).toEqual([60, 30, 10]);
     expect(classesFor('Rare', pool)[1]).not.toBe(classesFor('Epic', pool)[1]);
   });
-  it('keeps Admin off the wheels and out of campaign spawning', () => {
+  it('keeps Admin off the wheels and allows spawning only in Admin runs', () => {
     expect(wheelRoster.some(c => c.rarity === 'Admin')).toBe(false);
     const g = createGame('cpu');
-    expect(spawnPet(g, {testing: true}, [], 'Bowie', 3)).toBeUndefined();
-    expect(g.teams.blue).toEqual([]);
+    const reserve = [];
+    expect(spawnPet(g, {testing: false}, reserve, 'Bowie', 3)).toBeUndefined();
+    const admin = {testing: true};
+    const pet = spawnPet(g, admin, reserve, 'Bowie', 3);
+    expect(g.teams.blue).toEqual([pet]);
+    expect(pet).toMatchObject({name: 'Bowie', petLevel: 3});
+    for (let i = 1; i < 6; i++) spawnPet(g, admin, reserve, 'Boar', 0);
+    spawnPet(g, admin, reserve, 'Mollie', 4);
+    expect(reserve).toMatchObject([{name: 'Mollie', petLevel: 4}]);
   });
   it('rejects invalid multiplier and chance settings', () => {
     const pet = {...byName('Boar'), eat: {chance: 1, rounds: 1, multiplier: 0}};
