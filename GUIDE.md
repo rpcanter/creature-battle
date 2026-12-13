@@ -41,6 +41,7 @@ spawning setting and progress in the same browser.
 | How a fight works | `src/battle.js` |
 | How the computer builds its team, or saving | `src/campaign.js` |
 | What's on the screen, buttons | `src/main.js` and `index.html` |
+| The "How to play" steps for new players | `src/main.js`, search for `HOW TO PLAY` |
 | A creature's picture | `src/sprites.js` |
 | The battle stage animations | `src/stage.js` |
 | Sound effects | `src/sound.js` |

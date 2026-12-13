@@ -992,6 +992,31 @@ if (import.meta.env.DEV) {
   $('headerActions').prepend(editor);
 }
 
+// ===== HOW TO PLAY =====
+// The numbers come from config.js, so the intro stays right when they change.
+const INTRO_KEY = 'creatureBattle.seenIntro';
+$('introSteps').innerHTML = [
+  ['Start a match', 'Choose <b>Infinite lives</b> to keep going after a loss, or <b>One life</b> for a run that ends at your first loss.'],
+  ['Spin for creatures', `Each wave gives you ${WAVE_SPINS} spins. The rarity wheel picks how rare, the class wheel picks which kind. Up to ${TEAM_LIMIT} pets fight; the rest wait in your inventory.`],
+  ['Set your order', 'Only the front creature of each team fights. When it falls, the next one steps up. Ranged creatures can also shoot from second place. Drag creatures or use the arrows.'],
+  ['Battle', `Press <b>Start</b>. Every Red creature you defeat earns ${ELIMINATION_COINS} coins. Win the wave to get new spins.`],
+  ['Grow your pets', `Spend coins on upgrades. At pet level ${ABILITY_PET_LEVEL} a pet's special abilities switch on (Ranged works from the start).`],
+].map(([title, text]) => `<li><b>${title}</b><span>${text}</span></li>`).join('');
+function seenIntro() {
+  try { return localStorage.getItem(INTRO_KEY) === 'yes'; } catch { return true; } // no storage: don't nag every visit
+}
+// Opening focuses the button at the bottom; scroll back so step 1 shows on phones
+function openIntro() {
+  $('introDialog').showModal();
+  $('introDialog').scrollTop = 0;
+}
+$('help').onclick = openIntro;
+$('introDone').onclick = () => $('introDialog').close();
+$('introDialog').addEventListener('close', () => {
+  try { localStorage.setItem(INTRO_KEY, 'yes'); } catch { /* not saved, it shows again next visit */ }
+});
+if (!seenIntro()) openIntro();
+
 // Sound on/off button in the header; the choice is remembered
 function showSoundButton() {
   const button = $('sound');

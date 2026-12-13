@@ -364,6 +364,12 @@ The wheel interface should:
 -   Be viewable without spinning ("Wheels & odds"), with the odds and each
     team's last spin.
 
+How to play: on a player's first visit a short "How to play" pop-up
+explains the five steps of You vs Computer (start a match, spin, set the
+order, battle, grow your pets). A "How to play" button in the header opens
+it again. Its numbers (spins, coins, team size, unlock level) come from the
+game's settings, so the text stays right when they change.
+
 Page layout: the battle (stage, both teams and the battle controls) stays
 near the top of the page. The pet inventory, pet upgrade costs and game
 history open one at a time from a row of buttons above the stage. When a
