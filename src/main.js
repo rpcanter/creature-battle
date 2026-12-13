@@ -230,11 +230,16 @@ function renderPerks() {
     return `<article><strong>${title}</strong><div>${description}</div>
       <button data-perk="${kind}" ${disabled ? 'disabled' : ''}>${full ? 'Slots full' : 'Buy · ' + cost + ' coins'}</button></article>`;
   };
-  const {offence, defence} = PERKS;
-  $('perkOffers').innerHTML =
-    offer('offence', 'Offence', '+' + percent(offence.attack) + ' attack damage', offence.cost) +
-    offer('defence', 'Defence', '+' + percent(defence.health) + ' HP · ' + percent(defence.resistance) + ' less damage taken', defence.cost) +
-    (slots < PERK_SLOTS.length ? offer('slot', 'Slot ' + (slots + 1), 'Lasts for this entire match', PERK_SLOTS[slots]) : '');
+  const cards = Object.entries(PERKS).map(([kind, perk]) => {
+    const effect = perk.attack ? '+' + percent(perk.attack) + ' attack damage'
+      : perk.defence ? '+' + percent(perk.defence) + ' HP and ' + percent(perk.defence) + ' resistance'
+      : '+' + perk.healing + ' HP/s per living pet';
+    return offer(kind, perk.name, effect + ' · ' + perk.rounds + ' rounds', perk.cost);
+  });
+  if (slots < PERK_SLOTS.length) {
+    cards.push(offer('slot', 'Slot ' + (slots + 1), 'Lasts for this entire match', PERK_SLOTS[slots]));
+  }
+  $('perkOffers').innerHTML = cards.join('');
 }
 
 $('perkOffers').onclick = event => {

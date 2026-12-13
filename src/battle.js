@@ -14,7 +14,7 @@ import {
   DRAGON_EVOLUTIONS, FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, ATTACKS, EFFECTS,
   PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL,
 } from './config.js';
-import {PERKS} from './config.js';
+import {PERKS, ROUND_MS} from './config.js';
 import {byName} from './roster.js';
 import {esc, stat} from './util.js';
 
@@ -72,15 +72,19 @@ export function label(g, t, m) {
 }
 export const tag = (g, t, m) => `<span class="${t[0]}">${TN[t]} ${esc(label(g, t, m))}</span>`;
 
-function perkCount(g, kind) {
+function perkBonus(g, statName) {
   if (g.mode !== 'cpu') return 0;
-  return g.perks?.filter(p => p.kind === kind && p.left > 0).length ?? 0;
+  let sum = 0;
+  for (const perk of g.perks ?? []) {
+    if (perk.left > 0) sum += PERKS[perk.kind][statName] ?? 0;
+  }
+  return sum;
 }
 
 // Scale current and maximum HP together. Expiry never kills or heals a pet.
 export function syncPerks(g, perks) {
   g.perks = perks;
-  const health = 1 + perkCount(g, 'defence') * PERKS.defence.health;
+  const health = 1 + perkBonus(g, 'defence');
   for (const pet of g.teams.blue) {
     const max = stat(boosted(byName(pet.name).hp, pet.petLevel) * health);
     if (pet.max === max) continue;
@@ -90,12 +94,12 @@ export function syncPerks(g, perks) {
 }
 
 export function attackDamage(g, m, base = boosted(byName(m.name).dmg, m.petLevel)) {
-  const bonus = g.teams.blue.includes(m) ? perkCount(g, 'offence') * PERKS.offence.attack : 0;
+  const bonus = g.teams.blue.includes(m) ? perkBonus(g, 'attack') : 0;
   return stat(base * (1 + bonus));
 }
 
 function resisted(g, m, n) {
-  const reduction = g.teams.blue.includes(m) ? perkCount(g, 'defence') * PERKS.defence.resistance : 0;
+  const reduction = g.teams.blue.includes(m) ? perkBonus(g, 'defence') : 0;
   return stat(n * (1 - reduction));
 }
 
@@ -215,6 +219,14 @@ export function nextRound(g) {
   if (g.over || !g.teams.blue.length || !g.teams.red.length) return;
   resolveRound(g);
   if (g.mode === 'cpu' && g.perks?.length) {
+    // Count combat time, so pauses and time spent in the shop never heal.
+    const healing = perkBonus(g, 'healing') * ROUND_MS / 1000;
+    if (healing) for (const pet of alive(g, 'blue')) {
+      const restored = stat(Math.min(healing, pet.max - pet.hp));
+      if (restored <= 0) continue;
+      pet.hp = stat(pet.hp + restored);
+      g.log(tag(g, 'blue', pet) + ' recovers ' + restored + ' HP from Healing.', 'ef');
+    }
     for (const perk of g.perks) {
       if (--perk.left === 0) g.log(PERKS[perk.kind].name + ' expired.', 'ef');
     }

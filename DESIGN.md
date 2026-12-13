@@ -463,11 +463,18 @@ settings in `src/config.js`.
 ### Team perks
 
 Buy perks before combat. One slot is free. Extra slots cost 50 and 100
-coins and last for the match. Each perk costs 20 coins and lasts three
-combat rounds, carrying across waves and retries. Duplicate bonuses add
-together. Offence increases attack damage by 20%. Defence adds 10% max HP
-and reduces incoming damage by 10%, including status damage. Current HP
-keeps the same fraction when Defence starts or expires.
+coins and last for the match. Perks carry across waves and retries and stack additively.
+
+| Tier | Coins | Combat rounds | Offence | Defence | Healing per living pet |
+|---|---:|---:|---:|---:|---:|
+| I | 20 | 3 | 5% | 5% | 1 HP/s |
+| II | 50 | 5 | 10% | 10% | 5 HP/s |
+| III | 75 | 10 | 20% | 20% | 10 HP/s |
+
+Offence boosts attack damage. Defence adds max HP and reduces incoming
+damage, including status damage. Current HP keeps the same fraction when
+Defence starts or expires. Healing restores 1.5 seconds of HP at the end
+of each combat round, capped at maximum HP. It cannot revive a defeated pet.
 
 ### Results
 
