@@ -113,6 +113,8 @@ footer{color:var(--mute);font-size:14px;padding-block:20px 40px}
 .match-fields{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0}
 .match-fields select,.match-fields input:not([type=checkbox]){background:#102619;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;max-width:100%}
 #spawnPanel input[type=number]{width:8em}
+button.delete-run{background:#652d31;color:#fff2ef;font-size:14px}
+button.delete-run:hover{background:#91363c}
 #otherMatches button{margin:0 6px 12px 0;overflow-wrap:anywhere;white-space:normal}
 #saveWarning{color:#ffd47d}
 .run-options{display:flex;flex-wrap:wrap;gap:8px}

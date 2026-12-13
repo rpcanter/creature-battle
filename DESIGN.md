@@ -410,6 +410,9 @@ settings in `src/config.js`.
 
 ### Starting a run
 
+-   Pause before deleting a current or saved match in **Saves / New run**.
+    Finished runs can be deleted in **Game history**. Confirming removes
+    only that run, leaving the best wave and other matches intact.
 -   Name each match and switch between independent saves with **Saves / New run**.
     Pause first during a fight. A lost one-life match can only be viewed in history.
 -   At creation only, enable Admin to spawn Blue pets at levels 0–5

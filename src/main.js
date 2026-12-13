@@ -16,7 +16,7 @@ import {
   alive, label, tag, abilitiesUnlocked, thornsDamage,
 } from './battle.js';
 import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue, makeLoaner} from './campaign.js';
-import {collectSpins} from './campaign.js';
+import {withoutRun, collectSpins} from './campaign.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
 import {robotLevelCap} from './campaign.js';
 import {spriteUrl} from './sprites.js';
@@ -284,6 +284,7 @@ function render() {
   showPanels();
   showSpinButtons();
   $('newRun').hidden = !cpu || !S.run || S.choosingLives || finishedRun();
+  for (const button of $('historyList').querySelectorAll('button')) button.disabled = !!S.timer || S.spinning;
   $('newRun').disabled = !!S.timer || S.spinning;
   $('cpuSpin').hidden = !cpu || S.choosingLives || locked() || S.spinsLeft <= 0;
   $('spinAll').hidden = !canManage() || S.spinsLeft < 2;
@@ -382,10 +383,10 @@ function saveCampaign() {
 }
 
 function showHistory() {
-  $('historyList').innerHTML = S.history.length ? `<ul>${S.history.map(entry => `
+  $('historyList').innerHTML = S.history.length ? `<ul>${S.history.map((entry, index) => `
     <li><b>${esc(entry.name || "Match")}${entry.testing ? " (Admin)" : ""} · ${livesLabel(entry.lives)} · ${esc(entry.result)}</b>
     <br>Wave ${entry.stage} reached · ${entry.wins} cleared · ${entry.eliminations} eliminations · ${entry.earned} coins earned · highest pet level ${entry.petLevel}
-    <br><time>${esc(new Date(entry.at).toLocaleString())}</time></li>`).join('')}</ul>`
+    <br><time>${esc(new Date(entry.at).toLocaleString())}</time> <button class="delete-run" data-history-delete="${index}">Delete</button></li>`).join('')}</ul>`
     : '<p>No completed runs yet.</p>';
 }
 
@@ -478,10 +479,49 @@ function nextLevel(wave = S.level + 1) {
   prepareCpuFight(`Wave ${S.level}. Your pets are healed and you have ${WAVE_SPINS} spins.`, true);
 }
 
+function deleteRun(group, index, name) {
+  if (S.timer || S.spinning || !window.confirm('Delete ' + name + '? This cannot be undone.')) return;
+  const next = withoutRun(saved, group, index);
+  if (!next || !writeSave(next)) {
+    $('saveWarning').hidden = false;
+    return;
+  }
+  if (next.active !== saved.active) {
+    // Drop all live references so the deleted run cannot be autosaved again.
+    location.reload();
+    return;
+  }
+  saved.others = next.others;
+  saved.history = S.history = next.history;
+  showHistory();
+  if (S.choosingLives) showMatches();
+}
+
+$('historyList').onclick = event => {
+  const button = event.target.closest('[data-history-delete]');
+  if (!button) return;
+  const index = Number(button.dataset.historyDelete);
+  const entry = S.history[index];
+  deleteRun('history', index, (entry.name || 'Match') + ' (wave ' + entry.stage + ') from history');
+};
+
+function deleteButton(group, index, name) {
+  const button = document.createElement('button');
+  button.className = 'delete-run';
+  button.textContent = group === 'active' ? 'Delete current run' : 'Delete';
+  button.setAttribute('aria-label', 'Delete ' + name);
+  button.onclick = () => deleteRun(group, index, name);
+  return button;
+}
+
 function showMatches() {
   const list = $('otherMatches');
   list.replaceChildren();
   $('matchName').placeholder = 'Match ' + (saved.others.length + S.history.length + (S.run && !finishedRun() ? 2 : 1));
+  if (S.run && !finishedRun()) {
+    const name = (S.run.name || 'Match 1') + ' (wave ' + S.level + ')';
+    list.append(deleteButton('active', 0, name));
+  }
   if (!saved.others.length) return;
   const title = document.createElement('h2');
   title.textContent = 'Resume a save';
@@ -494,7 +534,9 @@ function showMatches() {
       switchMatch(saved, index);
       enterCpu();
     };
-    list.append(button);
+    const row = document.createElement('div');
+    row.append(button, deleteButton('others', index, button.textContent));
+    list.append(row);
   });
 }
 
