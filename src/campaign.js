@@ -3,11 +3,24 @@ import {
   RARITIES, CLASSES, DRAGON_EVOLUTIONS, MAX_PET_LEVEL, TEAM_LIMIT, SAVE_KEY,
   ROBOT_LEVEL_WAVE, ROBOT_LEVEL_CHANCE, ROBOT_WAVE_BANDS,
 } from './config.js';
+import {PERKS, PERK_SLOTS} from './config.js';
 import {byName, wheelRoster} from './roster.js';
 import {newMember} from './battle.js';
 import {pick, randomItem} from './util.js';
 
 const waveBand = wave => ROBOT_WAVE_BANDS.find(band => wave <= band.through);
+
+export function buyPerk(run, kind) {
+  const slots = run.slots ?? 1;
+  const perks = run.perks ?? [];
+  const slot = kind === 'slot';
+  const cost = slot ? PERK_SLOTS[slots] : PERKS[kind]?.cost;
+  if (!Number.isFinite(cost) || run.coins < cost || (!slot && perks.length >= slots)) return false;
+  run.coins -= cost;
+  if (slot) run.slots = slots + 1;
+  else run.perks = [...perks, {kind, left: PERKS[kind].rounds}];
+  return true;
+}
 
 export function redTiers(wave) {
   const {from, to} = waveBand(wave);

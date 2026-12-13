@@ -1,6 +1,9 @@
 // ===== SCREEN AND BUTTONS =====
 // Shows the game on the page and reacts to clicks. The fight rules are in battle.js.
 import './style.css';
+import {PERKS, PERK_SLOTS} from './config.js';
+import {attackDamage, syncPerks} from './battle.js';
+import {buyPerk} from './campaign.js';
 import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
 import {
   RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
@@ -160,7 +163,7 @@ function renderTeam(t) {
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
       ${portrait(m.name, c.rarity)}
       <div><div class="nm">${name}${m.hp <= 0 ? ' (defeated)' : ''}</div>
-        <div class="sub">${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${boosted(c.dmg, m.petLevel)} damage</div>
+        <div class="sub">${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${attackDamage(g, m)} damage</div>
         ${unlockNote ? `<div class="sub">${unlockNote}</div>` : ''}
         <div class="bar"><span style="width:${m.hp / m.max * 100}%"></span></div>
         ${fx.length ? `<div class="fx">${fx.join('')}</div>` : ''}
@@ -210,7 +213,44 @@ function renderInventory() {
   }).join('');
 }
 
+function renderPerks() {
+  const run = S.run;
+  panelAvailable.perkShop = !!run && !S.choosingLives;
+  $('activePerks').innerHTML = '';
+  if (!panelAvailable.perkShop) return;
+  const slots = run.slots ?? 1;
+  const perks = run.perks ?? [];
+  $('perkTab').textContent = 'Perks · ' + perks.length + '/' + slots;
+  $('activePerks').innerHTML = perks.map(p =>
+    '<span>' + PERKS[p.kind].name + ' · ' + p.left + (p.left === 1 ? ' round' : ' rounds') + '</span>'
+  ).join('');
+  const offer = (kind, title, description, cost) => {
+    const full = kind !== 'slot' && perks.length >= slots;
+    const disabled = full || !canManage() || run.coins < cost;
+    return `<article><strong>${title}</strong><div>${description}</div>
+      <button data-perk="${kind}" ${disabled ? 'disabled' : ''}>${full ? 'Slots full' : 'Buy · ' + cost + ' coins'}</button></article>`;
+  };
+  const cards = Object.entries(PERKS).map(([kind, perk]) => {
+    const effect = perk.attack ? '+' + percent(perk.attack) + ' attack damage'
+      : perk.defence ? '+' + percent(perk.defence) + ' HP and ' + percent(perk.defence) + ' resistance'
+      : '+' + perk.healing + ' HP/s per living pet';
+    return offer(kind, perk.name, effect + ' · ' + perk.rounds + ' rounds', perk.cost);
+  });
+  if (slots < PERK_SLOTS.length) {
+    cards.push(offer('slot', 'Slot ' + (slots + 1), 'Lasts for this entire match', PERK_SLOTS[slots]));
+  }
+  $('perkOffers').innerHTML = cards.join('');
+}
+
+$('perkOffers').onclick = event => {
+  const button = event.target.closest('button[data-perk]');
+  if (!button || !canManage() || !buyPerk(S.run, button.dataset.perk)) return;
+  render();
+};
+
 function render() {
+  if (S.run) syncPerks(g, S.run.perks);
+  renderPerks();
   renderTeam('blue'); renderTeam('red');
   renderInventory();
   renderStage(g, $('stage'));
