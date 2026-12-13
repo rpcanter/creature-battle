@@ -18,8 +18,30 @@ function makeUnit(m) {
     <div class="spr"><div class="shadow"></div><img alt="" draggable="false">
       <div class="flames"><img alt="" src="${flameUrl()}"><img alt="" src="${flameUrl()}"></div>
       <div class="ice"></div><div class="stars">✦ ✦</div></div>
-    <div class="un"></div>`;
+    <div class="un"></div>
+    <div class="fxi"></div>`;
   return el;
+}
+
+// Small icons under a creature for what is happening to it, with rounds left.
+// Burning and Freeze also have their own animation on the sprite.
+function effectIcons(g, t, m) {
+  if (m.hp <= 0) return [];
+  const icons = [
+    ['🔥', 'Burning', m.burn],
+    ['❄️', 'Frozen', m.freeze],
+    ['💫', 'Stunned', m.stun],
+    ['🙈', 'Blinded', m.blind],
+    ['🧪', 'Poisoned', m.venom],
+    ['🥶', 'Frostbite', m.blizzard],
+    ['🌵', 'Ability chance halved (Thorns)', m.thorned],
+    ['🍖', 'Eating: extra damage', m.eatUntil > g.round ? m.eatUntil - g.round : 0],
+  ].filter(([, , left]) => left > 0);
+  // These last until something ends them, so they have no number
+  if (m.pouncedBy !== null) icons.push(['🐾', 'Held', '']);
+  if (m.flying) icons.push(['🪶', 'Flying', '']);
+  if (m.homeTeam && m.homeTeam !== t) icons.push(['🤝', 'Recruited from the other team', '']);
+  return icons;
 }
 
 // Brings the stage up to date with the teams. Called on every redraw.
@@ -54,6 +76,9 @@ export function renderStage(g, box) {
       el.classList.toggle('burning', up && m.burn > 0);
       el.classList.toggle('frozen', up && m.freeze > 0);
       el.classList.toggle('dazed', up && (m.stun > 0 || m.pouncedBy !== null));
+      const icons = effectIcons(g, t, m).map(([icon, name, left]) => `<span title="${name}${left ? ', ' + left + ' left' : ''}">${icon}${left ? '<b>' + left + '</b>' : ''}</span>`).join('');
+      const fxi = el.querySelector('.fxi');
+      if (fxi.innerHTML !== icons) fxi.innerHTML = icons; // only redraw when something changed
       el.dataset.id = m.id;
       return el;
     });

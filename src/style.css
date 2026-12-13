@@ -322,3 +322,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .panelbar .more-list button[aria-expanded=true]{background:#1c3a24}
 .admin-tools summary{cursor:pointer;font-weight:800;color:var(--gold)}
 .admin-tools[open] summary{margin-bottom:10px}
+/* Effect icons under each creature on the stage */
+.u .fxi{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;min-height:18px;max-width:calc(var(--px) + 20px);font-size:13px;line-height:1}
+.u .fxi span{display:inline-flex;align-items:center;gap:1px;background:rgba(0,0,0,.55);border-radius:6px;padding:2px 3px}
+.u .fxi b{font-size:11px;color:#fff}
