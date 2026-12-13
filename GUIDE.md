@@ -118,6 +118,9 @@ Players can turn sound off with the button under the round counter; the game rem
 - `ROUND_MS = 1500`: time between rounds in milliseconds.
 - You vs Computer: `START_SPINS`, `SPINS_PER_WIN`, `cpuSpins`, `PET_BOOST`, `UPGRADE_COST`, `ELIMINATION_COINS` and so on. Each has a comment saying what it does.
 
+Perk costs, percentages, duration and slot prices are in `PERKS`,
+`PERK_ROUNDS` and `PERK_SLOTS` in `src/config.js`.
+
 ## The tests: `tests/battle.test.js`
 
 Each test checks one rule, for example "Burning starts next round and doesn't stack" or "the wheels use the exact odds". When you change a rule on purpose (say Yeti's Freeze becomes 4 rounds), a test may fail because it still expects the old rule. Update that test so it describes the new rule.

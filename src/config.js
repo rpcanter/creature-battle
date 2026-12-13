@@ -47,6 +47,13 @@ export const EFFECTS = {
 };
 
 // You vs Computer mode
+export const PERK_ROUNDS = 3;
+export const PERK_SLOTS = [0, 50, 100];
+export const PERKS = {
+  offence: {name: 'Offence', cost: 20, attack: 0.20},
+  defence: {name: 'Defence', cost: 20, health: 0.10, resistance: 0.10},
+};
+
 export const WAVE_SPINS = 3;
 export const TEAM_LIMIT = 6;
 export const ROBOT_LEVEL_WAVE = 30;

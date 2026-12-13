@@ -460,6 +460,15 @@ settings in `src/config.js`.
 
 -   Boosted values are rounded to 2 decimals.
 
+### Team perks
+
+Buy perks before combat. One slot is free. Extra slots cost 50 and 100
+coins and last for the match. Each perk costs 20 coins and lasts three
+combat rounds, carrying across waves and retries. Duplicate bonuses add
+together. Offence increases attack damage by 20%. Defence adds 10% max HP
+and reduces incoming damage by 10%, including status damage. Current HP
+keeps the same fraction when Defence starts or expires.
+
 ### Results
 
 -   **Win:** the wave is cleared. Equipped and reserve pets heal and

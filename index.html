@@ -80,11 +80,18 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   <!-- One panel open at a time, so the battle stays near the top of the page -->
   <div class="panelbar" id="panelbar">
     <button type="button" data-panel="inventory" aria-controls="inventory"><span id="inventoryTitle">Pet inventory</span></button>
+    <button type="button" data-panel="perkShop" aria-controls="perkShop" id="perkTab">Perks</button>
     <button type="button" data-panel="autoSell" aria-controls="autoSell" id="autoTab">Auto-sell</button>
     <button type="button" data-panel="upgradeRules" aria-controls="upgradeRules">Pet upgrade costs</button>
     <button type="button" data-panel="runHistory" aria-controls="runHistory">Game history</button>
     <button type="button" id="showWheels">Wheels &amp; odds</button>
   </div>
+  <div class="run-panel" id="perkShop" hidden>
+    <h2>Team perks</h2>
+    <p>Buy before battle. Each perk lasts three combat rounds, including across waves. Matching perks stack.</p>
+    <div id="perkOffers"></div>
+  </div>
+  <div id="activePerks" aria-live="polite"></div>
   <div class="run-panel" id="autoSell" hidden>
     <h2>Auto-sell</h2>
     <p>Sell future wheel picks for coins in this match. You always keep at least one pet. Owned and spawned pets stay with you.</p>

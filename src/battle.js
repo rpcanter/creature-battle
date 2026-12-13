@@ -14,6 +14,7 @@ import {
   DRAGON_EVOLUTIONS, FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, ATTACKS, EFFECTS,
   PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL,
 } from './config.js';
+import {PERKS} from './config.js';
 import {byName} from './roster.js';
 import {esc, stat} from './util.js';
 
@@ -71,6 +72,33 @@ export function label(g, t, m) {
 }
 export const tag = (g, t, m) => `<span class="${t[0]}">${TN[t]} ${esc(label(g, t, m))}</span>`;
 
+function perkCount(g, kind) {
+  if (g.mode !== 'cpu') return 0;
+  return g.perks?.filter(p => p.kind === kind && p.left > 0).length ?? 0;
+}
+
+// Scale current and maximum HP together. Expiry never kills or heals a pet.
+export function syncPerks(g, perks) {
+  g.perks = perks;
+  const health = 1 + perkCount(g, 'defence') * PERKS.defence.health;
+  for (const pet of g.teams.blue) {
+    const max = stat(boosted(byName(pet.name).hp, pet.petLevel) * health);
+    if (pet.max === max) continue;
+    pet.hp = pet.hp > 0 ? Math.max(0.0001, stat(pet.hp / pet.max * max)) : 0;
+    pet.max = max;
+  }
+}
+
+export function attackDamage(g, m, base = boosted(byName(m.name).dmg, m.petLevel)) {
+  const bonus = g.teams.blue.includes(m) ? perkCount(g, 'offence') * PERKS.offence.attack : 0;
+  return stat(base * (1 + bonus));
+}
+
+function resisted(g, m, n) {
+  const reduction = g.teams.blue.includes(m) ? perkCount(g, 'defence') * PERKS.defence.resistance : 0;
+  return stat(n * (1 - reduction));
+}
+
 function damage(g, m, n) {
   m.hp = Math.max(0, stat(m.hp - n));
   g.hits.add(m.id);
@@ -122,6 +150,7 @@ function raiseTheDead(g, t) {
 function tickDamage(g, t, m, key, amount, description) {
   if (!m[key]) return false;
   m[key]--;
+  amount = resisted(g, m, amount);
   damage(g, m, amount);
   g.events.push({type: 'tick', id: m.id, dealt: amount, kind: key === 'burn' ? 'burn' : key === 'blizzard' ? 'ice' : ''});
   g.log(`${tag(g, t, m)} takes ${amount} ${description} damage (${m.hp}/${m.max} HP).`, 'ef');
@@ -184,6 +213,19 @@ const ON_HIT_EFFECTS = {burn: 'burn', freeze: 'freeze', flashbang: 'blind', veno
 // 3. Effects from this round's attacks land, and start working next round
 export function nextRound(g) {
   if (g.over || !g.teams.blue.length || !g.teams.red.length) return;
+  resolveRound(g);
+  if (g.mode === 'cpu' && g.perks?.length) {
+    for (const perk of g.perks) {
+      if (--perk.left === 0) g.log(PERKS[perk.kind].name + ' expired.', 'ef');
+    }
+    // Keep the save's array reference, including when a knockout ended the round.
+    const active = g.perks.filter(p => p.left > 0);
+    g.perks.splice(0, g.perks.length, ...active);
+    syncPerks(g, g.perks);
+  }
+}
+
+function resolveRound(g) {
   g.round++;
   g.events = [];
   g.log('Round ' + g.round, 'rh');
@@ -276,16 +318,17 @@ export function nextRound(g) {
       if (cast(ability)) effects.push({kind, rounds: skills[ability].rounds, amount: skills[ability].damage});
     }
     const reflected = (dealt > 0 || effects.length > 0) && mirrorAttack(g, target, defender.mirror, poisoned.has(target.id));
+    const actual = resisted(g, reflected ? m : target, attackDamage(g, m, dealt));
     if (dodged) g.log(`${tag(g, et, target)} dodges ${tag(g, t, m)}'s basic attack!`, 'ef');
     else if (poisonedMiss) g.log(`${tag(g, t, m)} is poisoned and misses its basic attack.`, 'ef');
-    g.events.push({type: 'attack', t, id: m.id, target: reflected ? m.id : target.id, dealt, special: special || '', miss: !landed});
+    g.events.push({type: 'attack', t, id: m.id, target: reflected ? m.id : target.id, dealt: actual, special: special || '', miss: !landed});
     if (reflected) {
-      damage(g, m, dealt);
-      g.log(`${tag(g, et, target)} reflects ${tag(g, t, m)}'s ${dealt > 0 ? `attack for ${dealt} damage` : 'ability'}!`, 'ef');
+      damage(g, m, actual);
+      g.log(`${tag(g, et, target)} reflects ${tag(g, t, m)}'s ${dealt > 0 ? `attack for ${actual} damage` : 'ability'}!`, 'ef');
       if (m.hp <= 0 && !rebirth(g, t, m)) defeat(g, t, m, ' by Mirror');
     } else if (landed) {
-      damage(g, target, dealt);
-      g.log(`${tag(g, t, m)} ${ATTACKS[special] ?? 'hits'} ${tag(g, et, target)} for ${dealt} (${target.hp}/${target.max} HP)`);
+      damage(g, target, actual);
+      g.log(`${tag(g, t, m)} ${ATTACKS[special] ?? 'hits'} ${tag(g, et, target)} for ${actual} (${target.hp}/${target.max} HP)`);
       if (target.hp <= 0 && !rebirth(g, et, target)) defeat(g, et, target);
     }
     for (const [index, effect] of effects.entries()) {
@@ -304,7 +347,7 @@ export function nextRound(g) {
       }
     }
     if (!reflected && abilitiesUnlocked(g, target) && defender.thorns && dealt > 0) {
-      const returned = thornsDamage(target);
+      const returned = resisted(g, m, thornsDamage(target));
       damage(g, m, returned);
       g.log(`${tag(g, et, target)}'s thorns deal ${returned} damage to ${tag(g, t, m)} (${m.hp}/${m.max} HP).`, 'ef');
       if (m.hp <= 0 && !rebirth(g, t, m)) defeat(g, t, m, ' by Thorns');
