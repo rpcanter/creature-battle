@@ -378,6 +378,11 @@ order, battle, grow your pets). A "How to play" button in the header opens
 it again. Its numbers (spins, coins, team size, unlock level) come from the
 game's settings, so the text stays right when they change.
 
+Creature info card: tapping a creature's picture, in a team list or on
+the stage, opens a card with its rarity, class, pet level, HP, damage,
+what each ability does (and whether it is unlocked yet), and what is
+happening to it right now. The card stays up to date during a battle.
+
 Page layout: the battle (stage, both teams and the battle controls) stays
 near the top of the page. The pet inventory, pet upgrade costs and game
 history open one at a time from a row of buttons above the stage. When a

@@ -13,6 +13,7 @@ let rows = null;
 function makeUnit(m) {
   const el = document.createElement('div');
   el.className = 'u';
+  el.dataset.id = m.id; // main.js opens this creature's info card on a tap
   el.innerHTML = `<div class="hp"><span></span></div>
     <div class="spr"><div class="shadow"></div><img alt="" draggable="false">
       <div class="flames"><img alt="" src="${flameUrl()}"><img alt="" src="${flameUrl()}"></div>
