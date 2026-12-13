@@ -2,9 +2,51 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createGame, newMember, abilitiesUnlocked} from '../src/battle.js';
 import {draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
 import {TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
+import {adminAmount, spawnPet, switchMatch, loadSave, writeSave} from '../src/campaign.js';
 import {byName, wheelRoster} from '../src/roster.js';
 
 afterEach(() => vi.restoreAllMocks());
+
+describe('saved matches', () => {
+  it('keeps an old save, switches matches after reload and retires lost one-life games', () => {
+    const old = {run: {coins: 15, lives: 'infinite'}, round: 7};
+    let json = JSON.stringify({active: old});
+    vi.stubGlobal('localStorage', {
+      getItem: key => key.endsWith('best') ? null : json,
+      setItem: (key, value) => { json = value; },
+    });
+    try {
+      const saves = loadSave();
+      switchMatch(saves);
+      saves.active = {run: {testing: true, lives: 'one'}, round: 2};
+      writeSave(saves);
+      const restored = loadSave();
+      switchMatch(restored, 0);
+      expect(restored.active).toEqual(old);
+      switchMatch(restored, 0);
+      expect(restored.active.run.testing).toBe(true);
+      restored.active.outcome = 'loss';
+      switchMatch(restored, 0);
+      expect(restored.others).toEqual([]);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('only accepts positive whole Admin amounts in enabled matches', () => {
+    expect(adminAmount({}, 3)).toBe(false);
+    for (const n of [0, -1, 1.5, NaN, Infinity]) expect(adminAmount({testing: true}, n)).toBe(false);
+    expect(adminAmount({testing: true}, 30)).toBe(true);
+  });
+
+  it('only spawns during testing setup and sends overflow to reserve', () => {
+    const g = createGame('cpu'), reserve = [], run = {testing: true};
+    expect(spawnPet(g, {}, reserve, 'Boar', 3)).toBeUndefined();
+    for (let i = 0; i <= TEAM_LIMIT; i++) spawnPet(g, run, reserve, 'Boar', 3);
+    expect(g.teams.blue).toHaveLength(6);
+    expect(reserve[0].petLevel).toBe(3);
+    g.round = 1;
+    expect(spawnPet(g, run, reserve, 'Boar', 3)).toBeUndefined();
+  });
+});
 
 describe('wave progression', () => {
   it.each([
