@@ -340,8 +340,10 @@ function render() {
   $('cpuSpin').textContent = `Spin (${S.spinsLeft} left)`;
   $('cpuNext').hidden = !(cpu && g.over && !S.choosingLives);
   if (cpu && g.over) showCpuResult();
+  // The three numbers you check every wave are big; the rest is a small line under them
   $('cpuStat').innerHTML = !cpu ? 'Build both teams yourself and watch them fight.'
-    : S.run ? `${esc(S.run.name || "Match 1")}${S.run.testing ? " (Admin)" : ""} · ${livesLabel(S.run.lives)} · Wave <b>${S.level}</b> · Coins <b>${S.run.coins}</b> · Spins left <b>${S.spinsLeft}</b> · Best wave cleared <b>${S.best || 'none yet'}</b>`
+    : S.run ? `<span class="stats"><span class="stat">Wave <b>${S.level}</b></span><span class="stat">Coins <b>${S.run.coins}</b></span><span class="stat">Spins <b>${S.spinsLeft}</b></span></span>
+      <span class="stat-sub">${esc(S.run.name || "Match 1")}${S.run.testing ? " (Admin)" : ""} · ${livesLabel(S.run.lives)} · Best wave cleared: ${S.best || 'none yet'}</span>`
     : 'Choose a lives mode to start.';
 
   $('lockNote').textContent =
@@ -907,6 +909,9 @@ document.querySelectorAll('[data-panel]').forEach(tab => tab.addEventListener('c
   openPanel = openPanel === tab.dataset.panel ? null : tab.dataset.panel;
   showPanels();
 }));
+// The More menu closes after you pick something, or when you click elsewhere
+$('moreMenu').addEventListener('click', e => { if (e.target.closest('.more-list button')) $('moreMenu').open = false; });
+document.addEventListener('click', e => { if (!e.target.closest('#moreMenu')) $('moreMenu').open = false; });
 // When a battle starts: close the panel and bring the stage into view
 function focusBattle() {
   openPanel = null;

@@ -386,8 +386,13 @@ what each ability does (and whether it is unlocked yet), and what is
 happening to it right now. The card stays up to date during a battle.
 
 Page layout: the battle (stage, both teams and the battle controls) stays
-near the top of the page. The pet inventory, pet upgrade costs and game
-history open one at a time from a row of buttons above the stage. When a
+near the top of the page. The top bar shows Wave, Coins and Spins in big
+numbers, with the match name, lives and best wave in small text under them.
+The pet inventory, perks and auto-sell open one at a time from a row of
+buttons above the stage. Things you need now and then (Saves / New run,
+pet upgrade costs, game history, Wheels & odds) are in a **More** menu at
+the end of that row. In Admin matches the Admin tools are folded until you
+open them. When a
 battle starts the open panel closes; between waves the inventory opens
 again. The creature list sits below the battle. In Free battle it starts
 open, because that is where you add creatures. In You vs Computer it is
