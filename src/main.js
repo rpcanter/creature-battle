@@ -87,7 +87,12 @@ function abilityChips(c) {
 }
 
 function abilityUnlockNote(member, creature) {
-  if (g.mode !== 'cpu' || !creatureAbilities(creature).length) return '';
+  if (g.mode !== 'cpu') return '';
+  const count = creatureAbilities(creature).length;
+  if (!count) return '';
+  if (creature.ranged && !abilitiesUnlocked(g, member)) {
+    return count === 1 ? 'Ranged unlocked' : `Ranged unlocked · Other abilities unlock at level ${ABILITY_PET_LEVEL}`;
+  }
   return abilitiesUnlocked(g, member) ? 'Abilities unlocked' : `Abilities unlock at pet level ${ABILITY_PET_LEVEL}`;
 }
 
@@ -167,7 +172,7 @@ function renderTeam(t) {
     if (c.tooCute && abilitiesUnlocked(g, m)) fx.push(`<span class="chip ab">Too Cute · ${m.cuteUsed ? 'used' : 'ready'}</span>`);
     if (m.pouncedBy !== null) fx.push(`<span class="chip ab">Held by ${HOLDS[m.holdKind]}</span>`);
     if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? (m.duelCause === 'infection' ? 'Infected' : 'Possessed') : 'Dueling ally'}</span>`);
-    if (abilitiesUnlocked(g, m) && c.ranged) fx.push(`<span class="chip ab">Ranged · ${percent(c.ranged)} from second</span>`);
+    if (c.ranged) fx.push(`<span class="chip ab">Ranged · ${percent(c.ranged)} from second</span>`);
     if (abilitiesUnlocked(g, m) && c.thorns) fx.push(`<span class="chip ab">Thorns ${thornsDamage(m)}</span>`);
     if (abilitiesUnlocked(g, m) && c.raiseDead) fx.push(`<span class="chip ab">Raise the Dead ${m.raisedThisWave ? 'used' : 'ready'}</span>`);
     if (abilitiesUnlocked(g, m) && c.rebirth) fx.push(`<span class="chip ab">Rebirth ${m.rebirthUsed ? 'used' : 'ready'}</span>`);
@@ -337,7 +342,7 @@ function render() {
     : locked() ? `Battle on! Each Red elimination earns ${ELIMINATION_COINS} coins.`
     : !g.teams.red.length ? 'No creatures are assigned to Red’s rarity range for this wave.'
     : !g.teams.blue.length ? 'Spin or equip a pet from your inventory before starting.'
-    : `Set your lineup, use any remaining spins, then press Start. Abilities unlock at pet level ${ABILITY_PET_LEVEL}.`;
+    : `Set your lineup, use any remaining spins, then press Start. Ranged works from level 0. Other abilities unlock at pet level ${ABILITY_PET_LEVEL}.`;
   saveCampaign();
 }
 
@@ -956,7 +961,7 @@ drawWheel($('wR'), RARITIES); odds($('oddsR'), RARITIES);
 drawWheel($('wC'), CLASSES); odds($('oddsC'), CLASSES);
 $('upgradeList').innerHTML = PET_BOOST.map((boost, index) => {
   const cost = index ? ` · ${UPGRADE_COST[index]} coins` : '';
-  const perk = index === ABILITY_PET_LEVEL ? ' · unlocks abilities' : index === MAX_PET_LEVEL ? ' · 5% chance to dodge basic attacks' : '';
+  const perk = index === ABILITY_PET_LEVEL ? ' · unlocks remaining abilities' : index === MAX_PET_LEVEL ? ' · 5% chance to dodge basic attacks' : '';
   return `<li>Pet level ${index} · ${percent(boost)} HP and damage${cost}${perk}</li>`;
 }).join('');
 chanceNote();

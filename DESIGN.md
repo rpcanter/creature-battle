@@ -481,7 +481,7 @@ settings in `src/config.js`.
 
 -   Red drafts from eligible rarity and class pools. From wave 30,
     each pet has a **35%** chance to start at a random pet level from
-    1 to 3 through wave 49, then 1 to 5 from wave 50. The same caps apply when restoring older saves. Abilities unlock at pet level 3 on both teams.
+    1 to 3 through wave 49, then 1 to 5 from wave 50. The same caps apply when restoring older saves. On both teams, Ranged works from level 0 and other abilities unlock at level 3.
 
 ### Coins and pet levels
 
@@ -492,10 +492,10 @@ settings in `src/config.js`.
 
   Pet level   HP and damage   Cost   Extra
   ----------- --------------- ------ ----------------------------------
-  0           100%            --
+  0           100%            --     Ranged available
   1           101%            25
   2           105%            50
-  3           110%            100    Abilities unlock, Dragon evolves
+  3           110%            100    Other abilities unlock, Dragon evolves
   4           125%            250
   5           150%            500    5% chance to dodge basic attacks
 
@@ -528,6 +528,6 @@ of each combat round, capped at maximum HP. It cannot revive a defeated pet.
 
 ### Open questions
 
--   Unlocking abilities costs 175 coins (18 defeated creatures without sales) for one
+-   Unlocking level 3 abilities costs 175 coins (18 defeated creatures without sales) for one
     pet. Is that too slow?
 -   Should "Calvary" be "Cavalry"?

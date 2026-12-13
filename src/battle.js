@@ -334,7 +334,7 @@ function resolveRound(g) {
     const partner = alive(g, t).find(m => m.id === front.duelWith);
     if (partner) order.push([t, partner, true]);
     const shooter = alive(g, t)[1];
-    if (shooter && !partner && abilitiesUnlocked(g, shooter) && byName(shooter.name).ranged) {
+    if (shooter && !partner && byName(shooter.name).ranged) {
       shooters.push([t, shooter, false, byName(shooter.name).ranged]);
     }
   }
