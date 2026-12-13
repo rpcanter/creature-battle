@@ -411,7 +411,7 @@ settings in `src/config.js`.
     Pause first during a fight. A lost one-life match can only be viewed in history.
 -   At creation only, enable Admin to spawn Blue pets at levels 0–5
     before fights without spending spins. Extra pets enter reserve.
-    Admin matches are labelled. Before fighting, Admin can also add coins
+    Admin matches are labelled and don't count toward the best wave cleared. Before fighting, Admin can also add coins
     without counting them as earnings or set a different positive wave,
     keeping owned pets and coins and getting a new opponent and three spins. Old matches default to spawning off.
 -   Choose **One life** (the run ends at the first loss) or **Infinite
