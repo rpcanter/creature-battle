@@ -171,6 +171,12 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   </div>
 </dialog>
 
+<!-- A creature's info card: opens when you tap its picture -->
+<dialog class="spin-dialog info-card" id="infoDialog" aria-labelledby="infoTitle">
+  <div id="infoBody"></div>
+  <div class="dialog-actions"><button type="button" id="infoClose">Close</button></div>
+</dialog>
+
 <dialog class="spin-dialog" id="spinDialog" aria-labelledby="spinTitle">
   <h2 id="spinTitle">Spin the wheels</h2>
   <div class="wheels">

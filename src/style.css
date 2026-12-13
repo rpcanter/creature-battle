@@ -292,3 +292,17 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 #log .log-round:first-child{border-top:0}
 #log .sp{color:#ffd9a0;font-weight:700}
 #log.key-only .log-round:not(.has-key),#log.key-only p.hit{display:none}
+/* Creature info card */
+.info-btn{padding:0;border:0;background:none;min-height:0;border-radius:10px;cursor:pointer}
+.info-btn:hover .fr,.info-btn:focus-visible .fr{outline:3px solid var(--gold);outline-offset:2px}
+.u[data-id]{cursor:pointer}
+.info-card{width:min(480px,94vw)}
+.info-top{display:flex;gap:14px;align-items:center}
+.info-top .fr{width:84px;height:84px;flex:none;border-radius:14px;padding:4px}
+.info-top h2{margin:0;font-size:28px;overflow-wrap:anywhere}
+.info-top .sub{color:var(--mute);font-size:14px}
+.info-stats{display:flex;gap:14px;margin-top:4px}
+.info-card h3{margin:16px 0 6px;font-size:18px}
+.info-list{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.info-list .chip{white-space:normal;line-height:1.35;padding:4px 10px}
+.info-card .note{margin:0 0 6px}

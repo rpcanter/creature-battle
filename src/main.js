@@ -116,6 +116,7 @@ function moveCreature(t, id, index) {
   renderTeam(t);
   renderInventory();
   renderStage(g, $('stage'));
+  renderInfo();
   saveCampaign();
   return true;
 }
@@ -156,6 +157,25 @@ function upgradePet(id) {
   render();
 }
 
+// What is happening to a creature right now: effects and ready/used abilities.
+// Shown on its team row and on its info card.
+function statusChips(t, m) {
+  const c = byName(m.name);
+  const fx = Object.entries(EFFECTS).filter(([effect]) => m[effect] > 0)
+    .map(([effect, {name, style}]) => `<span class="chip ${style}">${name} ${m[effect]} left</span>`);
+  if (m.homeTeam && m.homeTeam !== t) fx.push('<span class="chip ab">Friendly</span>');
+  if (m.flying) fx.push('<span class="chip ab">Flight</span>');
+  if (m.eatUntil > g.round) fx.push(`<span class="chip ab">Eat ×${c.eat?.multiplier} · ${m.eatUntil - g.round} left</span>`);
+  if (c.tooCute && abilitiesUnlocked(g, m)) fx.push(`<span class="chip ab">Too Cute · ${m.cuteUsed ? 'used' : 'ready'}</span>`);
+  if (m.pouncedBy !== null) fx.push(`<span class="chip ab">Held by ${HOLDS[m.holdKind]}</span>`);
+  if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? (m.duelCause === 'infection' ? 'Infected' : 'Possessed') : 'Dueling ally'}</span>`);
+  if (c.ranged) fx.push(`<span class="chip ab">Ranged · ${percent(c.ranged)} from second</span>`);
+  if (abilitiesUnlocked(g, m) && c.thorns) fx.push(`<span class="chip ab">Thorns ${thornsDamage(m)}</span>`);
+  if (abilitiesUnlocked(g, m) && c.raiseDead) fx.push(`<span class="chip ab">Raise the Dead ${m.raisedThisWave ? 'used' : 'ready'}</span>`);
+  if (abilitiesUnlocked(g, m) && c.rebirth) fx.push(`<span class="chip ab">Rebirth ${m.rebirthUsed ? 'used' : 'ready'}</span>`);
+  return fx;
+}
+
 function renderTeam(t) {
   const list = g.teams[t];
   const cur = stat(list.reduce((s, m) => s + m.hp, 0)), max = stat(list.reduce((s, m) => s + m.max, 0));
@@ -164,22 +184,11 @@ function renderTeam(t) {
   const rows = list.map((m, index) => {
     const c = byName(m.name);
     const name = esc(label(g, t, m));
-    const fx = Object.entries(EFFECTS).filter(([effect]) => m[effect] > 0)
-      .map(([effect, {name, style}]) => `<span class="chip ${style}">${name} ${m[effect]} left</span>`);
-    if (m.homeTeam && m.homeTeam !== t) fx.push('<span class="chip ab">Friendly</span>');
-    if (m.flying) fx.push('<span class="chip ab">Flight</span>');
-    if (m.eatUntil > g.round) fx.push(`<span class="chip ab">Eat ×${c.eat?.multiplier} · ${m.eatUntil - g.round} left</span>`);
-    if (c.tooCute && abilitiesUnlocked(g, m)) fx.push(`<span class="chip ab">Too Cute · ${m.cuteUsed ? 'used' : 'ready'}</span>`);
-    if (m.pouncedBy !== null) fx.push(`<span class="chip ab">Held by ${HOLDS[m.holdKind]}</span>`);
-    if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? (m.duelCause === 'infection' ? 'Infected' : 'Possessed') : 'Dueling ally'}</span>`);
-    if (c.ranged) fx.push(`<span class="chip ab">Ranged · ${percent(c.ranged)} from second</span>`);
-    if (abilitiesUnlocked(g, m) && c.thorns) fx.push(`<span class="chip ab">Thorns ${thornsDamage(m)}</span>`);
-    if (abilitiesUnlocked(g, m) && c.raiseDead) fx.push(`<span class="chip ab">Raise the Dead ${m.raisedThisWave ? 'used' : 'ready'}</span>`);
-    if (abilitiesUnlocked(g, m) && c.rebirth) fx.push(`<span class="chip ab">Rebirth ${m.rebirthUsed ? 'used' : 'ready'}</span>`);
+    const fx = statusChips(t, m);
     const unlockNote = abilityUnlockNote(m, c);
     const cls = ['mem', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
-      ${portrait(m.name, c.rarity)}
+      <button type="button" class="info-btn" data-info="${m.id}" aria-label="What ${name} does">${portrait(m.name, c.rarity)}</button>
       <div><div class="nm">${name}${m.hp <= 0 ? ' (defeated)' : ''}</div>
         <div class="sub">${g.mode === 'cpu' && m.nickname ? esc(m.name) + ' · ' : ''}${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${attackDamage(g, m)} damage</div>
         ${unlockNote ? `<div class="sub">${unlockNote}</div>` : ''}
@@ -199,6 +208,7 @@ function renderTeam(t) {
     <div class="bar tbar"><span style="width:${max ? cur / max * 100 : 0}%"></span></div>
     <div class="thp">Team HP <b>${cur} / ${max}</b> · ${alive(g, t).length} of ${list.length} standing</div>
     ${reorder ? '<p class="order-note">Drag creatures or use the arrows to set attack order.</p>' : ''}
+    ${list.length ? '<p class="order-note">Tap a picture to see what a creature does.</p>' : ''}
     ${list.length ? `<ul>${rows}</ul>` : `<p class="empty">${g.mode === 'cpu' ? 'No creatures yet. Use your spins to build your team.' : 'No creatures yet. Add some from the list below or spin the wheels.'}</p>`}`;
 }
 
@@ -292,6 +302,7 @@ function render() {
   renderTeam('blue'); renderTeam('red');
   renderInventory();
   renderStage(g, $('stage'));
+  renderInfo(); // keep an open info card current during a battle
   g.hits.clear();
   $('roundLbl').textContent = 'Round ' + g.round;
   const cpu = g.mode === 'cpu';
@@ -346,6 +357,54 @@ function render() {
     : `Set your lineup, use any remaining spins, then press Start. Ranged works from level 0. Other abilities unlock at pet level ${ABILITY_PET_LEVEL}.`;
   saveCampaign();
 }
+
+// ===== CREATURE INFO CARD =====
+// Tapping a creature's picture (team list or stage) opens its card. The card
+// redraws with the page, so HP and effects stay current during a battle.
+let infoId = null;
+function findMember(id) {
+  for (const t of ['blue', 'red']) {
+    const m = g.teams[t].find(x => x.id === id);
+    if (m) return [t, m];
+  }
+  const m = S.reserve.find(x => x.id === id);
+  return m ? ['blue', m] : [];
+}
+function renderInfo() {
+  if (infoId === null || !$('infoDialog').open) return;
+  const [t, m] = findMember(infoId);
+  if (!m) { $('infoDialog').close(); return; }
+  const c = byName(m.name);
+  const cpu = g.mode === 'cpu';
+  const fx = statusChips(t, m);
+  const unlockNote = abilityUnlockNote(m, c);
+  $('infoBody').innerHTML = `
+    <div class="info-top">
+      ${portrait(m.name, c.rarity)}
+      <div>
+        <h2 id="infoTitle">${esc(label(g, t, m))}</h2>
+        <div class="sub">${cpu && m.nickname ? esc(m.name) + ' · ' : ''}${c.rarity} · ${c.cls ? 'Class ' + c.cls : 'No class yet'}${cpu ? ' · Pet level ' + m.petLevel : ''} · ${TN[t]} Team</div>
+        <div class="info-stats"><span><b>${m.hp}/${m.max}</b> HP</span><span><b>${attackDamage(g, m)}</b> damage</span></div>
+      </div>
+    </div>
+    <h3>Abilities</h3>
+    ${unlockNote ? `<p class="note">${unlockNote}</p>` : ''}
+    <div class="info-list">${abilityChips(c) || '<p class="note">No special abilities. It just attacks.</p>'}</div>
+    <h3>Right now</h3>
+    <div class="info-list">${m.hp <= 0 ? '<p class="note">Defeated.</p>' : fx.length ? fx.join('') : '<p class="note">No effects.</p>'}</div>`;
+}
+function openInfo(id) {
+  infoId = id;
+  $('infoDialog').showModal();
+  renderInfo();
+}
+$('infoClose').onclick = () => $('infoDialog').close();
+// tap outside the card to close it
+$('infoDialog').addEventListener('click', e => { if (e.target === $('infoDialog')) $('infoDialog').close(); });
+$('stage').addEventListener('click', e => {
+  const unit = e.target.closest('.u[data-id]');
+  if (unit) openInfo(Number(unit.dataset.id));
+});
 
 // ===== BATTLE LOG =====
 // Each round gets its own box, so "Key moments only" can hide rounds that
@@ -949,7 +1008,8 @@ document.addEventListener('change', event => {
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
-  if (b.dataset.add) { if (canEdit()) { const [t, n] = b.dataset.add.split(':'); addCreature(t, n); } }
+  if (b.dataset.info) openInfo(Number(b.dataset.info));
+  else if (b.dataset.add) { if (canEdit()) { const [t, n] = b.dataset.add.split(':'); addCreature(t, n); } }
   else if (b.dataset.equip) { if (canManage() && equipPet(g.teams.blue, S.reserve, Number(b.dataset.equip))) render(); }
   else if (b.dataset.unequip) { if (canManage() && unequipPet(g.teams.blue, S.reserve, Number(b.dataset.unequip))) render(); }
   else if (b.dataset.rename) openPetName(Number(b.dataset.rename));
