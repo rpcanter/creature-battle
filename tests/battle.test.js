@@ -165,14 +165,16 @@ describe('You vs Computer pets', () => {
     expect(boosted(50, 5)).toBe(75);
   });
 
-  it('abilities stay locked below pet level 3', () => {
-    const g = fight(['Flamethrower'], ['Boar'], {mode: 'cpu'});
+  it.each([
+    ['cpu', 0, 0],
+    ['cpu', 2, 0],
+    ['cpu', 3, 3],
+    ['free', 0, 3],
+  ])('in %s mode a level %i Flamethrower applies %i Burning rounds', (mode, level, burning) => {
+    const g = fight(['Flamethrower'], ['Boar'], {mode});
+    g.teams.blue[0].petLevel = level;
     nextRound(g);
-    expect(g.teams.red[0].burn).toBe(0);
-    const h = fight(['Flamethrower'], ['Boar'], {mode: 'cpu'});
-    h.teams.blue[0].petLevel = 3;
-    nextRound(h);
-    expect(h.teams.red[0].burn).toBe(3);
+    expect(g.teams.red[0].burn).toBe(burning);
   });
 
   it('effects do not land when the attack is dodged', () => {
