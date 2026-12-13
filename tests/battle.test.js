@@ -109,6 +109,16 @@ describe('battle rounds', () => {
     }
   });
 
+  it('only queue leaders fight and replacements wait after a knockout', () => {
+    const g = fight(['Boar', 'Sniper'], ['Ant', 'Boar']);
+    nextRound(g);
+    expect(g.teams.blue[0].hp).toBe(50);
+    expect(g.teams.red[1].hp).toBe(50);
+    nextRound(g);
+    expect(g.teams.blue[0].hp).toBe(48);
+    expect(g.teams.red[1].hp).toBe(48);
+  });
+
   it('Blue attacks first on odd rounds and Red on even rounds', () => {
     const g = fight(['Boar'], ['Boar']);
     nextRound(g);
