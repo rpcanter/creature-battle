@@ -72,6 +72,11 @@ export function makeLoaner(g) {
   return starter ? {...newMember(g, starter.name), loaner: true} : null;
 }
 
+// Keep the original testing flag so existing test saves retain Admin.
+export function adminAmount(run, amount) {
+  return run?.testing === true && Number.isSafeInteger(amount) && amount > 0;
+}
+
 export function spawnPet(g, run, reserve, name, level) {
   if (!run?.testing || g.mode !== 'cpu' || g.over || g.round || !byName(name)) return;
   if (!Number.isInteger(level) || level < 0 || level > MAX_PET_LEVEL) return;

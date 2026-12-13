@@ -46,9 +46,9 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
     <h2>New match</h2>
     <div class="match-fields">
       <label>Save name <input id="matchName" maxlength="32" placeholder="My match"></label>
-      <label><input id="testing" type="checkbox" autocomplete="off"> Allow pet spawning for testing</label>
+      <label><input id="testing" type="checkbox" autocomplete="off"> Admin · spawn pets, set waves and add coins</label>
     </div>
-    <p>Spawning is locked on or off for this match. Starting a match keeps your other saves.</p>
+    <p>Admin is locked on or off for this match. Starting a match keeps your other saves.</p>
     <p>One life ends when Red wins. In Infinite lives, a loss costs up to 5 coins and Red builds a new team for the same wave.</p>
     <div class="run-options">
       <button type="button" data-lives="infinite">Infinite lives</button>
@@ -59,11 +59,22 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   <p id="saveWarning" role="alert" hidden>Browser storage unavailable or full. Changes may be lost when you reload.</p>
   <div class="run-panel" id="spawnPanel" hidden>
     <div class="match-fields">
-      <label>Test pet <select id="spawnName"></select></label>
+      <label>Admin pet <select id="spawnName"></select></label>
       <label>Pet level <select id="spawnLevel"></select></label>
       <button id="spawnPet" type="button">Spawn for Blue</button>
       <span>Abilities unlock at level 3. No spins used.</span>
     </div>
+    <div class="match-fields">
+      <form id="adminWave">
+        <label>Wave <input type="number" id="waveInput" min="1" step="1" required></label>
+        <button>Set wave</button>
+      </form>
+      <form id="adminCoins">
+        <label>Coins <input type="number" id="coinInput" min="1" step="1" value="100" required></label>
+        <button>Spawn coins</button>
+      </form>
+    </div>
+    <p>Changing wave drafts a new opponent and gives you three fresh spins.</p>
   </div>
   <!-- One panel open at a time, so the battle stays near the top of the page -->
   <div class="panelbar" id="panelbar">

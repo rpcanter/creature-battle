@@ -1,6 +1,7 @@
 // ===== SCREEN AND BUTTONS =====
 // Shows the game on the page and reacts to clicks. The fight rules are in battle.js.
 import './style.css';
+import {adminAmount, spawnPet, switchMatch} from './campaign.js';
 import {
   RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
   FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, EFFECTS, WAVE_SPINS, TEAM_LIMIT, PET_BOOST,
@@ -11,7 +12,7 @@ import {
   TN, createGame, newMember, evolvedName, boosted, battleState, resetFight, nextRound,
   alive, label, tag, abilitiesUnlocked,
 } from './battle.js';
-import {draftRed, spawnPet, switchMatch, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue, makeLoaner} from './campaign.js';
+import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue, makeLoaner} from './campaign.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
 import {spriteUrl} from './sprites.js';
 import {renderStage, animateRound} from './stage.js';
@@ -227,7 +228,7 @@ function render() {
   $('cpuNext').hidden = !(cpu && g.over && !S.choosingLives);
   if (cpu && g.over) showCpuResult();
   $('cpuStat').innerHTML = !cpu ? 'Build both teams yourself and watch them fight.'
-    : S.run ? `${esc(S.run.name || "Match 1")}${S.run.testing ? " (testing)" : ""} · ${livesLabel(S.run.lives)} · Wave <b>${S.level}</b> · Coins <b>${S.run.coins}</b> · Spins left <b>${S.spinsLeft}</b> · Best wave cleared <b>${S.best || 'none yet'}</b>`
+    : S.run ? `${esc(S.run.name || "Match 1")}${S.run.testing ? " (Admin)" : ""} · ${livesLabel(S.run.lives)} · Wave <b>${S.level}</b> · Coins <b>${S.run.coins}</b> · Spins left <b>${S.spinsLeft}</b> · Best wave cleared <b>${S.best || 'none yet'}</b>`
     : 'Choose a lives mode to start.';
 
   $('lockNote').textContent =
@@ -307,18 +308,19 @@ function payBounty(t, m) {
 function saveCampaign(spinResult = null) {
   if (g.mode !== 'cpu' || !S.run || (S.spinning && !spinResult)) return;
   const equip = g.teams.blue.length < TEAM_LIMIT;
-  saved.active = {
+  S.savedActive = {
     run: S.run, level: S.level, spinsLeft: S.spinsLeft, round: g.round, outcome: S.outcome, uid: g.uid,
     blue: [...g.teams.blue, ...(equip ? spinResult ?? [] : [])], red: g.teams.red,
     reserve: [...S.reserve, ...(!equip ? spinResult ?? [] : [])],
   };
+  saved.active = S.savedActive;
   saved.best = S.best;
   $('saveWarning').hidden = writeSave(saved);
 }
 
 function showHistory() {
   $('historyList').innerHTML = S.history.length ? `<ul>${S.history.map(entry => `
-    <li><b>${esc(entry.name || "Match")}${entry.testing ? " (testing)" : ""} · ${livesLabel(entry.lives)} · ${esc(entry.result)}</b>
+    <li><b>${esc(entry.name || "Match")}${entry.testing ? " (Admin)" : ""} · ${livesLabel(entry.lives)} · ${esc(entry.result)}</b>
     <br>Wave ${entry.stage} reached · ${entry.wins} cleared · ${entry.eliminations} eliminations · ${entry.earned} coins earned · highest pet level ${entry.petLevel}
     <br><time>${esc(new Date(entry.at).toLocaleString())}</time></li>`).join('')}</ul>`
     : '<p>No completed runs yet.</p>';
@@ -404,8 +406,8 @@ function startCpu(lives) {
   prepareCpuFight(`Wave 1. You have ${WAVE_SPINS} spins. Equip up to ${TEAM_LIMIT} pets. Each Red elimination earns ${ELIMINATION_COINS} coins.`, true);
 }
 
-function nextLevel() {
-  S.level++;
+function nextLevel(wave = S.level + 1) {
+  S.level = wave;
   S.spinsLeft = WAVE_SPINS;
   g.teams.blue = g.teams.blue.filter(m => !m.loaner);
   S.reserve = S.reserve.filter(m => !m.loaner);
@@ -423,7 +425,7 @@ function showMatches() {
   saved.others.forEach(({run, level, round}, index) => {
     const button = document.createElement('button');
     button.textContent = [run.name || 'Match 1', livesLabel(run.lives), 'Wave ' + level,
-      'Round ' + round, run.coins + ' coins', run.testing ? 'Testing' : ''].filter(Boolean).join(' · ');
+      'Round ' + round, run.coins + ' coins', run.testing ? 'Admin' : ''].filter(Boolean).join(' · ');
     button.onclick = () => {
       switchMatch(saved, index);
       enterCpu();
@@ -722,6 +724,21 @@ $('mCpu').onclick = () => { if (g.mode !== 'cpu') enterCpu(); };
 $('newRun').onclick = chooseLives;
 for (const c of ROSTER) $('spawnName').add(new Option(c.name, c.name));
 for (let i = 0; i <= MAX_PET_LEVEL; i++) $('spawnLevel').add(new Option(i, i, false, i === ABILITY_PET_LEVEL));
+$('adminWave').onsubmit = event => {
+  event.preventDefault();
+  const wave = $('waveInput').valueAsNumber;
+  if (!canManage() || !adminAmount(S.run, wave) || wave === S.level) return;
+  nextLevel(wave);
+  $('waveInput').value = '';
+};
+$('adminCoins').onsubmit = event => {
+  event.preventDefault();
+  const amount = $('coinInput').valueAsNumber;
+  if (!canManage() || !adminAmount(S.run, amount) || !Number.isSafeInteger(S.run.coins + amount)) return;
+  S.run.coins += amount;
+  log('Admin added ' + amount + ' coins.');
+  render();
+};
 $('spawnPet').onclick = () => {
   if (!canManage()) return;
   const pet = spawnPet(g, S.run, S.reserve, $('spawnName').value, Number($('spawnLevel').value));

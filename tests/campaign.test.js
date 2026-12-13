@@ -1,7 +1,8 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createGame, newMember, abilitiesUnlocked} from '../src/battle.js';
-import {spawnPet, switchMatch, loadSave, writeSave, draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
+import {draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
 import {TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
+import {adminAmount, spawnPet, switchMatch, loadSave, writeSave} from '../src/campaign.js';
 import {byName, wheelRoster} from '../src/roster.js';
 
 afterEach(() => vi.restoreAllMocks());
@@ -28,6 +29,12 @@ describe('saved matches', () => {
       switchMatch(restored, 0);
       expect(restored.others).toEqual([]);
     } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('only accepts positive whole Admin amounts in enabled matches', () => {
+    expect(adminAmount({}, 3)).toBe(false);
+    for (const n of [0, -1, 1.5, NaN, Infinity]) expect(adminAmount({testing: true}, n)).toBe(false);
+    expect(adminAmount({testing: true}, 30)).toBe(true);
   });
 
   it('only spawns during testing setup and sends overflow to reserve', () => {

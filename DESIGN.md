@@ -404,9 +404,11 @@ settings in `src/config.js`.
 
 -   Name each match and switch between independent saves with **Saves / New run**.
     Pause first during a fight. A lost one-life match can only be viewed in history.
--   At creation only, enable testing to spawn Blue pets at levels 0–5
+-   At creation only, enable Admin to spawn Blue pets at levels 0–5
     before fights without spending spins. Extra pets enter reserve.
-    Testing matches are labelled. Old matches default to spawning off.
+    Admin matches are labelled. Before fighting, Admin can also add coins
+    without counting them as earnings or set a different positive wave,
+    keeping owned pets and coins and getting a new opponent and three spins. Old matches default to spawning off.
 -   Choose **One life** (the run ends at the first loss) or **Infinite
     lives** (a loss costs up to 5 coins, and Red drafts a new team for
     the same wave).
