@@ -526,9 +526,9 @@ settings in `src/config.js`.
 ### Team perks
 
 Buy perks before combat. One slot is free. Extra slots cost 50 and 100
-coins and last for the match. Perks carry across waves and retries and stack additively.
+coins and last for the match. Matching perks stack additively. Clearing a wave uses one wave of each active perk, starting with the wave of purchase. Losses and draws keep the remaining duration.
 
-| Tier | Coins | Combat rounds | Offence | Defence | Healing per living pet |
+| Tier | Coins | Waves | Offence | Defence | Healing per living pet |
 |---|---:|---:|---:|---:|---:|
 | I | 20 | 3 | 5% | 5% | 1 HP/s |
 | II | 50 | 5 | 10% | 10% | 5 HP/s |

@@ -1,11 +1,19 @@
 import {describe, it, expect} from 'vitest';
-import {createGame, newMember, nextRound, syncPerks, attackDamage} from '../src/battle.js';
+import {createGame, newMember, nextRound, resetFight, syncPerks, attackDamage} from '../src/battle.js';
 import {buyPerk} from '../src/campaign.js';
 
 function setup() {
   const g = createGame('cpu');
   for (const team of Object.values(g.teams)) team.push(newMember(g, 'Boar'));
   return g;
+}
+
+function clearWave(g) {
+  g.teams.red[0].hp = 1;
+  nextRound(g);
+  expect(g.result).toBe('blue');
+  resetFight(g);
+  syncPerks(g, g.perks);
 }
 
 describe('team perks', () => {
@@ -30,18 +38,19 @@ describe('team perks', () => {
     expect(attackDamage(g, g.teams.red[0])).toBe(2);
     nextRound(g);
     expect(g.teams.red[0].hp).toBe(47.8);
-    nextRound(g);
-    nextRound(g);
+    for (let wave = 0; wave < 3; wave++) clearWave(g);
     expect(run.perks).toEqual([]);
     expect(run.slots).toBe(3);
     expect(attackDamage(g, g.teams.blue[0])).toBe(2);
   });
 
-  it('resists attacks and ticks, preserves HP share and expires after round three', () => {
+  it('resists attacks and ticks, preserves HP share and expires after wave three', () => {
     const g = setup(), run = {coins: 20};
     buyPerk(run, 'defence');
     syncPerks(g, run.perks);
     const pet = g.teams.blue[0];
+    clearWave(g);
+    clearWave(g);
     pet.burn = 1;
     expect(pet.hp).toBe(52.5);
     nextRound(g);
@@ -50,13 +59,14 @@ describe('team perks', () => {
     expect(pet.hp).toBe(49.65);
     nextRound(g);
     expect(pet.max).toBe(52.5);
+    g.teams.red[0].hp = 1;
     nextRound(g);
     expect(pet.max).toBe(50);
-    expect(pet.hp).toBeCloseTo(45.85 / 52.5 * 50, 3);
+    expect(pet.hp).toBeCloseTo(47.75 / 52.5 * 50, 3);
   });
 
   it.each([['', 20, 3, 5, 1.5], ['II', 50, 5, 10, 7.5], ['III', 75, 10, 20, 15]])(
-    'applies tier %s for the purchased duration', (suffix, cost, rounds, pct, heal) => {
+    'applies tier %s for the purchased duration', (suffix, cost, waves, pct, heal) => {
       const g = setup(), run = {coins: cost * 3, slots: 3};
       for (const kind of ['offence', 'defence', 'healing']) expect(buyPerk(run, kind + suffix)).toBe(true);
       expect(run.coins).toBe(0);
@@ -73,13 +83,26 @@ describe('team perks', () => {
       expect(waiting.hp).toBe(5 + heal);
       expect(front.hp).toBeCloseTo(Math.min(front.max, front.max - 2 * (1 - pct / 100) + heal));
       expect(dead.hp).toBe(0);
-      expect(run.perks.every(p => p.left === rounds - 1)).toBe(true);
-      for (let i = 1; i < rounds; i++) nextRound(g);
+      for (let left = waves; left > 0; left--) {
+        expect(run.perks.map(p => p.left)).toEqual([left, left, left]);
+        clearWave(g);
+      }
       expect(run.perks).toEqual([]);
       expect(front.max).toBe(50);
     });
 
-  it('counts a winning round once and saves remaining rounds', () => {
+  it('keeps the full duration through combat rounds and a failed wave', () => {
+    const g = setup(), run = {coins: 20};
+    buyPerk(run, 'offence');
+    syncPerks(g, run.perks);
+    for (let i = 0; i < 5; i++) nextRound(g);
+    g.teams.blue[0].hp = 1;
+    nextRound(g);
+    expect(g.result).toBe('red');
+    expect(run.perks[0].left).toBe(3);
+  });
+
+  it('counts a cleared wave once and saves remaining waves', () => {
     const g = setup(), run = {coins: 20};
     buyPerk(run, 'offence');
     syncPerks(g, run.perks);

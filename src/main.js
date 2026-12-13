@@ -270,7 +270,7 @@ function renderPerks() {
   const perks = run.perks ?? [];
   $('perkTab').textContent = 'Perks · ' + perks.length + '/' + slots;
   $('activePerks').innerHTML = perks.map(p =>
-    '<span>' + PERKS[p.kind].name + ' · ' + p.left + (p.left === 1 ? ' round' : ' rounds') + '</span>'
+    '<span>' + PERKS[p.kind].name + ' · ' + p.left + (p.left === 1 ? ' wave' : ' waves') + '</span>'
   ).join('');
   const offer = (kind, title, description, cost) => {
     const full = kind !== 'slot' && perks.length >= slots;
@@ -282,7 +282,7 @@ function renderPerks() {
     const effect = perk.attack ? '+' + percent(perk.attack) + ' attack damage'
       : perk.defence ? '+' + percent(perk.defence) + ' HP and ' + percent(perk.defence) + ' resistance'
       : '+' + perk.healing + ' HP/s per living pet';
-    return offer(kind, perk.name, effect + ' · ' + perk.rounds + ' rounds', perk.cost);
+    return offer(kind, perk.name, effect + ' · ' + perk.waves + ' waves', perk.cost);
   });
   if (slots < PERK_SLOTS.length) {
     cards.push(offer('slot', 'Slot ' + (slots + 1), 'Lasts for this entire match', PERK_SLOTS[slots]));

@@ -60,15 +60,15 @@ export const EFFECTS = {
 export const PERK_SLOTS = [0, 50, 100];
 // Keep the first tier's original keys so older saves can still finish a perk.
 export const PERKS = {
-  offence:    {name: 'Offence I',   cost: 20, rounds: 3, attack: 0.05},
-  defence:    {name: 'Defence I',   cost: 20, rounds: 3, defence: 0.05},
-  healing:    {name: 'Healing I',   cost: 20, rounds: 3, healing: 1},
-  offenceII:  {name: 'Offence II',  cost: 50, rounds: 5, attack: 0.10},
-  defenceII:  {name: 'Defence II',  cost: 50, rounds: 5, defence: 0.10},
-  healingII:  {name: 'Healing II',  cost: 50, rounds: 5, healing: 5},
-  offenceIII: {name: 'Offence III', cost: 75, rounds: 10, attack: 0.20},
-  defenceIII: {name: 'Defence III', cost: 75, rounds: 10, defence: 0.20},
-  healingIII: {name: 'Healing III', cost: 75, rounds: 10, healing: 10},
+  offence:    {name: 'Offence I',   cost: 20, waves: 3, attack: 0.05},
+  defence:    {name: 'Defence I',   cost: 20, waves: 3, defence: 0.05},
+  healing:    {name: 'Healing I',   cost: 20, waves: 3, healing: 1},
+  offenceII:  {name: 'Offence II',  cost: 50, waves: 5, attack: 0.10},
+  defenceII:  {name: 'Defence II',  cost: 50, waves: 5, defence: 0.10},
+  healingII:  {name: 'Healing II',  cost: 50, waves: 5, healing: 5},
+  offenceIII: {name: 'Offence III', cost: 75, waves: 10, attack: 0.20},
+  defenceIII: {name: 'Defence III', cost: 75, waves: 10, defence: 0.20},
+  healingIII: {name: 'Healing III', cost: 75, waves: 10, healing: 10},
 };
 
 export const WAVE_SPINS = 3;

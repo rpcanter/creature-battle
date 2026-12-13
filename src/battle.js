@@ -267,10 +267,12 @@ export function nextRound(g) {
       pet.hp = stat(pet.hp + restored);
       g.log(tag(g, 'blue', pet) + ' recovers ' + restored + ' HP from Healing.', 'ef');
     }
+    // Only clearing a wave spends a perk charge. Retries stay on the same wave.
+    if (g.result !== 'blue') return;
     for (const perk of g.perks) {
       if (--perk.left === 0) g.log(PERKS[perk.kind].name + ' expired.', 'ef');
     }
-    // Keep the save's array reference, including when a knockout ended the round.
+    // Keep the save's array reference, so expired perks free their slots.
     const active = g.perks.filter(p => p.left > 0);
     g.perks.splice(0, g.perks.length, ...active);
     syncPerks(g, g.perks);
