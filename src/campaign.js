@@ -18,7 +18,7 @@ export function buyPerk(run, kind) {
   if (!Number.isFinite(cost) || run.coins < cost || (!slot && perks.length >= slots)) return false;
   run.coins -= cost;
   if (slot) run.slots = slots + 1;
-  else run.perks = [...perks, {kind, left: PERKS[kind].rounds}];
+  else run.perks = [...perks, {kind, left: PERKS[kind].waves}];
   return true;
 }
 
