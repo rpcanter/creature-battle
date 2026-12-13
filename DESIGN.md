@@ -435,6 +435,9 @@ settings in `src/config.js`.
 -   **Auto-sell** selects species per match. Only new wheel picks sell at
     normal prices. Manual and automatic sales always leave one owned pet.
     With no pets, keep the first unmarked pick or, if all are marked, the first pet.
+-   In You vs Computer, players can name their own equipped or reserve pets
+    before a wave. Nicknames stay with each pet through upgrades, evolution
+    and saves. Leave the name blank to restore the species name.
 -   Spun pets go into the inventory. Blue can equip **up to 6 pets**.
     Between waves, equip, unequip, swap, or sell pets. Drag equipped pets
     or use the arrow buttons to set their attack order.

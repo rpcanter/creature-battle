@@ -164,3 +164,7 @@ You can watch the tests and the publishing under the **Actions** tab on GitHub: 
 ## Keep the design document up to date
 
 When you change a rule, update `DESIGN.md` too, so the document and the game agree.
+
+## Pet names
+
+In You vs Computer, open the inventory before fighting. Choose **Name** or **Rename** on an owned pet. Save a blank name to reset it. Names belong to this save only.

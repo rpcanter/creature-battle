@@ -66,9 +66,13 @@ export function resetFight(g) {
   }
 }
 
+// Species still determines the sprite, evolution and abilities.
+export const petName = (g, m) => g.mode === 'cpu' && m.nickname || m.name;
+
 export function label(g, t, m) {
-  const same = g.teams[t].filter(x => x.name === m.name);
-  const name = m.possessed ? `${m.duelCause === 'infection' ? 'Infected' : 'Dark'} ${m.name}` : m.name;
+  const title = petName(g, m);
+  const same = g.teams[t].filter(x => petName(g, x) === title);
+  const name = m.possessed ? `${m.duelCause === 'infection' ? 'Infected' : 'Dark'} ${title}` : title;
   return same.length > 1 ? `${name} #${same.indexOf(m) + 1}` : name;
 }
 export const tag = (g, t, m) => `<span class="${t[0]}">${TN[t]} ${esc(label(g, t, m))}</span>`;
