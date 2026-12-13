@@ -440,7 +440,7 @@ settings in `src/config.js`.
 
 -   Red drafts from eligible rarity and class pools. From wave 30,
     each pet has a **35%** chance to start at a random pet level from
-    1 to 5. Abilities unlock at pet level 3 on both teams.
+    1 to 3 through wave 49, then 1 to 5 from wave 50. Abilities unlock at pet level 3 on both teams.
 
 ### Coins and pet levels
 

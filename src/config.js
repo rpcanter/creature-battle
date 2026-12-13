@@ -49,6 +49,7 @@ export const EFFECTS = {
 // You vs Computer mode
 export const WAVE_SPINS = 3;
 export const TEAM_LIMIT = 6;
+export const ROBOT_FULL_LEVEL_WAVE = 50;
 export const ROBOT_LEVEL_WAVE = 30;
 export const ROBOT_LEVEL_CHANCE = 0.35;
 export const ROBOT_WAVE_BANDS = [
