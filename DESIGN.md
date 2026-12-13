@@ -368,7 +368,10 @@ Page layout: the battle (stage, both teams and the battle controls) stays
 near the top of the page. The pet inventory, pet upgrade costs and game
 history open one at a time from a row of buttons above the stage. When a
 battle starts the open panel closes; between waves the inventory opens
-again.
+again. The creature list sits below the battle. In Free battle it starts
+open, because that is where you add creatures. In You vs Computer it is
+only a guide, so it starts folded and opens with a click. During a battle
+the Upgrade buttons are hidden, because upgrades only work between waves.
 
 ------------------------------------------------------------------------
 
