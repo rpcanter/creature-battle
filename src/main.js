@@ -2,7 +2,7 @@
 // Shows the game on the page and reacts to clicks. The fight rules are in battle.js.
 import './style.css';
 import {PERKS, PERK_SLOTS} from './config.js';
-import {attackDamage, syncPerks} from './battle.js';
+import {attackDamage, syncPerks, petName} from './battle.js';
 import {buyPerk} from './campaign.js';
 import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
 import {
@@ -132,7 +132,7 @@ function sellOwnedPet(id) {
   const sale = sellPet(g.teams.blue, S.reserve, id, S.run);
   if (!sale) return;
   const {member, coins} = sale;
-  log(`Sold ${esc(member.name)} for ${coins} coin${coins === 1 ? '' : 's'}.`, 'win');
+  log(`Sold ${esc(petName(g, member))} for ${coins} coin${coins === 1 ? '' : 's'}.`, 'win');
   lendStarter();
   render();
 }
@@ -146,7 +146,7 @@ function upgradePet(id) {
   const previous = member.name;
   member.name = evolvedName(member.name, next);
   member.max = member.hp = boosted(byName(member.name).hp, next);
-  log(`${esc(member.name)} reached pet level ${next}!`, 'win');
+  log(`${esc(petName(g, member))} reached pet level ${next}!`, 'win');
   if (previous !== member.name) log(`${esc(previous)} evolved into ${esc(member.name)}!`, 'win');
   render();
 }
@@ -176,7 +176,7 @@ function renderTeam(t) {
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
       ${portrait(m.name, c.rarity)}
       <div><div class="nm">${name}${m.hp <= 0 ? ' (defeated)' : ''}</div>
-        <div class="sub">${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${attackDamage(g, m)} damage</div>
+        <div class="sub">${g.mode === 'cpu' && m.nickname ? esc(m.name) + ' · ' : ''}${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${attackDamage(g, m)} damage</div>
         ${unlockNote ? `<div class="sub">${unlockNote}</div>` : ''}
         <div class="bar"><span style="width:${m.hp / m.max * 100}%"></span></div>
         ${fx.length ? `<div class="fx">${fx.join('')}</div>` : ''}
@@ -197,6 +197,26 @@ function renderTeam(t) {
     ${list.length ? `<ul>${rows}</ul>` : `<p class="empty">${g.mode === 'cpu' ? 'No creatures yet. Use your spins to build your team.' : 'No creatures yet. Add some from the list below or spin the wheels.'}</p>`}`;
 }
 
+function openPetName(id) {
+  const pet = ownedPets().find(m => m.id === id);
+  if (!canManage() || !pet || pet.loaner) return;
+  const dialog = $('petNameDialog');
+  const input = $('petNickname');
+  $('petNameTitle').textContent = 'Name your ' + pet.name;
+  input.value = pet.nickname || '';
+  $('petNameForm').onsubmit = event => {
+    event.preventDefault();
+    dialog.close();
+    if (!canManage() || !ownedPets().includes(pet)) return;
+    pet.nickname = input.value.trim();
+    render();
+  };
+  dialog.showModal();
+  input.select();
+}
+
+$('cancelPetName').onclick = () => $('petNameDialog').close();
+
 function renderInventory() {
   panelAvailable.inventory = g.mode === 'cpu' && !!S.run;
   if (!panelAvailable.inventory) return;
@@ -210,7 +230,7 @@ function renderInventory() {
   $('inventoryNote').textContent = !pets.length ? 'Spin to add pets to your inventory.'
     : canManage() ? lastPet ? 'You need at least two pets to sell one.' : 'Equip, swap, or sell pets before starting the wave.' : 'Lineup changes reopen between waves.';
   $('inventoryList').innerHTML = pets.map(m => {
-    const name = esc(m.name), c = byName(m.name), active = equipped.has(m.id), coins = saleValue(m);
+    const name = esc(petName(g, m)), c = byName(m.name), active = equipped.has(m.id), coins = saleValue(m);
     const action = active ? `<button data-unequip="${m.id}" ${disabled} aria-label="Unequip ${name}">Unequip</button>`
       : full ? `<select data-swap="${m.id}" ${disabled} aria-label="Swap ${name} into the lineup"><option value="">Swap with…</option>${swapOptions}</select>`
       : `<button data-equip="${m.id}" ${disabled} aria-label="Equip ${name}">Equip</button>`;
@@ -220,9 +240,9 @@ function renderInventory() {
       `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name}">Upgrade · ${UPGRADE_COST[m.petLevel + 1]}</button>`;
     const unlockNote = abilityUnlockNote(m, c);
     return `<li class="inventory-pet" style="--rc:${rarityColor(c.rarity)}"><b>${name}</b>
-      <small>${c.rarity} · Lv ${m.petLevel} · ${active ? 'Equipped' : 'Reserve'}${m.loaner ? ' · Loaner' : ''}</small>
+      <small>${m.nickname ? esc(m.name) + ' · ' : ''}${c.rarity} · Lv ${m.petLevel} · ${active ? 'Equipped' : 'Reserve'}${m.loaner ? ' · Loaner' : ''}</small>
       ${unlockNote ? `<small>${unlockNote}</small>` : ''}
-      <div class="inventory-actions">${action}${sale}${upgrade}</div></li>`;
+      <div class="inventory-actions">${action}${m.loaner ? '' : `<button data-rename="${m.id}" ${disabled}>${m.nickname ? 'Rename' : 'Name'}</button>`}${sale}${upgrade}</div></li>`;
   }).join('');
 }
 
@@ -861,6 +881,7 @@ document.addEventListener('click', e => {
   if (b.dataset.add) { if (canEdit()) { const [t, n] = b.dataset.add.split(':'); addCreature(t, n); } }
   else if (b.dataset.equip) { if (canManage() && equipPet(g.teams.blue, S.reserve, Number(b.dataset.equip))) render(); }
   else if (b.dataset.unequip) { if (canManage() && unequipPet(g.teams.blue, S.reserve, Number(b.dataset.unequip))) render(); }
+  else if (b.dataset.rename) openPetName(Number(b.dataset.rename));
   else if (b.dataset.sell) sellOwnedPet(Number(b.dataset.sell));
   else if (b.dataset.upgrade) upgradePet(Number(b.dataset.upgrade));
   else if (b.dataset.lives && g.mode === 'cpu' && S.choosingLives && !S.timer && !S.spinning) startCpu(b.dataset.lives);

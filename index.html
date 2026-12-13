@@ -136,6 +136,20 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
 </main>
 
 <!-- The wheels open in this pop-up when you spin, so you always see them turn -->
+<dialog class="spin-dialog" id="petNameDialog" aria-labelledby="petNameTitle">
+  <form id="petNameForm">
+    <h2 id="petNameTitle">Name your pet</h2>
+    <label>Nickname
+      <input id="petNickname" maxlength="24" autocomplete="off" autofocus aria-describedby="nameHint">
+    </label>
+    <small id="nameHint">Leave blank to use the species name.</small>
+    <div class="dialog-actions">
+      <button type="button" id="cancelPetName">Cancel</button>
+      <button type="submit">Save name</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog class="spin-dialog" id="spinDialog" aria-labelledby="spinTitle">
   <h2 id="spinTitle">Spin the wheels</h2>
   <div class="wheels">

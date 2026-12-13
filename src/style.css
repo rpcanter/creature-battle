@@ -126,6 +126,11 @@ button.delete-run:hover{background:#91363c}
 .inventory summary{cursor:pointer;font-weight:800}
 .inventory p{margin:8px 0 0}
 .inventory-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));max-height:24rem;overflow:auto}
+#petNameDialog{max-width:min(360px,94vw)}
+#petNickname{display:block;width:100%;margin:6px 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);font:inherit}
+#nameHint{color:var(--mute)}
+.inventory-pet b,.mem .nm{overflow-wrap:anywhere}
+.inventory-actions select{max-width:100%}
 .inventory-pet{padding:10px;border-left:4px solid var(--rc);border-radius:8px;background:var(--panel2)}
 .inventory-pet small{display:block;color:var(--mute)}
 .inventory-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
