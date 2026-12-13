@@ -320,7 +320,9 @@ it is dodged or missed).
 -   **Infection** works like Dark Magic. The target becomes **Infected**
     and duels its next living ally until either is defeated. Its cooldowns
     reset when it becomes infected. Creatures with Infection or Dark Magic
-    are immune to both effects.
+    are immune to both effects. The infected creature turns green with red
+    eyes. Dark Magic gives the possessed creature a black aura. Both visual
+    effects disappear when the duel ends.
 
 Abilities can have a cooldown (rounds before they can trigger again).
 

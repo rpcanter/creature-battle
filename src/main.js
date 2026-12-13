@@ -19,7 +19,7 @@ import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue,
 import {withoutRun, collectSpins} from './campaign.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
 import {robotLevelCap} from './campaign.js';
-import {spriteUrl} from './sprites.js';
+import {teamSpriteUrl, duelLook} from './sprites.js';
 import {renderStage, animateRound} from './stage.js';
 import * as sfx from './sound.js';
 import {esc, percent, stat, pick, randomItem, total} from './util.js';
@@ -48,8 +48,8 @@ const ownedPets = () => [...g.teams.blue, ...S.reserve];
 const livesLabel = lives => lives === 'one' ? 'One life' : 'Infinite lives';
 const finishedRun = () => S.run?.lives === 'one' && S.outcome === 'loss';
 // A creature's picture in its rarity frame
-const portrait = (name, rarity) =>
-  `<div class="fr ${rarity.toLowerCase()}" style="--c:${rarityColor(rarity)}"><div class="in"><img src="${spriteUrl(name)}" alt=""></div></div>`;
+const portrait = (name, rarity, member) =>
+  `<div class="fr ${rarity.toLowerCase()}" style="--c:${rarityColor(rarity)}"><div class="in"><img class="${duelLook(member)}" src="${teamSpriteUrl(name, null, duelLook(member))}" alt=""></div></div>`;
 const cooldownLabel = ability => ability.cooldown ? `, ${ability.cooldown} round cooldown` : '';
 
 function creatureAbilities(c) {
@@ -188,7 +188,7 @@ function renderTeam(t) {
     const unlockNote = abilityUnlockNote(m, c);
     const cls = ['mem', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
-      <button type="button" class="info-btn" data-info="${m.id}" aria-label="What ${name} does">${portrait(m.name, c.rarity)}</button>
+      <button type="button" class="info-btn" data-info="${m.id}" aria-label="What ${name} does">${portrait(m.name, c.rarity, m)}</button>
       <div><div class="nm">${name}${m.hp <= 0 ? ' (defeated)' : ''}</div>
         <div class="sub">${g.mode === 'cpu' && m.nickname ? esc(m.name) + ' · ' : ''}${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${attackDamage(g, m)} damage</div>
         ${unlockNote ? `<div class="sub">${unlockNote}</div>` : ''}
@@ -380,7 +380,7 @@ function renderInfo() {
   const unlockNote = abilityUnlockNote(m, c);
   $('infoBody').innerHTML = `
     <div class="info-top">
-      ${portrait(m.name, c.rarity)}
+      ${portrait(m.name, c.rarity, m)}
       <div>
         <h2 id="infoTitle">${esc(label(g, t, m))}</h2>
         <div class="sub">${cpu && m.nickname ? esc(m.name) + ' · ' : ''}${c.rarity} · ${c.cls ? 'Class ' + c.cls : 'No class yet'}${cpu ? ' · Pet level ' + m.petLevel : ''} · ${TN[t]} Team</div>

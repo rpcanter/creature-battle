@@ -2,7 +2,7 @@
 // The arena where the two teams face each other. It only shows what battle.js
 // decided: it never changes the fight.
 import * as sfx from './sound.js';
-import {teamSpriteUrl, flameUrl} from './sprites.js';
+import {teamSpriteUrl, flameUrl, duelLook} from './sprites.js';
 import {byName, rarityColor} from './roster.js';
 import {alive, label} from './battle.js';
 import {reduced} from './wheels.js';
@@ -37,8 +37,10 @@ export function renderStage(g, box) {
       let el = units.get(m.id);
       if (!el) { el = makeUnit(m); units.set(m.id, el); }
       const sprite = el.querySelector('.spr > img');
-      if (sprite.dataset.name !== m.name || sprite.dataset.team !== t) {
-        sprite.src = teamSpriteUrl(m.name, t);
+      const look = duelLook(m);
+      if (sprite.dataset.name !== m.name || sprite.dataset.team !== t || sprite.className !== look) {
+        sprite.className = look;
+        sprite.src = teamSpriteUrl(m.name, t, look);
         sprite.dataset.team = t;
         sprite.dataset.name = m.name;
       }
