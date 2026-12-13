@@ -288,6 +288,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px}
 .log-head button{min-height:32px;font-size:13px;padding:0 10px;background:transparent;border:2px solid var(--line)}
 .log-head button[aria-pressed=true]{background:var(--line)}
-#log .round{border-top:1px solid #1d3a26;padding-top:2px}
-#log .round:first-child{border-top:0}
-#log.key-only .round:not(.has-key),#log.key-only p.hit{display:none}
+#log .log-round{border-top:1px solid #1d3a26;padding-top:2px}
+#log .log-round:first-child{border-top:0}
+#log .sp{color:#ffd9a0;font-weight:700}
+#log.key-only .log-round:not(.has-key),#log.key-only p.hit{display:none}

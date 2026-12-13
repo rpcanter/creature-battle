@@ -349,7 +349,8 @@ function render() {
 
 // ===== BATTLE LOG =====
 // Each round gets its own box, so "Key moments only" can hide rounds that
-// were only plain hits ('hit'). Every other line counts as a key moment.
+// were only plain hits ('hit'). Every other line counts as a key moment,
+// including special attacks like Slam and Pounce ('sp').
 let logRound = null;
 function log(html, cls) {
   const p = document.createElement('p');
@@ -357,7 +358,7 @@ function log(html, cls) {
   p.innerHTML = html;
   if (cls === 'rh') {
     logRound = document.createElement('div');
-    logRound.className = 'round';
+    logRound.className = 'log-round'; // not 'round': that is the header's round counter
     $('log').appendChild(logRound);
   }
   // The log is cleared on reset, so an old round box may be gone

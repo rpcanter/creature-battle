@@ -432,7 +432,7 @@ function resolveRound(g) {
       if (m.hp <= 0 && !rebirth(g, t, m)) defeat(g, t, m, ' by Mirror');
     } else if (landed) {
       damage(g, target, actual);
-      g.log(`${tag(g, t, m)} ${ATTACKS[special] ?? 'hits'} ${tag(g, et, target)} for ${actual} (${target.hp}/${target.max} HP)`);
+      g.log(`${tag(g, t, m)} ${ATTACKS[special] ?? 'hits'} ${tag(g, et, target)} for ${actual} (${target.hp}/${target.max} HP)`, special ? 'sp' : undefined);
       if (target.hp <= 0 && !rebirth(g, et, target)) defeat(g, et, target);
     }
     for (const [index, effect] of effects.entries()) {
