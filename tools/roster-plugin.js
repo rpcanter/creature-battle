@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {checkRoster} from '../src/check-roster.js';
 
 const ROSTER_FILE = fileURLToPath(new URL('../src/data/roster.json', import.meta.url));
-const ABILITY_KEYS = ['burn', 'freeze', 'thorns', 'rebirth', 'raiseDead', 'pounce', 'grab', 'strangle', 'flashbang',
+const ABILITY_KEYS = ['burn', 'freeze', 'thorns', 'rebirth', 'raiseDead', 'ranged', 'pounce', 'grab', 'strangle', 'flashbang',
   'slam', 'venom', 'blizzard', 'darkMagic', 'infection', 'mirror'];
 const ALLOWED_KEYS = ['name', 'rarity', 'hp', 'dmg', 'cls', ...ABILITY_KEYS];
 

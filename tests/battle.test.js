@@ -109,8 +109,32 @@ describe('battle rounds', () => {
     }
   });
 
-  it('only queue leaders fight and replacements wait after a knockout', () => {
-    const g = fight(['Boar', 'Sniper'], ['Ant', 'Boar']);
+  it.each([[0.49, 0], [0.5, 1.5]])('Ranged uses its damage share and 50% miss chance at %f', (roll, extra) => {
+    const archer = ROSTER.find(c => c.name === 'Archer');
+    const before = archer.ranged;
+    archer.ranged = 0.5;
+    try {
+      const g = fight(['Boar', 'Archer', 'Archer'], ['Boar'], {random: roll});
+      nextRound(g);
+      expect(g.teams.red[0].hp).toBe(48 - extra);
+      g.teams.blue[0].hp = 0;
+      g.teams.blue.pop();
+      nextRound(g);
+      expect(g.teams.red[0].hp).toBe(45 - extra);
+    } finally {
+      if (before === undefined) delete archer.ranged;
+      else archer.ranged = before;
+    }
+  });
+
+  it('validates ranged percentages on roster saves', () => {
+    const pet = {...ROSTER[0], ranged: 0.25};
+    expect(checkRosterText(JSON.stringify([pet]))).toEqual([]);
+    expect(checkRosterText(JSON.stringify([{...pet, ranged: 25}]))).not.toEqual([]);
+  });
+
+  it('ordinary replacements wait after a knockout', () => {
+    const g = fight(['Boar', 'Boar'], ['Ant', 'Boar']);
     nextRound(g);
     expect(g.teams.blue[0].hp).toBe(50);
     expect(g.teams.red[1].hp).toBe(50);

@@ -23,6 +23,7 @@ export const CLASSES = [
 export const ROUND_MS = 1500; // one battle round every 1.5 seconds
 
 // Abilities
+export const RANGED_MISS_CHANCE = 0.5;
 export const POUNCE_CHANCE = 0.05;           // used when Pounce, Grab or Strangle has no chance set
 export const POUNCE_ESCAPE_CHANCE = 0.4;     // chance to break free from a hold each turn
 export const BLIND_MISS_CHANCE = 0.5;
