@@ -140,6 +140,36 @@ describe('battle rounds', () => {
     expect(roundLines(g, 2).some(l => /Red Boar is frozen/.test(l))).toBe(true);
   });
 
+  it('returns one extra Thorns damage per pet level after unlock', () => {
+    const g = fight(['Boar'], ['Porcupine'], {mode: 'cpu'});
+    g.teams.red[0].petLevel = 3;
+    nextRound(g);
+    expect(g.teams.blue[0].hp).toBe(50 - boosted(2, 3) - 4);
+  });
+
+  it('raises the whole fallen queue once and preserves spent rewards', () => {
+    const caster = ROSTER.find(c => c.name === 'Necromancer');
+    caster.raiseDead = 0.2;
+    try {
+      const g = fight(['Boar', 'Slime', 'Necromancer'], ['Knight'], {mode: 'cpu'});
+      const [a, b, owner] = g.teams.blue;
+      owner.petLevel = 3;
+      a.hp = 0;
+      a.bountyPaid = true;
+      b.hp = 20;
+      nextRound(g);
+      expect(a.hp).toBe(0);
+      nextRound(g);
+      expect([a.hp, b.hp]).toEqual([10, 1]);
+      expect(a.bountyPaid).toBe(true);
+      a.hp = b.hp = 0;
+      nextRound(g);
+      expect(a.hp).toBe(0);
+    } finally {
+      delete caster.raiseDead;
+    }
+  });
+
   it('Fire creatures never burn', () => {
     const g = fight(['Flamethrower'], ['Phoenix']);
     nextRound(g);

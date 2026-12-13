@@ -55,7 +55,7 @@ One creature per line:
 {"name": "Wolf", "rarity": "Rare", "hp": 30, "dmg": 6, "cls": 2, "freeze": {"rounds": 2, "chance": 0.25}},
 ```
 
-The abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`, `chance`; venom also `damage`), `flashbang`, `darkMagic` and `infection` (`chance`), `pounce`, `grab`, `strangle` and `slam` (`chance`, optional `cooldown`), `thorns` (damage number), `rebirth` (share of HP, for example 0.25) and `mirror` (`cooldown`).
+The abilities the game knows: `burn`, `freeze`, `blizzard` and `venom` (`rounds`, `chance`; venom also `damage`), `flashbang`, `darkMagic` and `infection` (`chance`), `pounce`, `grab`, `strangle` and `slam` (`chance`, optional `cooldown`), `raiseDead` (share of each ally’s maximum HP, default 0.2 or 20% in the editor), `thorns` (base damage plus 1 per pet level), `rebirth` (share of HP, for example 0.25) and `mirror` (`cooldown`).
 
 ### The roster editor
 

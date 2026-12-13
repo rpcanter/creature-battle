@@ -50,7 +50,8 @@ function abilityChips(c) {
   const chips = [];
   if (c.burn) chips.push(['burn', `Burning: ${c.burn.rounds} rounds, ${percent(c.burn.chance)}`]);
   if (c.freeze) chips.push(['freeze', `Freeze: ${c.freeze.rounds} rounds, ${percent(c.freeze.chance)}${cooldownLabel(c.freeze)}`]);
-  if (c.thorns) chips.push(['ab', `Thorns: returns ${c.thorns} damage and halves ability chances for ${THORNS_ROUNDS} rounds`]);
+  if (c.thorns) chips.push(['ab', `Thorns: returns ${c.thorns} damage + 1 per level and halves ability chances for ${THORNS_ROUNDS} rounds`]);
+  if (c.raiseDead) chips.push(['ab', `Raise the Dead: revive fallen allies ahead at ${percent(c.raiseDead)} HP once per wave`]);
   if (c.rebirth) chips.push(['ab', `Rebirth: revives once with ${percent(c.rebirth)} HP`]);
   for (const [kind, name] of Object.entries(HOLDS)) {
     if (c[kind]) chips.push(['ab', `${name}: ${percent(c[kind].chance ?? POUNCE_CHANCE)}, 25% damage and stun until escape or elimination${cooldownLabel(c[kind])}`]);
@@ -139,7 +140,8 @@ function renderTeam(t) {
       .map(([effect, {name, style}]) => `<span class="chip ${style}">${name} ${m[effect]} left</span>`);
     if (m.pouncedBy !== null) fx.push(`<span class="chip ab">Held by ${HOLDS[m.holdKind]}</span>`);
     if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? (m.duelCause === 'infection' ? 'Infected' : 'Possessed') : 'Dueling ally'}</span>`);
-    if (abilitiesUnlocked(g, m) && c.thorns) fx.push('<span class="chip ab">Thorns</span>');
+    if (abilitiesUnlocked(g, m) && c.thorns) fx.push(`<span class="chip ab">Thorns ${stat(c.thorns + m.petLevel)}</span>`);
+    if (abilitiesUnlocked(g, m) && c.raiseDead) fx.push(`<span class="chip ab">Raise the Dead ${m.raisedThisWave ? 'used' : 'ready'}</span>`);
     if (abilitiesUnlocked(g, m) && c.rebirth) fx.push(`<span class="chip ab">Rebirth ${m.rebirthUsed ? 'used' : 'ready'}</span>`);
     const cls = ['mem', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
@@ -403,6 +405,7 @@ function startCpu(lives) {
 
 function nextLevel() {
   S.level++;
+  for (const pet of ownedPets()) pet.raisedThisWave = false;
   S.spinsLeft = WAVE_SPINS;
   g.teams.blue = g.teams.blue.filter(m => !m.loaner);
   S.reserve = S.reserve.filter(m => !m.loaner);
