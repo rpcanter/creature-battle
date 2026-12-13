@@ -13,7 +13,7 @@ export const SPRITES = {
     pal: {k: '#171827', w: '#ffffff', s: '#cddcea', p: '#ff91aa', b: '#1597ff', r: '#924718', n: '#ca546d'},
     px: [
       '.....kk......kk.', '.....kwk....kwk.', '.....kpwkkkkwpk.', '.kk..kpwwwwwspk.',
-      'kwwkkwwwwwwwwwsk', 'kwskkwbbwwwrrwsk', 'ksk.kwbkwwwkrwsk', 'kwk.kswwwwnwwwsk',
+      'kwwkkwwwwwwwwwsk', 'kwskkwrrwwwbbwsk', 'ksk.kwrkwwwkbwsk', 'kwk.kswwwwnwwwsk',
       'kskk.kswwwkwwsk.', '.kwwkksssssskk..', '..kwwwwwwwwsk...', '..kwwwwwwwwsk...',
       '..kswwssswssk...', '..kswsk.kwwsk...', '..kwwwk.kwwwk...', '..kkkkk.kkkkk...',
     ],
