@@ -1,7 +1,7 @@
 // ===== SCREEN AND BUTTONS =====
 // Shows the game on the page and reacts to clicks. The fight rules are in battle.js.
 import './style.css';
-import {adminAmount, spawnPet, switchMatch} from './campaign.js';
+import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
 import {
   RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
   FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, EFFECTS, WAVE_SPINS, TEAM_LIMIT, PET_BOOST,
@@ -377,7 +377,7 @@ function cpuResult() {
   } else if (g.result === 'blue') {
     S.outcome = 'win';
     S.run.wins++;
-    S.best = Math.max(S.best, S.level);
+    S.best = bestWave(S.best, S.run, S.level);
     log(`You cleared wave ${S.level}! Your pets heal and you get ${WAVE_SPINS} spins for the next wave.`, 'win');
   } else {
     S.outcome = 'loss';

@@ -3,12 +3,18 @@ import {createGame, newMember, abilitiesUnlocked} from '../src/battle.js';
 import {draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
 import {collectSpins} from '../src/campaign.js';
 import {TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
-import {adminAmount, spawnPet, switchMatch, loadSave, writeSave} from '../src/campaign.js';
+import {adminAmount, bestWave, spawnPet, switchMatch, loadSave, writeSave} from '../src/campaign.js';
 import {byName, wheelRoster} from '../src/roster.js';
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('saved matches', () => {
+  it('only counts normal matches toward the best wave', () => {
+    expect(bestWave(4, {testing: false}, 7)).toBe(7);
+    expect(bestWave(4, {}, 2)).toBe(4);
+    expect(bestWave(4, {testing: true}, 1000)).toBe(4);
+  });
+
   it('keeps an old save, switches matches after reload and retires lost one-life games', () => {
     const old = {run: {coins: 15, lives: 'infinite'}, round: 7};
     let json = JSON.stringify({active: old});

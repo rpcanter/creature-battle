@@ -106,6 +106,11 @@ export function spawnPet(g, run, reserve, name, level) {
   return pet;
 }
 
+// Admin matches can jump waves, so only normal matches set the best wave.
+export function bestWave(best, run, wave) {
+  return run?.testing ? best : Math.max(best, wave);
+}
+
 // Only the selected match is live. A lost one-life run stays in history.
 export function switchMatch(saved, index) {
   const previous = saved.active;
