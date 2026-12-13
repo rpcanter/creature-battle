@@ -26,8 +26,8 @@ All green means the game rules still work. A red test tells you which rule broke
 
 ## Trying a creature
 
-In You vs Computer, open **Saves / New run** and tick **Admin**
-before choosing lives. Select a pet and level, then **Spawn for Blue**.
+In You vs Computer, open **More → Saves / New run** and tick **Admin**
+before choosing lives. Open **Admin tools**, select a pet and level, then **Spawn for Blue**.
 Admin pets equip automatically if there is space. Otherwise use **Swap with** in the inventory.
 Ranged works from level 0. Level 3 unlocks other abilities. Use **Set wave** or **Spawn coins** before battle. Pause to switch saves. Each match keeps its own
 spawning setting and progress in the same browser.
