@@ -13,6 +13,7 @@ import {
   alive, label, tag, abilitiesUnlocked, thornsDamage,
 } from './battle.js';
 import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue, makeLoaner} from './campaign.js';
+import {collectSpins} from './campaign.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
 import {spriteUrl} from './sprites.js';
 import {renderStage, animateRound} from './stage.js';
@@ -184,20 +185,21 @@ function renderInventory() {
   panelAvailable.inventory = g.mode === 'cpu' && !!S.run;
   if (!panelAvailable.inventory) return;
   const pets = ownedPets(), equipped = new Set(g.teams.blue.map(m => m.id));
+  const lastPet = pets.filter(m => !m.loaner).length < 2;
   const disabled = canManage() ? '' : 'disabled';
   const full = g.teams.blue.length >= TEAM_LIMIT;
   const swapOptions = g.teams.blue.map(m => `<option value="${m.id}">${esc(label(g, 'blue', m))} (Lv ${m.petLevel})</option>`).join('');
   $('inventoryTitle').textContent = `Pet inventory · ${g.teams.blue.length}/${TEAM_LIMIT} equipped · ${S.reserve.length} in reserve`;
   // (the panel itself opens and closes with its button in the panel bar)
   $('inventoryNote').textContent = !pets.length ? 'Spin to add pets to your inventory.'
-    : canManage() ? 'Equip, swap, or sell pets before starting the wave.' : 'Lineup changes reopen between waves.';
+    : canManage() ? lastPet ? 'You need at least two pets to sell one.' : 'Equip, swap, or sell pets before starting the wave.' : 'Lineup changes reopen between waves.';
   $('inventoryList').innerHTML = pets.map(m => {
     const name = esc(m.name), c = byName(m.name), active = equipped.has(m.id), coins = saleValue(m);
     const action = active ? `<button data-unequip="${m.id}" ${disabled} aria-label="Unequip ${name}">Unequip</button>`
       : full ? `<select data-swap="${m.id}" ${disabled} aria-label="Swap ${name} into the lineup"><option value="">Swap with…</option>${swapOptions}</select>`
       : `<button data-equip="${m.id}" ${disabled} aria-label="Equip ${name}">Equip</button>`;
     const price = `${coins} coin${coins === 1 ? '' : 's'}`;
-    const sale = m.loaner ? '' : `<button data-sell="${m.id}" ${disabled} aria-label="Sell ${name} for ${price}">Sell · ${price}</button>`;
+    const sale = m.loaner ? '' : `<button data-sell="${m.id}" ${lastPet ? "disabled" : disabled} aria-label="Sell ${name} for ${price}">Sell · ${price}</button>`;
     const upgrade = active || m.loaner || m.petLevel === MAX_PET_LEVEL ? '' :
       `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name}">Upgrade · ${UPGRADE_COST[m.petLevel + 1]}</button>`;
     const unlockNote = abilityUnlockNote(m, c);
@@ -233,12 +235,16 @@ function render() {
   $('runSetup').hidden = !cpu || !S.choosingLives;
   $('spawnPanel').hidden = !canManage() || !S.run.testing;
   $('cancelRun').hidden = !S.run;
+  panelAvailable.autoSell = !!canManage();
+  if (canManage()) renderAutoSell();
   panelAvailable.runHistory = panelAvailable.upgradeRules = cpu;
   showPanels();
   showSpinButtons();
   $('newRun').hidden = !cpu || !S.run || S.choosingLives || finishedRun();
   $('newRun').disabled = !!S.timer || S.spinning;
   $('cpuSpin').hidden = !cpu || S.choosingLives || locked() || S.spinsLeft <= 0;
+  $('spinAll').hidden = !canManage() || S.spinsLeft < 2;
+  $('spinAll').textContent = 'Spin all (' + S.spinsLeft + ')';
   $('cpuSpin').disabled = S.spinning;
   $('cpuSpin').textContent = `Spin (${S.spinsLeft} left)`;
   $('cpuNext').hidden = !(cpu && g.over && !S.choosingLives);
@@ -319,15 +325,13 @@ function payBounty(t, m) {
   log(`+ ${ELIMINATION_COINS} coins for eliminating ${tag(g, t, m)}.`, 'win');
 }
 
-// During a spin, spinFor passes the creature it is about to add (or []), so the save
-// already counts the spin: reloading the page mid-spin can't give the spin back.
-function saveCampaign(spinResult = null) {
-  if (g.mode !== 'cpu' || !S.run || (S.spinning && !spinResult)) return;
-  const equip = g.teams.blue.length < TEAM_LIMIT;
+// Commit every roll and sale before animation so a reload cannot reroll.
+function saveCampaign() {
+  if (g.mode !== 'cpu' || !S.run || S.spinning) return;
   S.savedActive = {
     run: S.run, level: S.level, spinsLeft: S.spinsLeft, round: g.round, outcome: S.outcome, uid: g.uid,
-    blue: [...g.teams.blue, ...(equip ? spinResult ?? [] : [])], red: g.teams.red,
-    reserve: [...S.reserve, ...(!equip ? spinResult ?? [] : [])],
+    blue: [...g.teams.blue], red: g.teams.red,
+    reserve: [...S.reserve],
   };
   saved.active = S.savedActive;
   saved.best = S.best;
@@ -506,76 +510,108 @@ function freeMode() {
 }
 
 // ===== WHEELS =====
-async function spinFor(t) {
-  if (S.spinning || locked()) return;
-  if (g.mode === 'cpu') {
-    if (!canManage() || t !== 'blue' || S.spinsLeft <= 0) return;
-    S.spinsLeft--;
-  }
-  // The result is decided first and saved, then the wheels show it.
+function renderAutoSell() {
+  const selected = S.run.autoSell ?? [];
+  $('autoTab').textContent = 'Auto-sell · ' + selected.length;
+  $('autoChoices').innerHTML = wheelRoster.filter(c => c.cls !== null).map(c =>
+    `<label><input type="checkbox" value="${esc(c.name)}" ${selected.includes(c.name) ? 'checked' : ''}>
+      <span style="color:${rarityColor(c.rarity)}">${esc(c.name)}</span><small>+${saleValue(c)}</small></label>`
+  ).join('');
+}
+
+$('autoChoices').onchange = () => {
+  if (!canManage()) return;
+  S.run.autoSell = Array.from($('autoChoices').querySelectorAll('input:checked'), el => el.value);
+  $('autoTab').textContent = 'Auto-sell · ' + S.run.autoSell.length;
+  saveCampaign();
+};
+
+function rollCreature() {
   const r = pick(RARITIES), c = pick(CLASSES);
   const pool = wheelRoster.filter(x => x.rarity === r.n && x.cls === c.v);
   const got = pool.length ? newMember(g, randomItem(pool).name) : null;
-  const loaner = g.mode === 'cpu' && !got ? loanerIfNeeded() : null;
-  const drafted = got ?? loaner;
+  return {r, c, got};
+}
+
+function prepareWheels(results) {
+  if (results.length === 1) return [$('wR'), $('wC')].map(svg => [svg]);
+  $('spinDialog').classList.add('batch');
+  const box = $('batchWheels');
+  box.innerHTML = results.map((_, i) => `<div><b>Spin ${i + 1}</b>
+    <div class="wheel"><svg viewBox="0 0 200 200"></svg></div></div>`).join('');
+  const wheels = [...box.querySelectorAll('svg')];
+  for (const svg of wheels) drawWheel(svg, RARITIES);
+  return [wheels, wheels];
+}
+
+async function spinFor(t, all = false) {
+  if (S.spinning || locked()) return;
+  const cpu = g.mode === 'cpu';
+  if (cpu && (!canManage() || t !== 'blue' || S.spinsLeft <= 0)) return;
+  const count = cpu && all ? S.spinsLeft : 1;
+  const results = Array.from({length: count}, rollCreature);
+  if (cpu) {
+    S.spinsLeft -= count;
+    collectSpins(g.teams.blue, S.reserve, S.run, results);
+    const loaner = loanerIfNeeded();
+    if (loaner) {
+      g.teams.blue.push(loaner);
+      results.at(-1).loaner = loaner;
+      log('Blue borrowed a ' + esc(loaner.name) + ' for this wave.', 'win');
+    }
+    saveCampaign();
+  } else if (results[0].got) g.teams[t].push(results[0].got);
+
   S.spinning = true;
   S.spinTeam = t;
-  saveCampaign(drafted ? [drafted] : []);
   openSpinDialog(`Spinning for ${TN[t]} Team`);
+  const [rarity, classes] = prepareWheels(results);
   render();
-  const box = t === 'blue' ? $('resB') : $('resR');
-  const head = `<b>${TN[t]}'s last spin</b>`;
   const status = $('spinStatus');
-  status.textContent = 'Spinning the rarity wheel…';
+  status.textContent = 'Rolling rarity…';
   const spinSeconds = reduced ? 0.35 : 2.4;
   sfx.spinTicks(spinSeconds);
-  await spinTo($('wR'), r);
-  status.innerHTML = `Rarity: <b style="color:${r.c}">${r.n}</b>. Spinning the class wheel…`;
+  // Let the browser paint the starting positions before applying rotation.
+  void rarity[0].getBoundingClientRect();
+  await Promise.all(results.map(({r}, i) => spinTo(rarity[i], r)));
+  status.innerHTML = results.map(({r}) => `<b style="color:${r.c}">${r.n}</b>`).join(' · ') + ' — Rolling class…';
+  if (count > 1) for (const svg of classes) {
+    const rotation = svg.rot;
+    drawWheel(svg, CLASSES);
+    svg.rot = rotation;
+  }
   sfx.spinTicks(spinSeconds);
-  await spinTo($('wC'), c);
-  if (got) sfx.gotCreature(); else sfx.nothing();
-  const res = `<span style="color:${r.c}">${r.n}</span> · ${c.n}`;
+  await Promise.all(results.map(({c}, i) => spinTo(classes[i], c)));
+  if (results.some(r => r.got)) sfx.gotCreature(); else sfx.nothing();
   S.spinning = false;
-  let msg;
-  if (got) {
-    const inReserve = g.mode === 'cpu' && g.teams.blue.length >= TEAM_LIMIT;
-    (inReserve ? S.reserve : g.teams[t]).push(got);
-    msg = `<span class="msg">${res}: <b style="display:inline;color:var(--ink)">${esc(got.name)}</b> ${inReserve ? 'joined your reserve' : `joined ${TN[t]} Team`}.</span>`;
-  } else {
-    msg = `<span class="msg bad">${res}: no creature has been assigned to this rarity and class yet.</span>`;
-  }
-  if (loaner) {
-    g.teams.blue.push(loaner);
-    log(`Blue borrowed a ${esc(loaner.name)} for this wave because it has no pets or spins left.`, 'win');
-    msg += '<span class="msg">Check your inventory for a temporary loaner.</span>';
-  }
-  box.innerHTML = head + msg;
-  status.innerHTML = `<span style="color:${r.c}">${r.n}</span> · ${c.n}`;
-  $('spinTitle').textContent = `${TN[t]} Team's spin`;
-  showReveal(t, got, loaner);
+  $('spinTitle').textContent = count > 1 ? 'Spin results' : TN[t] + ' Team’s spin';
+  const coins = results.reduce((sum, r) => sum + (r.sold ?? 0), 0);
+  status.textContent = coins ? 'Auto-sold for +' + coins + ' coins' : count + (count === 1 ? ' spin' : ' spins');
+  const cards = results.map(result => revealCard(t, result)).join('');
+  $(t === 'blue' ? 'resB' : 'resR').innerHTML = '<b>' + TN[t] + ' · Last spin</b>' + cards;
+  const reveal = $('reveal');
+  reveal.innerHTML = cards;
+  reveal.hidden = false;
+  if (!reduced) { reveal.classList.remove('pop'); void reveal.offsetWidth; reveal.classList.add('pop'); }
   render();
 }
 
-// The big card at the end of a spin: the new creature, or the empty slice
-function showReveal(t, got, loaner) {
-  const reveal = $('reveal');
-  if (got) {
-    const c = byName(got.name);
-    const where = g.mode === 'cpu' && !g.teams.blue.includes(got) ? 'joined your reserve' : `joined ${TN[t]} Team!`;
-    reveal.innerHTML = `<div class="reveal-card" style="--rc:${rarityColor(c.rarity)}">${portrait(got.name, c.rarity)}
-      <div><b>${esc(got.name)}</b><small>${c.rarity} · ${CLASSES.find(k => k.v === c.cls)?.n ?? ''} · ${c.hp} HP · ${c.dmg} damage</small><p>${where}</p></div></div>`;
-  } else {
-    reveal.innerHTML = `<div class="reveal-card empty"><div><b>Empty slice</b><p>No creature has been assigned to this rarity and class yet.</p>
-      ${loaner ? `<p>You borrowed a ${esc(loaner.name)} for this wave. It's in your inventory.</p>` : ''}</div></div>`;
-  }
-  reveal.hidden = false;
-  if (!reduced) { reveal.classList.remove('pop'); void reveal.offsetWidth; reveal.classList.add('pop'); }
+function revealCard(t, {r, c, got, loaner, sold, protected: kept}) {
+  const roll = `${r.n} · ${c.n}`;
+  if (!got) return `<div class="reveal-card empty"><div><b>${roll}</b><p>No creature has been assigned to this rarity and class yet.</p>
+    ${loaner ? `<p>You borrowed a ${esc(loaner.name)} for this wave.</p>` : ''}</div></div>`;
+  const pet = byName(got.name);
+  const where = sold ? 'Auto-sold · +' + sold + (sold === 1 ? ' coin' : ' coins')
+    : kept ? 'Kept · Your last pet' : S.reserve.includes(got) ? 'Joined your reserve' : 'Joined ' + TN[t] + ' Team';
+  return `<div class="reveal-card" style="--rc:${r.c}">${portrait(got.name, r.n)}
+    <div><b>${esc(got.name)}</b><small>${roll} · ${pet.hp} HP · ${pet.dmg} damage</small><p>${where}</p></div></div>`;
 }
 
 // ===== SPIN POP-UP =====
 function openSpinDialog(title, viewing = false) {
   const dialog = $('spinDialog');
   $('spinTitle').textContent = title;
+  dialog.classList.remove('batch');
   dialog.classList.toggle('viewing', viewing); // viewing: show the odds and last spins, no spin running
   if (viewing) $('spinStatus').textContent = '';
   $('reveal').hidden = true;
@@ -587,6 +623,8 @@ function showSpinButtons() {
   const again = $('spinAgain'), cpu = g.mode === 'cpu';
   const canSpin = !S.spinning && !locked() && (!cpu || (canManage() && S.spinsLeft > 0));
   again.hidden = !canSpin;
+  $('againAll').hidden = !cpu || !canSpin || S.spinsLeft < 2;
+  $('againAll').textContent = 'Spin all (' + S.spinsLeft + ')';
   const team = spinTarget();
   again.textContent = cpu ? `Spin again (${S.spinsLeft} left)` : `Spin again for ${TN[team]}`;
   if ($('spinDialog').classList.contains('viewing')) again.textContent = cpu ? `Spin (${S.spinsLeft} left)` : 'Spin for Blue';
@@ -594,6 +632,7 @@ function showSpinButtons() {
 }
 // You vs Computer always spins for Blue; Free battle repeats the last team (Blue when just viewing)
 const spinTarget = () => g.mode === 'cpu' || $('spinDialog').classList.contains('viewing') ? 'blue' : S.spinTeam ?? 'blue';
+$('spinAll').onclick = $('againAll').onclick = () => spinFor('blue', true);
 $('spinAgain').onclick = () => spinFor(spinTarget());
 $('spinDone').onclick = () => $('spinDialog').close();
 // Escape closes the pop-up, but not while the wheels are still turning
