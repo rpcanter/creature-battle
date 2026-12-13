@@ -156,7 +156,7 @@ const ON_HIT_EFFECTS = {burn: 'burn', freeze: 'freeze', flashbang: 'blind', veno
 
 // Plays one round:
 // 1. Burning, Venom and Frostbite deal damage, frozen and stunned creatures lose their turn
-// 2. Creatures attack in lineup order, taking turns between teams
+// 2. Queue leaders attack, taking turns between teams
 //    (Blue goes first on odd rounds, Red on even rounds)
 // 3. Effects from this round's attacks land, and start working next round
 export function nextRound(g) {
@@ -195,9 +195,12 @@ export function nextRound(g) {
   // 2. Attacks, taking turns between teams
   const first = g.round % 2 ? 'blue' : 'red', second = other(first);
   const order = [];
-  for (let i = 0; i < Math.max(g.teams.blue.length, g.teams.red.length); i++) {
-    if (g.teams[first][i]) order.push([first, g.teams[first][i]]);
-    if (g.teams[second][i]) order.push([second, g.teams[second][i]]);
+  // Pick once so a replacement waits until the next round after a knockout.
+  for (const t of [first, second]) {
+    const front = alive(g, t)[0];
+    order.push([t, front]);
+    const partner = alive(g, t).find(m => m.id === front.duelWith);
+    if (partner) order.push([t, partner, true]);
   }
   const pending = new Map();
   function applyNextRound(kind, t, member, rounds = 1, detail = {}) {
@@ -209,8 +212,8 @@ export function nextRound(g) {
       amount: Math.max(previous?.amount ?? 0, detail.amount ?? 0),
     });
   }
-  for (const [t, m] of order) {
-    if (m.hp <= 0) continue;
+  for (const [t, m, duelOnly] of order) {
+    if (m.hp <= 0 || (duelOnly && m.duelWith === null)) continue;
     if (m.pouncedBy !== null) {
       const hold = HOLDS[m.holdKind];
       if (Math.random() >= POUNCE_ESCAPE_CHANCE) {

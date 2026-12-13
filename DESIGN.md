@@ -11,8 +11,7 @@ using two weighted wheels:
 1.  A **rarity wheel** chooses a creature rarity.
 2.  A **class wheel** chooses a class within that rarity.
 
-The teams then fight in rounds. Each living creature attacks the first
-living creature on the opposing team. Creatures can have special
+The teams then fight in rounds. The first living creature on each team fights the other. Creatures can have special
 abilities such as Burning or Freeze.
 
 The game is intended to run as a standalone HTML game in a browser if
@@ -166,8 +165,10 @@ Computer.
 ### Round structure
 
 -   A battle is made up of rounds.
--   Every living creature gets an opportunity to attack during a round
-    unless an effect prevents it.
+-   After status damage, only the first living creature in each queue
+    attacks. A replacement waits until the next round after an attack
+    knocks out the leader. A duel partner can fight the leader during
+    Infection or Dark Magic. Waiting pets still take status damage.
 -   A creature attacks the **first living enemy** in the opposing team's
     list.
 -   A creature cannot attack if it has been defeated.
