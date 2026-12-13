@@ -57,6 +57,7 @@ export function unequipPet(blue, reserve, id) {
 export const saleValue = member => RARITIES.findIndex(r => r.n === byName(member.name).rarity) + 1;
 
 export function sellPet(blue, reserve, id, run) {
+  if ([...blue, ...reserve].filter(m => !m.loaner).length < 2) return null;
   const group = blue.some(m => m.id === id) ? blue : reserve;
   const index = group.findIndex(m => m.id === id);
   if (index < 0 || group[index].loaner) return null;
@@ -65,6 +66,25 @@ export function sellPet(blue, reserve, id, run) {
   run.coins += coins;
   run.earned += coins;
   return {member, coins};
+}
+
+// Settle the whole batch together. Prefer keeping an unmarked pet if
+// one was rolled, even when it came after an auto-sell selection.
+export function collectSpins(blue, reserve, run, results) {
+  const pets = results.filter(r => r.got);
+  const marked = r => run.autoSell?.includes(r.got.name);
+  const hasPet = [...blue, ...reserve].some(m => !m.loaner);
+  const protect = hasPet ? null : pets.find(r => !marked(r)) ?? pets[0];
+  for (const result of pets) {
+    if (marked(result) && result !== protect) {
+      result.sold = saleValue(result.got);
+      run.coins += result.sold;
+      run.earned += result.sold;
+    } else {
+      result.protected = !!marked(result);
+      (blue.length < TEAM_LIMIT ? blue : reserve).push(result.got);
+    }
+  }
 }
 
 export function makeLoaner(g) {

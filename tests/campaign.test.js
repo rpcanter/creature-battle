@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createGame, newMember, abilitiesUnlocked} from '../src/battle.js';
 import {draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
+import {collectSpins} from '../src/campaign.js';
 import {TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
 import {byName, wheelRoster} from '../src/roster.js';
 
@@ -71,11 +72,32 @@ describe('pet inventory', () => {
       return member;
     });
     const blue = pets.slice(0, 4), reserve = pets.slice(4), loaner = makeLoaner(g);
-    reserve.push(loaner);
+    const keeper = newMember(g, 'Ant');
+    reserve.push(loaner, keeper);
     for (const [index, pet] of pets.entries()) expect(sellPet(blue, reserve, pet.id, run)?.coins).toBe(index + 1);
     expect(sellPet(blue, reserve, pets[0].id, run)).toBeNull();
     expect(sellPet(blue, reserve, loaner.id, run)).toBeNull();
     expect(run).toEqual({coins: 36, earned: 36});
-    expect(reserve).toEqual([loaner]);
+    expect(reserve).toEqual([loaner, keeper]);
+    expect(sellPet(blue, reserve, keeper.id, run)).toBeNull();
+  });
+
+  it('auto-sells marked rolls only and protects one pet even with empty slices', () => {
+    const g = createGame('cpu'), blue = [], reserve = [];
+    const run = {coins: 0, earned: 0, autoSell: ['Boar']};
+    const roll = name => ({got: newMember(g, name)});
+    const picks = [roll('Boar'), {got: null}, roll('Boar')];
+    collectSpins(blue, reserve, run, picks);
+    expect(blue).toEqual([picks[0].got]);
+    expect(run.coins).toBe(3);
+    const mixed = [roll('Boar'), roll('Ant'), roll('Boar')];
+    collectSpins([], reserve, run, mixed);
+    expect(mixed.map(r => r.sold)).toEqual([3, undefined, 3]);
+    expect(run.earned).toBe(9);
+    while (blue.length < 5) blue.push(newMember(g, 'Ant'));
+    collectSpins(blue, reserve, run, [roll('Ant'), roll('Boar'), roll('Ant')]);
+    expect(blue).toHaveLength(6);
+    expect(reserve).toHaveLength(1);
+    expect(run.coins).toBe(12);
   });
 });

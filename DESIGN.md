@@ -408,6 +408,11 @@ settings in `src/config.js`.
 -   The player gets **up to 3 spins per wave**, including wave 1.
     Empty results still use a spin. If the inventory is empty after all
     spins are spent, Blue borrows a Common pet for that wave.
+-   **Spin all** rolls all remaining spins in parallel. Each uses its own
+    rarity and class wheels with the usual odds. Results save before animation.
+-   **Auto-sell** selects species per match. Only new wheel picks sell at
+    normal prices. Manual and automatic sales always leave one owned pet.
+    With no pets, keep the first unmarked pick or, if all are marked, the first pet.
 -   Spun pets go into the inventory. Blue can equip **up to 6 pets**.
     Between waves, equip, unequip, swap, or sell pets. Drag equipped pets
     or use the arrow buttons to set their attack order.
