@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createGame, newMember, abilitiesUnlocked} from '../src/battle.js';
 import {draftRed, equipPet, makeLoaner, redTiers, saleValue, sellPet, unequipPet} from '../src/campaign.js';
 import {collectSpins} from '../src/campaign.js';
-import {TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
+import {ELIMINATION_COINS, TEAM_LIMIT, WAVE_SPINS} from '../src/config.js';
 import {adminAmount, bestWave, spawnPet, switchMatch, loadSave, writeSave} from '../src/campaign.js';
 import {byName, wheelRoster} from '../src/roster.js';
 
@@ -56,6 +56,9 @@ describe('saved matches', () => {
 });
 
 describe('wave progression', () => {
+  it('awards 10 coins for a Red elimination', () => {
+    expect(ELIMINATION_COINS).toBe(10);
+  });
   it.each([
     [1, 'Common', 'Rare', 2], [5, 'Common', 'Rare', 3],
     [6, 'Common', 'Legendary', 4], [10, 'Common', 'Legendary', 4],

@@ -61,6 +61,6 @@ export const PET_BOOST = [1, 1.01, 1.05, 1.10, 1.25, 1.50];
 export const UPGRADE_COST = [0, 25, 50, 100, 250, 500];
 export const MAX_PET_LEVEL = PET_BOOST.length - 1;
 export const ABILITY_PET_LEVEL = 3;             // abilities unlock at this pet level
-export const ELIMINATION_COINS = 5;
+export const ELIMINATION_COINS = 10;
 export const LOSS_COINS = 5;
 export const SAVE_KEY = 'creatureBattle.campaign.v1';
