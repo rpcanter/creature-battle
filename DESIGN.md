@@ -179,7 +179,9 @@ Computer.
 -   After status damage, the first living creature in each queue attacks.
     A Ranged creature in second position can also shoot. A replacement waits until the next round after an attack
     knocks out the leader. A duel partner can fight the leader during
-    Infection or Dark Magic. Waiting pets still take status damage.
+    Infection or Dark Magic. While teammates duel, the opposing team skips
+    all attacks, including Ranged. Normal attacks resume in the first
+    attack phase after either duelist is defeated. Waiting pets still take status damage.
 -   A creature attacks the **first living enemy** in the opposing team's
     list.
 -   A creature cannot attack if it has been defeated.
