@@ -46,7 +46,7 @@ const portrait = (name, rarity) =>
   `<div class="fr ${rarity.toLowerCase()}" style="--c:${rarityColor(rarity)}"><div class="in"><img src="${spriteUrl(name)}" alt=""></div></div>`;
 const cooldownLabel = ability => ability.cooldown ? `, ${ability.cooldown} round cooldown` : '';
 
-function abilityChips(c) {
+function creatureAbilities(c) {
   const chips = [];
   if (c.burn) chips.push(['burn', `Burning: ${c.burn.rounds} rounds, ${percent(c.burn.chance)}`]);
   if (c.freeze) chips.push(['freeze', `Freeze: ${c.freeze.rounds} rounds, ${percent(c.freeze.chance)}${cooldownLabel(c.freeze)}`]);
@@ -62,9 +62,19 @@ function abilityChips(c) {
   if (c.darkMagic) chips.push(['ab', 'Dark Magic: makes an enemy duel its next ally']);
   if (c.infection) chips.push(['ab', 'Infection: infects an enemy and makes it duel its next ally']);
   if (c.mirror) chips.push(['ab', `Mirror: reflects one incoming attack or ability per round${cooldownLabel(c.mirror)}`]);
+  return chips;
+}
+
+function abilityChips(c) {
+  const chips = creatureAbilities(c);
   if (FIRE_CREATURES.has(c.name)) chips.push(['burn', 'Immune to Burning']);
   if (BLIZZARD_IMMUNE.has(c.name)) chips.push(['freeze', 'Immune to Blizzard']);
   return chips.map(([style, text]) => `<span class="chip ${style}">${text}</span>`).join('');
+}
+
+function abilityUnlockNote(member, creature) {
+  if (g.mode !== 'cpu' || !creatureAbilities(creature).length) return '';
+  return abilitiesUnlocked(g, member) ? 'Abilities unlocked' : `Abilities unlock at pet level ${ABILITY_PET_LEVEL}`;
 }
 
 // ===== TEAMS =====
@@ -141,11 +151,13 @@ function renderTeam(t) {
     if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? (m.duelCause === 'infection' ? 'Infected' : 'Possessed') : 'Dueling ally'}</span>`);
     if (abilitiesUnlocked(g, m) && c.thorns) fx.push('<span class="chip ab">Thorns</span>');
     if (abilitiesUnlocked(g, m) && c.rebirth) fx.push(`<span class="chip ab">Rebirth ${m.rebirthUsed ? 'used' : 'ready'}</span>`);
+    const unlockNote = abilityUnlockNote(m, c);
     const cls = ['mem', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
       ${portrait(m.name, c.rarity)}
       <div><div class="nm">${name}${m.hp <= 0 ? ' (defeated)' : ''}</div>
         <div class="sub">${c.rarity}${g.mode === 'cpu' ? ` · Pet level ${m.petLevel}` : ''} · ${m.hp}/${m.max} HP · ${boosted(c.dmg, m.petLevel)} damage</div>
+        ${unlockNote ? `<div class="sub">${unlockNote}</div>` : ''}
         <div class="bar"><span style="width:${m.hp / m.max * 100}%"></span></div>
         ${fx.length ? `<div class="fx">${fx.join('')}</div>` : ''}
         ${g.mode === 'cpu' && t === 'blue' && !m.loaner && m.petLevel < MAX_PET_LEVEL ? `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name} to pet level ${m.petLevel + 1} for ${UPGRADE_COST[m.petLevel + 1]} coins">Upgrade · ${UPGRADE_COST[m.petLevel + 1]} coins</button>` : ''}
@@ -185,8 +197,10 @@ function renderInventory() {
     const sale = m.loaner ? '' : `<button data-sell="${m.id}" ${disabled} aria-label="Sell ${name} for ${price}">Sell · ${price}</button>`;
     const upgrade = active || m.loaner || m.petLevel === MAX_PET_LEVEL ? '' :
       `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name}">Upgrade · ${UPGRADE_COST[m.petLevel + 1]}</button>`;
+    const unlockNote = abilityUnlockNote(m, c);
     return `<li class="inventory-pet" style="--rc:${rarityColor(c.rarity)}"><b>${name}</b>
       <small>${c.rarity} · Lv ${m.petLevel} · ${active ? 'Equipped' : 'Reserve'}${m.loaner ? ' · Loaner' : ''}</small>
+      ${unlockNote ? `<small>${unlockNote}</small>` : ''}
       <div class="inventory-actions">${action}${sale}${upgrade}</div></li>`;
   }).join('');
 }
@@ -232,14 +246,14 @@ function render() {
   $('lockNote').textContent =
     !cpu ? (locked()
       ? 'Teams are locked during a battle. Press Reset Battle to change them.'
-      : 'Add creatures to both teams, then press Start. One round every 1.5 seconds.')
+      : 'Add creatures to both teams, then press Start. Creatures can use their abilities right away in Free battle.')
     : !S.run || S.choosingLives ? 'Choose One life or Infinite lives to start.'
     : finishedRun() ? 'This run ended. Its progress is in Game history.'
     : g.over ? 'Review the result and continue when you’re ready.'
     : locked() ? `Battle on! Each Red elimination earns ${ELIMINATION_COINS} coins.`
     : !g.teams.red.length ? 'No creatures are assigned to Red’s rarity range for this wave.'
     : !g.teams.blue.length ? 'Spin or equip a pet from your inventory before starting.'
-    : 'Set your lineup, use any remaining spins, then press Start.';
+    : `Set your lineup, use any remaining spins, then press Start. Abilities unlock at pet level ${ABILITY_PET_LEVEL}.`;
   saveCampaign();
 }
 
