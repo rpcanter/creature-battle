@@ -24,7 +24,7 @@ This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is h
 - `src/main.js`: screen, buttons and game flow. Spins run in the pop-up `#spinDialog` (`openSpinDialog`, `showReveal`); the inventory, perks and auto-sell are panels opened from the panel bar (`showPanels`, one open at a time); Saves / New run, upgrade costs, history and Wheels & odds sit in its **More** menu (`#moreMenu`). Tapping a creature's picture opens its info card (`#infoDialog`, `openInfo`, `renderInfo`), which reuses `abilityChips` and `statusChips`.
 - `src/sprites.js`: 16 x 16 pixel-art sprites (letters + palette). Every roster creature needs one; the tests check this.
 - `src/sound.js`: retro sound effects made with the Web Audio API (no sound files). Played from `src/stage.js` (battle events) and `src/main.js` (spins, results, the sound button).
-- `src/stage.js`: battle stage. It only displays `g.events` and member state from battle.js; it never changes the fight.
+- `src/stage.js`: battle stage. It only displays `g.events` and member state from battle.js; it never changes the fight. `effectIcons` lists the effect icons under each creature; add a line there when you add a new effect.
 - `tests/battle.test.js`: Vitest tests of the rules.
 
 ## When you change something

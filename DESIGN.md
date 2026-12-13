@@ -203,7 +203,11 @@ The battle screen should show:
 -   Blue and Red teams.
 -   Each creature's name, rarity, current HP, maximum HP, and damage.
 -   Team HP bars.
--   Active status effects and their remaining duration.
+-   Active status effects and their remaining duration. On the stage each
+    creature shows small icons under its name, with the rounds left:
+    🔥 Burning, ❄️ Frozen, 💫 Stunned, 🙈 Blinded, 🧪 Poisoned, 🥶 Frostbite,
+    🌵 ability chance halved by Thorns, 🍖 Eating, 🐾 Held, 🪶 Flying,
+    🤝 recruited from the other team. Hover an icon to see its name.
 -   A battle log explaining attacks, damage, ability activations,
     defeats, and the winner.
 
