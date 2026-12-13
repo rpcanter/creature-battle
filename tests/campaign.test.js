@@ -8,7 +8,19 @@ import {byName, wheelRoster} from '../src/roster.js';
 
 afterEach(() => vi.restoreAllMocks());
 
+import {withoutRun} from '../src/campaign.js';
+
 describe('saved matches', () => {
+  it('deletes only the selected run even when names repeat', () => {
+    const saved = {best: 12, active: {run: {name: 'A'}}, others: [{name: 'A'}, {name: 'A'}], history: [{}, {}]};
+    expect(withoutRun(saved, 'active', 0)).toEqual({...saved, active: null});
+    expect(withoutRun(saved, 'others', 0).others[0]).toBe(saved.others[1]);
+    expect(withoutRun(saved, 'history', 1).history).toHaveLength(1);
+    expect(saved.others).toHaveLength(2);
+    saved.active = {run: {lives: 'one'}, outcome: 'loss'};
+    expect(withoutRun(saved, 'history', 0).active).toBeNull();
+    expect(withoutRun(saved, 'history', 1).active).toBe(saved.active);
+  });
   it('only counts normal matches toward the best wave', () => {
     expect(bestWave(4, {testing: false}, 7)).toBe(7);
     expect(bestWave(4, {}, 2)).toBe(4);

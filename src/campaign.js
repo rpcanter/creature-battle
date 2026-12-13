@@ -120,6 +120,17 @@ export function switchMatch(saved, index) {
   }
 }
 
+// Build a new save first so a failed write leaves the current match intact.
+export function withoutRun(saved, group, index) {
+  if (group === 'active') return {...saved, active: null};
+  if (!['others', 'history'].includes(group) || !saved[group][index]) return null;
+  const next = {...saved, [group]: saved[group].filter((_, i) => i !== index)};
+  // A just-finished one-life match also occupies the result screen.
+  if (group === 'history' && index === 0 && saved.active?.outcome === 'loss' &&
+      saved.active.run.lives === 'one') next.active = null;
+  return next;
+}
+
 // ----- Saving in the browser -----
 export function loadSave() {
   const out = {best: 0, history: [], active: null, others: []};
