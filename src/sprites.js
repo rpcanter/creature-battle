@@ -176,8 +176,42 @@ export function spriteUrl(name, sprite = SPRITES[name] ?? UNKNOWN) {
   cache.set(name, url);
   return url;
 }
+// Most sprites use e for eyes. These use other colours or share pixels with the outline.
+const eyePixels = {
+  Bowie: [[6,5],[7,5],[11,5],[12,5],[6,6],[12,6]],
+  Tiger: [[7,6],[8,6],[11,6],[12,6],[8,7],[11,7]],
+  Mollie: [[11,5],[11,6]], Eagle: [[11,5]], Hawk: [[9,5]],
+  Necromancer: [[6,4],[8,4]], Flamethrower: [[6,3],[8,3]], Zombie: [[6,4],[9,4]],
+};
+
+export function infectedSprite(name) {
+  const sprite = SPRITES[name] ?? UNKNOWN;
+  const pal = {e: '#ff112b'};
+  // Preserve the shading and a dark outline while turning the body green.
+  for (const [key, colour] of Object.entries(sprite.pal)) {
+    if (key === 'e') continue;
+    const rgb = colour.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+    const light = (rgb[0] + 2 * rgb[1] + rgb[2]) / 4;
+    pal[key] = key === 'k' ? '#061b10' : 'hsl(116, 77%, ' + (22 + light / 5) + '%)';
+  }
+  const px = sprite.px.slice();
+  for (const [x, y] of eyePixels[name] ?? []) {
+    px[y] = px[y].slice(0, x) + 'e' + px[y].slice(x + 1);
+  }
+  return {px, pal};
+}
+
+export function duelLook(m) {
+  if (!m?.possessed) return '';
+  return m.duelCause === 'infection' ? 'infected' : 'possessed';
+}
+
 // Red faces left. Swap Bowie's eyes before the stage mirrors the sprite.
-export function teamSpriteUrl(name, team) {
+export function teamSpriteUrl(name, team, look) {
+  if (look === 'infected') {
+    const key = name + ':infected';
+    return cache.get(key) ?? spriteUrl(key, infectedSprite(name));
+  }
   if (name !== 'Bowie' || team !== 'red') return spriteUrl(name);
   const {px, pal} = SPRITES.Bowie;
   return spriteUrl('Bowie:red', {px, pal: {...pal, b: pal.r, r: pal.b}});

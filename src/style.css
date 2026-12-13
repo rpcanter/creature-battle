@@ -181,6 +181,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .u .hp span{display:block;height:100%;background:#5fd068;transition:width .35s}
 .u .hp span.low{background:#ffb02e}.u .hp span.crit{background:#ff4b4b}
 .spr{position:relative;width:var(--px);height:var(--px);transition:transform .6s,opacity .6s,filter .6s}
+img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-shadow(0 0 9px #000)}
 .spr > img{width:100%;height:100%;display:block}
 .row.r .spr > img{transform:scaleX(-1)}
 .u .shadow{position:absolute;bottom:-3px;left:15%;right:15%;height:7px;border-radius:50%;background:rgba(0,0,0,.35);z-index:-1}
