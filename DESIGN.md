@@ -165,8 +165,8 @@ Computer.
 ### Round structure
 
 -   A battle is made up of rounds.
--   After status damage, only the first living creature in each queue
-    attacks. A replacement waits until the next round after an attack
+-   After status damage, the first living creature in each queue attacks.
+    A Ranged creature in second position can also shoot. A replacement waits until the next round after an attack
     knocks out the leader. A duel partner can fight the leader during
     Infection or Dark Magic. Waiting pets still take status damage.
 -   A creature attacks the **first living enemy** in the opposing team's
@@ -260,6 +260,9 @@ it is dodged or missed).
 -   **Pounce, Grab, Strangle:** deal 25% damage and hold the target. A
     held creature can't act until it breaks free (40% chance on each of
     its turns) or the holder is defeated.
+-   **Ranged** lets the second living creature shoot after both leaders
+    for an editable share of attack damage. Shots have a 50% chance to
+    miss. A duel replaces the shot. At the front it attacks normally.
 -   **Slam:** 150% damage and the target is stunned for one round.
 -   **Thorns:** an attacker takes the base thorns damage plus 1 per level above 3 (Porcupine returns 1, 2, 3 at levels 3, 4, 5), and its ability
     chances are halved for 3 rounds.

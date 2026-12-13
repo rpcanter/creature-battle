@@ -55,6 +55,7 @@ function creatureAbilities(c) {
   const chips = [];
   if (c.burn) chips.push(['burn', `Burning: ${c.burn.rounds} rounds, ${percent(c.burn.chance)}`]);
   if (c.freeze) chips.push(['freeze', `Freeze: ${c.freeze.rounds} rounds, ${percent(c.freeze.chance)}${cooldownLabel(c.freeze)}`]);
+  if (c.ranged) chips.push(['ab', `Ranged: ${percent(c.ranged)} damage from second place, 50% miss chance`]);
   if (c.thorns) chips.push(['ab', `Thorns: returns ${c.thorns} damage + 1 per level above 3 and halves ability chances for ${THORNS_ROUNDS} rounds`]);
   if (c.raiseDead) chips.push(['ab', `Raise the Dead: revive fallen allies ahead at ${percent(c.raiseDead)} HP once per wave`]);
   if (c.rebirth) chips.push(['ab', `Rebirth: revives once with ${percent(c.rebirth)} HP`]);
@@ -155,6 +156,7 @@ function renderTeam(t) {
       .map(([effect, {name, style}]) => `<span class="chip ${style}">${name} ${m[effect]} left</span>`);
     if (m.pouncedBy !== null) fx.push(`<span class="chip ab">Held by ${HOLDS[m.holdKind]}</span>`);
     if (m.duelWith !== null) fx.push(`<span class="chip ab">${m.possessed ? (m.duelCause === 'infection' ? 'Infected' : 'Possessed') : 'Dueling ally'}</span>`);
+    if (abilitiesUnlocked(g, m) && c.ranged) fx.push(`<span class="chip ab">Ranged · ${percent(c.ranged)} from second</span>`);
     if (abilitiesUnlocked(g, m) && c.thorns) fx.push(`<span class="chip ab">Thorns ${thornsDamage(m)}</span>`);
     if (abilitiesUnlocked(g, m) && c.raiseDead) fx.push(`<span class="chip ab">Raise the Dead ${m.raisedThisWave ? 'used' : 'ready'}</span>`);
     if (abilitiesUnlocked(g, m) && c.rebirth) fx.push(`<span class="chip ab">Rebirth ${m.rebirthUsed ? 'used' : 'ready'}</span>`);

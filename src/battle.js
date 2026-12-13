@@ -9,7 +9,7 @@
 //   log(html, cls) and onDefeat(team, member) callbacks.
 
 import {
-  POUNCE_CHANCE, POUNCE_ESCAPE_CHANCE, BLIND_MISS_CHANCE, VENOM_ATTACK_MISS_CHANCE,
+  RANGED_MISS_CHANCE, POUNCE_CHANCE, POUNCE_ESCAPE_CHANCE, BLIND_MISS_CHANCE, VENOM_ATTACK_MISS_CHANCE,
   VENOM_ABILITY_MISS_CHANCE, BLIZZARD_MISS_CHANCE, DODGE_CHANCE, THORNS_ROUNDS,
   DRAGON_EVOLUTIONS, FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, ATTACKS, EFFECTS,
   PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL,
@@ -271,14 +271,19 @@ function resolveRound(g) {
 
   // 2. Attacks, taking turns between teams
   const first = g.round % 2 ? 'blue' : 'red', second = other(first);
-  const order = [];
+  const order = [], shooters = [];
   // Pick once so a replacement waits until the next round after a knockout.
   for (const t of [first, second]) {
     const front = alive(g, t)[0];
     order.push([t, front]);
     const partner = alive(g, t).find(m => m.id === front.duelWith);
     if (partner) order.push([t, partner, true]);
+    const shooter = alive(g, t)[1];
+    if (shooter && !partner && abilitiesUnlocked(g, shooter) && byName(shooter.name).ranged) {
+      shooters.push([t, shooter, false, byName(shooter.name).ranged]);
+    }
   }
+  order.push(...shooters);
   const pending = new Map();
   function applyNextRound(kind, t, member, rounds = 1, detail = {}) {
     const key = `${kind}:${member.id}`;
@@ -289,7 +294,8 @@ function resolveRound(g) {
       amount: Math.max(previous?.amount ?? 0, detail.amount ?? 0),
     });
   }
-  for (const [t, m, duelOnly] of order) {
+  for (const [t, m, duelOnly, ranged] of order) {
+    if (ranged && alive(g, t)[1] !== m) continue;
     if (m.hp <= 0 || (duelOnly && m.duelWith === null)) continue;
     if (m.pouncedBy !== null) {
       const hold = HOLDS[m.holdKind];
@@ -304,6 +310,12 @@ function resolveRound(g) {
     const rival = g.teams[t].find(creature => creature.id === m.duelWith && creature.hp > 0);
     const et = rival ? t : other(t), target = rival ?? alive(g, et)[0];
     if (!target) break;
+    if (ranged && Math.random() < RANGED_MISS_CHANCE) {
+      g.log(tag(g, t, m) + ' misses its Ranged attack.', 'ef');
+      g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
+      continue;
+    }
+    if (ranged) g.log(tag(g, t, m) + ' uses Ranged from second place.', 'ef');
     if (blinded.has(m.id) && Math.random() < BLIND_MISS_CHANCE) {
       g.log(`${tag(g, t, m)} is blinded and misses.`, 'ef');
       g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
@@ -322,7 +334,7 @@ function resolveRound(g) {
     const poisonedMiss = !special && poisoned.has(m.id) && Math.random() < VENOM_ATTACK_MISS_CHANCE;
     const dodged = !special && !poisonedMiss && target.petLevel === MAX_PET_LEVEL && Math.random() < DODGE_CHANCE;
     const landed = !poisonedMiss && !dodged;
-    const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
+    const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * (ranged ?? 1) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
     const effects = [];
     if (special) effects.push({kind: special === 'slam' ? 'stun' : 'hold', holdKind: special});
     // effects only land when the attack lands (not on a dodge or a poisoned miss)

@@ -23,6 +23,7 @@
         "properties": {"rounds": {"$ref": "#/definitions/rounds"}, "chance": {"$ref": "#/definitions/chance"}, "damage": {"type": "number", "minimum": 0, "description": "Poison damage per round."}}
       },
       "thorns": {"type": "number", "exclusiveMinimum": 0, "description": "Thorns: damage returned to each attacker."},
+      "ranged": {"type":"number", "exclusiveMinimum":0, "maximum":1, "description":"Second-position damage share. Misses 50% of shots."},
       "raiseDead": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Revive allies ahead once per wave (0.2 = 20%)."},
       "rebirth": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Rebirth: revives once with this share of its HP (0.25 = 25%)."},
       "pounce": {"$ref": "#/definitions/chanceCooldown", "description": "Pounce: 25% damage and a stun until the target escapes or is eliminated."},
