@@ -126,11 +126,12 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   </div>
 </section>
 
-<section>
-  <h2>Creatures</h2>
+<!-- Folded in You vs Computer, where it is only a guide, so the page stays short -->
+<details class="creature-guide" id="creatureGuide">
+  <summary><h2>Creatures</h2><span id="guideHint"></span></summary>
   <div class="filters" id="filters"></div>
   <div class="grid" id="picker"></div>
-</section>
+</details>
 
 <footer>Status effects begin the next round. Only the first living creature in each queue fights, except for Ranged shots from second place and ally duels. Blue goes first on odd rounds and Red goes first on even rounds.</footer>
 </main>

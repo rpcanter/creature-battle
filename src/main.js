@@ -185,7 +185,7 @@ function renderTeam(t) {
         ${unlockNote ? `<div class="sub">${unlockNote}</div>` : ''}
         <div class="bar"><span style="width:${m.hp / m.max * 100}%"></span></div>
         ${fx.length ? `<div class="fx">${fx.join('')}</div>` : ''}
-        ${g.mode === 'cpu' && t === 'blue' && !m.loaner && m.petLevel < MAX_PET_LEVEL ? `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name} to pet level ${m.petLevel + 1} for ${UPGRADE_COST[m.petLevel + 1]} coins">Upgrade · ${UPGRADE_COST[m.petLevel + 1]} coins</button>` : ''}
+        ${g.mode === 'cpu' && t === 'blue' && !locked() && !m.loaner && m.petLevel < MAX_PET_LEVEL ? `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name} to pet level ${m.petLevel + 1} for ${UPGRADE_COST[m.petLevel + 1]} coins">Upgrade · ${UPGRADE_COST[m.petLevel + 1]} coins</button>` : ''}
       </div>
       <div class="member-actions">
         ${reorder ? `<button class="move-member" data-move="-1" ${index === 0 ? 'disabled' : ''} aria-label="Move ${name} up">↑</button>
@@ -585,6 +585,7 @@ function chooseLives() {
 
 function enterCpu() {
   g.mode = 'cpu';
+  foldCreatureGuide();
   const active = saved.active;
   S.choosingLives = !active;
   if (!active) showMatches();
@@ -630,6 +631,7 @@ function enterCpu() {
 function freeMode() {
   saveCampaign();
   g.mode = 'free';
+  foldCreatureGuide();
   S.run = null;
   S.choosingLives = false;
   g.teams.blue = []; g.teams.red = [];
@@ -809,6 +811,13 @@ function chanceNote() {
 }
 
 // ===== CREATURE PICKER =====
+// Free battle needs the list to add creatures, so it starts open there.
+// In You vs Computer it is only a guide, so it starts folded.
+function foldCreatureGuide() {
+  $('creatureGuide').open = g.mode === 'free';
+  $('guideHint').textContent = g.mode === 'free' ? 'Add creatures to Blue or Red' : `All ${ROSTER.length} creatures and their abilities`;
+}
+
 function renderPicker() {
   $('filters').innerHTML = ['All', ...ALL_RARITIES.map(r => r.n)]
     .map(n => `<button data-f="${n}" aria-pressed="${n === S.filter}">${n}</button>`).join('');
