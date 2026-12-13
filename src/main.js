@@ -302,6 +302,7 @@ function render() {
   renderTeam('blue'); renderTeam('red');
   renderInventory();
   renderStage(g, $('stage'));
+  renderInfo(); // keep an open info card current during a battle
   g.hits.clear();
   $('roundLbl').textContent = 'Round ' + g.round;
   const cpu = g.mode === 'cpu';
