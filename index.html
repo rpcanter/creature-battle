@@ -50,7 +50,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <label><input id="testing" type="checkbox" autocomplete="off"> Admin · spawn pets, set waves and add coins</label>
     </div>
     <p>Admin is locked on or off for this match. Starting a match keeps your other saves.</p>
-    <p>One life ends when Red wins. In Infinite lives, a loss costs up to 5 coins and Red builds a new team for the same wave.</p>
+    <p>One life ends when Red wins. In Infinite lives, a loss costs up to 5 coins and you can retry the same wave against the same or a new team.</p>
     <div class="run-options">
       <button type="button" data-lives="infinite">Infinite lives</button>
       <button type="button" data-lives="one">One life</button>
@@ -64,6 +64,8 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <label>Admin pet <select id="spawnName"></select></label>
       <label>Pet level <select id="spawnLevel"></select></label>
       <button id="spawnPet" type="button">Spawn for Blue</button>
+      <button id="spawnRed" type="button">Spawn for Red</button>
+      <button id="openPicker" type="button">Choose from all creatures ↓</button>
       <span>Ranged works from level 0. Other abilities unlock at level 3. No spins used.</span>
     </div>
     <div class="match-fields">
@@ -120,6 +122,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
     <div class="team blue" id="team-blue"></div>
     <div class="mid">
       <div class="banner" id="banner"></div>
+      <button id="cpuRetry" hidden>Retry</button>
       <button id="cpuNext" hidden></button>
       <div class="ctrls">
         <button id="start">Start</button>
@@ -146,7 +149,24 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
 <!-- Folded in You vs Computer, where it is only a guide, so the page stays short -->
 <details class="creature-guide" id="creatureGuide">
   <summary><h2>Creatures</h2><span id="guideHint"></span></summary>
+  <div id="adminPicker" hidden>
+    <div class="match-fields">
+      <label>Spawn level <select id="pickerLevel"></select></label>
+      <button data-clear="blue" type="button">Clear Blue to reserve</button>
+      <button data-clear="red" type="button">Clear Red</button>
+      <span id="pickerCount" aria-live="polite"></span>
+    </div>
+  </div>
   <div class="filters" id="filters"></div>
+  <div id="bulkPicker" hidden>
+    <div class="match-fields">
+      <button type="button" id="allBlue">Add all to Blue</button>
+      <button type="button" id="allRed">Add all to Red</button>
+      <button type="button" id="allBoth">Add all to both</button>
+      <span class="note" id="bulkHint"></span>
+    </div>
+    <div role="status" id="bulkResult"></div>
+  </div>
   <div class="grid" id="picker"></div>
 </details>
 

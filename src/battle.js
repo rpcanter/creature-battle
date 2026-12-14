@@ -19,6 +19,7 @@ import {PERKS, ROUND_MS} from './config.js';
 import {byName} from './roster.js';
 import {FLIGHT_COUNTERS, FLIGHT_HEAL} from './config.js';
 import {esc, stat} from './util.js';
+import {random} from './rng.js';
 
 export const TN = {blue: 'Blue', red: 'Red'};
 export const other = t => t === 'blue' ? 'red' : 'blue';
@@ -50,7 +51,7 @@ export function battleState(hp) {
 export function evolvedName(name, petLevel, forms = DRAGON_EVOLUTIONS) {
   if (name !== 'Dragon' || petLevel < ABILITY_PET_LEVEL) return name;
   const eligible = forms.filter(form => byName(form) && byName(form).rarity !== 'Admin');
-  return eligible[Math.floor(Math.random() * eligible.length)] ?? name;
+  return eligible[Math.floor(random() * eligible.length)] ?? name;
 }
 
 export function newMember(g, name, petLevel = 0, forms = DRAGON_EVOLUTIONS) {
@@ -208,12 +209,13 @@ function reviveAlly(g, t, caster, pet, share, ability) {
   g.log(tag(g, t, caster) + ' uses ' + ability + ' on ' + tag(g, t, pet) + ' for ' + hp + ' HP.', 'ef');
 }
 
-function backFromTheDead(g, t, weakened, poisoned) {
+function backFromTheDead(g, t, weakened, poisoned, stopped) {
   const fallen = g.teams[t].filter(pet => pet.hp <= 0 && !pet.surrendered);
   if (!fallen.length) return;
   for (const caster of alive(g, t)) {
     const skill = byName(caster.name).backFromTheDead;
-    if (!skill || !abilitiesUnlocked(g, caster)) continue;
+    // Frozen or stunned this round: no abilities, so no revival either
+    if (!skill || !abilitiesUnlocked(g, caster) || stopped.has(caster.id)) continue;
     const chanceScale = weakened.has(caster.id) ? 0.5 : 1;
     if (!activates(g, caster, skill, 'backFromTheDead', chanceScale, poisoned.has(caster.id))) continue;
     for (const pet of fallen) reviveAlly(g, t, caster, pet, skill.revive, 'Back from the Dead');
@@ -237,15 +239,15 @@ function tickDamage(g, t, m, key, amount, description) {
 
 function activates(g, m, ability, kind, chanceScale, poisoned) {
   const chance = ability?.chance ?? (HOLDS[kind] ? POUNCE_CHANCE : 0);
-  if (!ability || g.round < (m.cooldowns[kind] ?? 0) || !(Math.random() < chance * chanceScale)) return false;
-  if (poisoned && Math.random() < VENOM_ABILITY_MISS_CHANCE) return false;
+  if (!ability || g.round < (m.cooldowns[kind] ?? 0) || !(random() < chance * chanceScale)) return false;
+  if (poisoned && random() < VENOM_ABILITY_MISS_CHANCE) return false;
   if (ability.cooldown > 0) m.cooldowns[kind] = g.round + ability.cooldown + 1;
   return true;
 }
 
 function mirrorAttack(g, target, mirror, poisoned) {
   if (target.flying || !abilitiesUnlocked(g, target) || !mirror || g.round < (target.cooldowns.mirror ?? 0)) return false;
-  if (poisoned && Math.random() < VENOM_ABILITY_MISS_CHANCE) return false;
+  if (poisoned && random() < VENOM_ABILITY_MISS_CHANCE) return false;
   target.cooldowns.mirror = g.round + (mirror.cooldown ?? 2) + 1;
   return true;
 }
@@ -402,7 +404,7 @@ function resolveRound(g) {
     if (!g.teams[t].includes(m)) continue; // Play moved this pet during the round.
     if (m.pouncedBy !== null) {
       const hold = HOLDS[m.holdKind];
-      if (Math.random() >= POUNCE_ESCAPE_CHANCE) {
+      if (random() >= POUNCE_ESCAPE_CHANCE) {
         g.log(`${tag(g, t, m)} is still held by ${hold} and can't act.`, 'ef');
         continue;
       }
@@ -413,24 +415,24 @@ function resolveRound(g) {
     const rival = g.teams[t].find(creature => creature.id === m.duelWith && creature.hp > 0);
     const et = rival ? t : other(t), target = rival ?? alive(g, et)[0];
     if (!target) break;
-    if (ranged && Math.random() < RANGED_MISS_CHANCE) {
+    if (ranged && random() < RANGED_MISS_CHANCE) {
       g.log(tag(g, t, m) + ' misses its Ranged attack.', 'ef');
       g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
       continue;
     }
     if (ranged) g.log(tag(g, t, m) + ' uses Ranged from second place.', 'ef');
-    if (blinded.has(m.id) && Math.random() < BLIND_MISS_CHANCE) {
+    if (blinded.has(m.id) && random() < BLIND_MISS_CHANCE) {
       g.log(`${tag(g, t, m)} is blinded and misses.`, 'ef');
       g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
       continue;
     }
-    if (frostbitten.has(m.id) && Math.random() < BLIZZARD_MISS_CHANCE) {
+    if (frostbitten.has(m.id) && random() < BLIZZARD_MISS_CHANCE) {
       g.log(`${tag(g, t, m)} has Frostbite and misses.`, 'fr');
       g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
       continue;
     }
     const c = byName(m.name), defender = byName(target.name);
-    if (target.shadowUntil >= g.round && defender.shadowSlash && Math.random() < defender.shadowSlash.dodge) {
+    if (target.shadowUntil >= g.round && defender.shadowSlash && random() < defender.shadowSlash.dodge) {
       g.log(tag(g, et, target) + ' dodges with Shadow Slash!', 'ef');
       g.events.push({type: 'attack', t, id: m.id, target: target.id, dealt: 0, miss: true});
       continue;
@@ -458,9 +460,9 @@ function resolveRound(g) {
       g.log(tag(g, t, m) + ' uses Eat for ×' + c.eat.multiplier + ' damage for ' + c.eat.rounds + ' rounds.', 'ef');
     }
     const special = ['slam', ...Object.keys(HOLDS)].find(cast);
-    const poisonedMiss = !special && poisoned.has(m.id) && Math.random() < VENOM_ATTACK_MISS_CHANCE;
+    const poisonedMiss = !special && poisoned.has(m.id) && random() < VENOM_ATTACK_MISS_CHANCE;
     const dodge = target.ghost ? GHOST_DODGE : target.petLevel === MAX_PET_LEVEL ? DODGE_CHANCE : 0;
-    const dodged = !special && !poisonedMiss && dodge > 0 && Math.random() < dodge;
+    const dodged = !special && !poisonedMiss && dodge > 0 && random() < dodge;
     const landed = !poisonedMiss && !dodged;
     const meal = m.eatUntil >= g.round && skills.eat ? skills.eat.multiplier : 1;
     const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * meal * (ranged ?? 1) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
@@ -544,6 +546,6 @@ function resolveRound(g) {
   }
   for (const t of ['blue', 'red']) {
     raiseTheDead(g, t);
-    backFromTheDead(g, t, weakened, poisoned);
+    backFromTheDead(g, t, weakened, poisoned, stopped);
   }
 }

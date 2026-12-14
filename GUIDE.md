@@ -27,10 +27,15 @@ All green means the game rules still work. A red test tells you which rule broke
 ## Trying a creature
 
 In You vs Computer, open **More → Saves / New run** and tick **Admin**
-before choosing lives. Open **Admin tools**, select a pet and level, then **Spawn for Blue**.
+before choosing lives. Open **Admin tools**, select a pet and level, then **Spawn for Blue** or **Spawn for Red**. **Choose from all creatures** opens the bottom picker. Both places use the same level. Clear Blue moves pets to reserve. Clear Red removes the bot’s current team.
 Admin pets equip automatically if there is space. Otherwise use **Swap with** in the inventory.
 Ranged works from level 0. Level 3 unlocks other abilities. Use **Set wave** or **Spawn coins** before battle. Pause to switch saves. Each match keeps its own
 spawning setting and progress in the same browser.
+
+In **Creatures**, use **Add all to Blue**, **Add all to Red** or **Add all to both**
+in Free battle. Existing pets stay in front. Rarity filters do not limit this action.
+In Admin runs, add all to Blue at the selected level. Extra pets enter reserve.
+The base Dragon stays at level 2 or below so you get all three forms.
 
 ## Where things are
 
