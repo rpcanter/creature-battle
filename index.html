@@ -64,6 +64,8 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <label>Admin pet <select id="spawnName"></select></label>
       <label>Pet level <select id="spawnLevel"></select></label>
       <button id="spawnPet" type="button">Spawn for Blue</button>
+      <button id="spawnRed" type="button">Spawn for Red</button>
+      <button id="openPicker" type="button">Choose from all creatures ↓</button>
       <span>Ranged works from level 0. Other abilities unlock at level 3. No spins used.</span>
     </div>
     <div class="match-fields">
@@ -146,6 +148,14 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
 <!-- Folded in You vs Computer, where it is only a guide, so the page stays short -->
 <details class="creature-guide" id="creatureGuide">
   <summary><h2>Creatures</h2><span id="guideHint"></span></summary>
+  <div id="adminPicker" hidden>
+    <div class="match-fields">
+      <label>Spawn level <select id="pickerLevel"></select></label>
+      <button data-clear="blue" type="button">Clear Blue to reserve</button>
+      <button data-clear="red" type="button">Clear Red</button>
+      <span id="pickerCount" aria-live="polite"></span>
+    </div>
+  </div>
   <div class="filters" id="filters"></div>
   <div class="grid" id="picker"></div>
 </details>

@@ -487,8 +487,10 @@ settings in `src/config.js`.
     only that run, leaving the best wave and other matches intact.
 -   Name each match and switch between independent saves with **Saves / New run**.
     Pause first during a fight. A lost one-life match can only be viewed in history.
--   At creation only, enable Admin to spawn Blue pets at levels 0–5
-    before fights without spending spins. Extra pets enter reserve.
+-   At creation only, enable Admin to spawn pets for either team at levels 0–5
+    before fights without spending spins. Use Admin tools or the creature picker.
+    Extra Blue pets enter reserve. Red holds six. Clearing Blue unequips the pets.
+    Clearing Red removes the current opponents. A new wave drafts a fresh team.
     Admin matches are labelled and don't count toward the best wave cleared. Before fighting, Admin can also add coins
     without counting them as earnings or set a different positive wave,
     keeping owned pets and coins and getting a new opponent and three spins. Old matches default to spawning off.
