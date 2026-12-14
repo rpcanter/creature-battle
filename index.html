@@ -50,7 +50,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <label><input id="testing" type="checkbox" autocomplete="off"> Admin · spawn pets, set waves and add coins</label>
     </div>
     <p>Admin is locked on or off for this match. Starting a match keeps your other saves.</p>
-    <p>One life ends when Red wins. In Infinite lives, a loss costs up to 5 coins and Red builds a new team for the same wave.</p>
+    <p>One life ends when Red wins. In Infinite lives, a loss costs up to 5 coins and you can retry the same wave against the same or a new team.</p>
     <div class="run-options">
       <button type="button" data-lives="infinite">Infinite lives</button>
       <button type="button" data-lives="one">One life</button>
@@ -120,6 +120,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
     <div class="team blue" id="team-blue"></div>
     <div class="mid">
       <div class="banner" id="banner"></div>
+      <button id="cpuRetry" hidden>Retry</button>
       <button id="cpuNext" hidden></button>
       <div class="ctrls">
         <button id="start">Start</button>

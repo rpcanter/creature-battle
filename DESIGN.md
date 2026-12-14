@@ -493,8 +493,10 @@ settings in `src/config.js`.
     without counting them as earnings or set a different positive wave,
     keeping owned pets and coins and getting a new opponent and three spins. Old matches default to spawning off.
 -   Choose **One life** (the run ends at the first loss) or **Infinite
-    lives** (a loss costs up to 5 coins, and Red drafts a new team for
-    the same wave).
+    lives** (a loss costs up to 5 coins). In Infinite lives, **Retry** heals
+    both teams for the same wave with the same opponents. Keep remaining
+    spins, perks and any rewards already paid. **Fight a new Red team**
+    drafts different opponents for the same wave.
 -   The player gets **up to 3 spins per wave**, including wave 1.
     Empty results still use a spin. If the inventory is empty after all
     spins are spent, Blue borrows a Common pet for that wave.
