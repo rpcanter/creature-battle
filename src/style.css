@@ -188,9 +188,8 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .u .un{font-size:12px;font-weight:800;text-align:center;line-height:1.1;max-width:calc(var(--px) + 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:3px solid var(--rc);padding-bottom:1px}
 .u.front .un{color:var(--gold)}
 .u.dead .spr{transform:rotate(90deg) translateX(20%);opacity:.3;filter:grayscale(1)}
-.u.dead.ghost .spr{transform:translateY(-12%);opacity:1;filter:none}
+.u.ghost .spr{translate:0 -12%}
 .u.ghost .shadow{display:none}
-.mem.dead.ghost{opacity:1;filter:none}
 .ghost .spr > img,.ghost .fr img{opacity:.48;filter:grayscale(1) brightness(1.7) drop-shadow(0 0 5px #9dfaff)}
 .u.dead .un,.u.dead .hp{opacity:.4}
 .lunge-b .spr{animation:lb .3s}.lunge-r .spr{animation:lr .3s}

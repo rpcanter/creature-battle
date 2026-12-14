@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from 'vitest';
-import {createGame, newMember, nextRound, resetFight} from '../src/battle.js';
+import {createGame, newMember, nextRound, resetFight, syncPerks, attackDamage} from '../src/battle.js';
 import {byName, wheelRoster} from '../src/roster.js';
 import {checkRosterText} from '../tools/roster-plugin.js';
 
@@ -58,20 +58,48 @@ it('leaves surrendered allies out and spends no cooldown on them', () => {
   expect(caster.cooldowns.backFromTheDead).toBeUndefined();
 });
 
-it('turns a defeated owner into a ghost and clears it on revival and reset', () => {
+it('turns a defeated owner into a fighting ghost only once and resets between fights', () => {
   const g = setup();
-  const caster = g.teams.blue[2];
-  caster.hp = caster.burn = 1;
+  const pet = g.teams.blue[2];
+  const max = pet.max, dmg = attackDamage(g, pet);
+  pet.hp = pet.burn = 1;
   nextRound(g);
-  expect(caster.ghost).toBe(true);
-  expect(caster.hp).toBe(0);
+  syncPerks(g, []);
+  expect(pet.ghost).toBe(true);
+  expect(pet.hp).toBe(max * 2);
+  expect(attackDamage(g, pet)).toBe(dmg);
+  pet.hp = pet.burn = 1;
+  nextRound(g);
+  expect(pet.hp).toBe(0);
+  expect(pet.max).toBe(max);
   g.teams.blue.push(newMember(g, 'Peanut', 3));
   nextRound(g);
-  expect(caster.hp).toBe(caster.max / 2);
-  expect(caster.ghost).toBe(false);
-  caster.hp = caster.burn = 1;
-  nextRound(g);
-  expect(caster.ghost).toBe(true);
+  expect(pet.hp).toBe(max / 2);
+  expect(pet.ghostUsed).toBe(true);
   resetFight(g);
-  expect(caster.ghost).toBe(false);
+  expect(pet.ghostUsed).toBe(false);
+});
+
+it.each([[0.099, 0], [0.1, 2]])('ghost dodge at roll %f', (roll, damage) => {
+  const g = setup(3, roll);
+  const pet = g.teams.blue[2];
+  g.teams.blue = [pet];
+  g.teams.red[0].max = g.teams.red[0].hp = 1000;
+  pet.hp = pet.burn = 1;
+  nextRound(g);
+  expect(g.over).toBe(false);
+  expect(pet.hp).toBe(pet.max - damage);
+  expect(g.teams.red[0].hp).toBe(1000 - attackDamage(g, pet));
+  resetFight(g);
+  expect(pet.max).toBe(165);
+  expect(pet.ghost).toBe(false);
+});
+
+it('does not give a locked pet a ghost life', () => {
+  const g = setup(2);
+  const pet = g.teams.blue[2];
+  pet.hp = pet.burn = 1;
+  nextRound(g);
+  expect(pet.hp).toBe(0);
+  expect(pet.ghost).toBe(false);
 });

@@ -1,7 +1,7 @@
 // ===== SCREEN AND BUTTONS =====
 // Shows the game on the page and reacts to clicks. The fight rules are in battle.js.
 import './style.css';
-import {PERKS, PERK_SLOTS} from './config.js';
+import {PERKS, PERK_SLOTS, GHOST_HP} from './config.js';
 import {attackDamage, syncPerks, petName} from './battle.js';
 import {buyPerk} from './campaign.js';
 import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
@@ -59,7 +59,7 @@ function creatureAbilities(c) {
   if (c.eat) chips.push(['ab', `Eat: ${percent(c.eat.chance)} for ×${c.eat.multiplier} damage for ${c.eat.rounds} rounds${cooldownLabel(c.eat)}`]);
   if (c.backFromTheDead) {
     const skill = c.backFromTheDead;
-    chips.push(['ab', `Back from the Dead: ${percent(skill.chance)} each round to revive all fallen allies at ${percent(skill.revive)} HP${cooldownLabel(skill)}`]);
+    chips.push(['ab', `Back from the Dead: ${percent(skill.chance)} each round to revive all fallen allies at ${percent(skill.revive)} HP${cooldownLabel(skill)}. Returns once as a ghost with double HP, normal damage and 10% dodge.`]);
   }
   if (c.shadowSlash) chips.push(['ab', `Shadow Slash: ${percent(c.shadowSlash.chance)} to hide, ${percent(c.shadowSlash.dodge)} dodge for ${c.shadowSlash.rounds} rounds${cooldownLabel(c.shadowSlash)}`]);
   if (c.meow) chips.push(['ab', `MEOW: ${percent(c.meow.chance)} to stun for ${c.meow.rounds} rounds${cooldownLabel(c.meow)}`]);
@@ -171,7 +171,7 @@ function statusChips(t, m) {
   const fx = Object.entries(EFFECTS).filter(([effect]) => m[effect] > 0)
     .map(([effect, {name, style}]) => `<span class="chip ${style}">${name} ${m[effect]} left</span>`);
   if (m.homeTeam && m.homeTeam !== t) fx.push('<span class="chip ab">Friendly</span>');
-  if (m.ghost) return ['<span class="chip ab">Ghost</span>'];
+  if (m.ghost) fx.push('<span class="chip ab">Ghost · 2× HP · 10% dodge</span>');
   if (c.backFromTheDead && abilitiesUnlocked(g, m) && m.hp > 0) {
     const wait = (m.cooldowns.backFromTheDead ?? 0) - g.round - 1;
     fx.push(`<span class="chip ab">Back from the Dead · ${wait > 0 ? wait + ' rounds left' : 'ready'}</span>`);
@@ -739,9 +739,11 @@ function enterCpu() {
         m = {...m, petLevel: robotLevelCap(S.level)};
       }
       const name = evolvedName(m.name, m.petLevel);
-      const max = boosted(byName(name).hp, m.petLevel);
+      // Older saves used a ghost picture for defeated pets with zero HP.
+      const ghost = !!m.ghost && m.hp > 0;
+      const max = boosted(byName(name).hp, m.petLevel) * (ghost ? GHOST_HP : 1);
       const hp = stat(m.hp / m.max * max);
-      return {...battleState(max), ...m, name, max, hp};
+      return {...battleState(max), ...m, name, max, hp, ghost, ghostUsed: ghost || !!m.ghostUsed};
     });
     for (const t of ['blue', 'red']) g.teams[t] = restorePets(active[t], t);
     S.reserve = restorePets(active.reserve ?? []);
