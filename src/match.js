@@ -1,8 +1,6 @@
 // ===== FRIEND MATCH RULES =====
 // Shared by the friend page (src/friend.js) and the room server (server/room.js),
 // so both run exactly the same spins and battles. No screen code here.
-import data from './data/roster.json';
-import * as config from './config.js';
 import {RARITIES} from './config.js';
 import {classesFor, wheelRoster} from './roster.js';
 import {createGame, newMember, nextRound} from './battle.js';
@@ -40,16 +38,7 @@ export function playOut(blue, red, seed) {
   return g.over ? g.result : 'draw';
 }
 
-// A short fingerprint of the creatures and settings. Both players and the server
-// must have the same one, or the same seed could give different battles.
-function fingerprint(text) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return (h >>> 0).toString(36);
-}
-// Sorted, so every bundler lists the settings in the same order. The server's own
-// address is left out: it is set after the server is deployed and changes no rule.
-export const fingerprintKeys = Object.keys(config).filter(key => key !== 'FRIEND_SERVER').sort();
-const settings = JSON.stringify(fingerprintKeys.map(key => [key, config[key]]),
-  (key, value) => value instanceof Set ? [...value] : value);
-export const RULES_ID = fingerprint(JSON.stringify(data) + settings);
+// The rules fingerprint (see tools/rules-id.js), built in by Vite or by the
+// server's deploy script. Both players and the server must have the same one.
+/* global __RULES_ID__ */
+export const RULES_ID = typeof __RULES_ID__ === 'string' ? __RULES_ID__ : 'unknown';

@@ -1,7 +1,9 @@
 // Tests for a Play a friend room (server/room.js), with pretend players.
 import {it, expect, afterEach} from 'vitest';
 import {Room} from '../server/room.js';
-import {RULES_ID, playOut, spinCreature, setupBattle, fingerprintKeys} from '../src/match.js';
+import {RULES_ID, playOut, spinCreature, setupBattle} from '../src/match.js';
+import {rulesId, RULE_FILES} from '../tools/rules-id.js';
+import {readFileSync} from 'node:fs';
 import {RARITIES, MATCH_SPINS, MATCH_WINS} from '../src/config.js';
 import {wheelRoster} from '../src/roster.js';
 import {nextRound} from '../src/battle.js';
@@ -134,8 +136,20 @@ it('a team with no creatures loses', () => {
   expect(playOut([], [], 1)).toBe('draw');
 });
 
-it('leaves the server address out of the version check', () => {
-  // Setting FRIEND_SERVER after deploying must not make the server turn everyone away
-  expect(fingerprintKeys).not.toContain('FRIEND_SERVER');
-  expect(fingerprintKeys).toContain('ROUND_MS');
+it('builds the rules fingerprint into the game', () => {
+  expect(RULES_ID).toBe(rulesId());
+  expect(RULES_ID).toMatch(/^[0-9a-f]{12}$/);
+});
+
+it('lists every file the friend battle rules use in the fingerprint', () => {
+  // Follow the imports from the rule files: each src/ or server/ file they use must be listed
+  const missing = [];
+  for (const file of RULE_FILES.filter(f => f.endsWith('.js'))) {
+    const dir = file.slice(0, file.lastIndexOf('/') + 1);
+    for (const [, path] of readFileSync(file, 'utf8').matchAll(/from '(\.{1,2}\/[^']+)'/g)) {
+      const used = new URL(path, 'file:///' + dir).pathname.slice(1);
+      if (!RULE_FILES.includes(used)) missing.push(`${used} (used by ${file})`);
+    }
+  }
+  expect(missing).toEqual([]);
 });

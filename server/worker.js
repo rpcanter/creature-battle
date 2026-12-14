@@ -2,6 +2,7 @@
 // Each room code gets its own small Durable Object, which runs one Room.
 // Players connect with a WebSocket to /room/CODE.
 import {Room} from './room.js';
+import {RULES_ID} from '../src/match.js';
 
 // Only the game's own pages may connect.
 const ALLOWED_ORIGINS = ['https://rpcanter.github.io', 'http://localhost:5173', 'http://localhost:5174'];
@@ -10,6 +11,8 @@ const CODE = /^[A-Z2-9]{4}$/;
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // The automatic deploy reads this to see whether the server is out of date
+    if (url.pathname === '/version') return new Response(RULES_ID);
     const code = url.pathname.match(/^\/room\/([^/]+)$/)?.[1]?.toUpperCase();
     if (!code) return new Response('Creature Battle room server. Open the game to play.');
     if (!CODE.test(code)) return new Response('Bad room code', {status: 400});
