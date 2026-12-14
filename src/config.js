@@ -96,4 +96,4 @@ export const MATCH_WINS = 2;         // first to 2 battle wins takes the match (
 export const MATCH_MAX_BATTLES = 5;  // draws don't count, so stop after 5 battles at most
 export const ORDER_SECONDS = 60;     // time to set your order before the battle starts anyway
 // The room server's address. Empty means Play a friend isn't switched on yet.
-export const FRIEND_SERVER = '';
+export const FRIEND_SERVER = 'wss://creature-battle-rooms.cbgames.workers.dev';
