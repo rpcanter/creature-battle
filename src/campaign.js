@@ -116,11 +116,13 @@ export function adminAmount(run, amount) {
   return run?.testing === true && Number.isSafeInteger(amount) && amount > 0;
 }
 
-export function spawnPet(g, run, reserve, name, level) {
+export function spawnPet(g, run, reserve, name, level, team = 'blue') {
+  if (team !== 'blue' && team !== 'red') return;
+  if (team === 'red' && g.teams.red.length >= TEAM_LIMIT) return;
   if (!run?.testing || g.mode !== 'cpu' || g.over || g.round || !byName(name)) return;
   if (!Number.isInteger(level) || level < 0 || level > MAX_PET_LEVEL) return;
   const pet = newMember(g, name, level);
-  const group = g.teams.blue.length < TEAM_LIMIT ? g.teams.blue : reserve;
+  const group = g.teams[team].length < TEAM_LIMIT ? g.teams[team] : reserve;
   group.push(pet);
   return pet;
 }

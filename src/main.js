@@ -41,6 +41,7 @@ const S = {
 const locked = () => g.round > 0;
 const canEdit = () => !locked() && g.mode === 'free'; // picking and removing creatures by hand
 const canManage = () => g.mode === 'cpu' && S.run && !S.choosingLives && !locked() && !g.over && !S.spinning;
+const canAdmin = () => canManage() && S.run.testing;
 const canReorder = t => !locked() && !S.spinning && (g.mode === 'free' || (t === 'blue' && canManage())) && g.teams[t].length > 1;
 const canUpgrade = m => canManage() && !m.loaner &&
   m.petLevel < MAX_PET_LEVEL && S.run.coins >= UPGRADE_COST[m.petLevel + 1];
@@ -104,8 +105,9 @@ function addCreature(t, name) {
   render();
 }
 function removeCreature(t, id) {
-  if (!canEdit()) return;
-  g.teams[t] = g.teams[t].filter(m => m.id !== id);
+  if (canAdmin() && t === 'blue') unequipPet(g.teams.blue, S.reserve, id);
+  else if (canEdit() || canAdmin()) g.teams[t] = g.teams[t].filter(m => m.id !== id);
+  else return;
   render();
 }
 function moveCreature(t, id, index) {
@@ -203,12 +205,12 @@ function renderTeam(t) {
       <div class="member-actions">
         ${reorder ? `<button class="move-member" data-move="-1" ${index === 0 ? 'disabled' : ''} aria-label="Move ${name} up">↑</button>
         <button class="move-member" data-move="1" ${index === list.length - 1 ? 'disabled' : ''} aria-label="Move ${name} down">↓</button>` : ''}
-        ${canEdit() ? `<button class="x" data-rm="${t}:${m.id}" aria-label="Remove ${name}">×</button>` : ''}
+        ${canEdit() || canAdmin() ? `<button class="x" data-rm="${t}:${m.id}" aria-label="Remove ${name}">×</button>` : ''}
       </div>
     </li>`;
   }).join('');
   $('team-' + t).innerHTML = `
-    <div class="thead"><h2>${TN[t]} Team${g.mode === 'cpu' ? (t === 'blue' ? ' (you)' : ' (computer)') : ''}</h2><button data-clear="${t}" ${!canEdit() || !list.length ? 'disabled' : ''}>Clear</button></div>
+    <div class="thead"><h2>${TN[t]} Team${g.mode === 'cpu' ? (t === 'blue' ? ' (you)' : ' (computer)') : ''}</h2><button data-clear="${t}" ${!(canEdit() || canAdmin()) || !list.length ? 'disabled' : ''}>Clear</button></div>
     <div class="bar tbar"><span style="width:${max ? cur / max * 100 : 0}%"></span></div>
     <div class="thp">Team HP <b>${cur} / ${max}</b> · ${alive(g, t).length} of ${list.length} standing</div>
     ${reorder ? '<p class="order-note">Drag creatures or use the arrows to set attack order.</p>' : ''}
@@ -321,7 +323,20 @@ function render() {
   $('spinB').disabled = S.spinning || locked();
   $('spinR').disabled = S.spinning || locked();
   $('spinB').hidden = $('spinR').hidden = cpu; // You vs Computer uses the Spin (n left) button
-  document.querySelectorAll('.card .add button').forEach(b => b.disabled = !canEdit());
+  const admin = canAdmin();
+  const redFull = g.teams.red.length >= TEAM_LIMIT;
+  $('adminPicker').hidden = !admin;
+  $('spawnRed').disabled = redFull;
+  $('spawnRed').textContent = redFull ? 'Red team full' : 'Spawn for Red';
+  $('guideHint').textContent = admin || !cpu ? 'Add creatures to Blue or Red' : `All ${ROSTER.length} creatures and their abilities`;
+  if (admin) {
+    $('pickerCount').textContent = `Blue ${g.teams.blue.length}/${TEAM_LIMIT} · Red ${g.teams.red.length}/${TEAM_LIMIT}`;
+    $('resR').innerHTML = "<b>Computer's team</b><span class=\"msg\">" + esc(g.teams.red.map(m => m.name).join(', ') || 'Empty') + '</span>';
+    for (const b of $('adminPicker').querySelectorAll('[data-clear]')) b.disabled = !g.teams[b.dataset.clear].length;
+  }
+  for (const b of document.querySelectorAll('.card .add button')) {
+    b.disabled = !canEdit() && (!admin || (redFull && b.dataset.add.startsWith('red:')));
+  }
 
   $('mFree').setAttribute('aria-pressed', !cpu);
   $('mCpu').setAttribute('aria-pressed', cpu);
@@ -358,6 +373,7 @@ function render() {
     : finishedRun() ? 'This run ended. Its progress is in Game history.'
     : g.over ? 'Review the result and continue when you’re ready.'
     : locked() ? `Battle on! Each Red elimination earns ${ELIMINATION_COINS} coins.`
+    : admin && !g.teams.red.length ? 'Spawn a Red opponent with Admin tools or the Creatures list below.'
     : !g.teams.red.length ? 'No creatures are assigned to Red’s rarity range for this wave.'
     : !g.teams.blue.length ? 'Spin or equip a pet from your inventory before starting.'
     : `Set your lineup, use any remaining spins, then press Start. Ranged works from level 0. Other abilities unlock at pet level ${ABILITY_PET_LEVEL}.`;
@@ -721,11 +737,10 @@ function enterCpu() {
     g.result = {win: 'blue', loss: 'red', draw: 'draw'}[S.outcome] || '';
     const restorePets = (list, team) => list.filter(m => {
       const pet = byName(m.name);
-      const owned = (m.homeTeam ?? team ?? 'blue') === 'blue';
-      return campaignRoster.includes(pet) || (S.run.testing && owned && pet?.rarity === 'Admin');
+      return campaignRoster.includes(pet) || (S.run.testing && pet?.rarity === 'Admin');
     }).map(m => {
       // Old wave 30–49 saves can contain level 4 or 5 opponents.
-      if ((m.homeTeam ?? team) === 'red' && m.petLevel > robotLevelCap(S.level)) {
+      if (!S.run.testing && (m.homeTeam ?? team) === 'red' && m.petLevel > robotLevelCap(S.level)) {
         m = {...m, petLevel: robotLevelCap(S.level)};
       }
       const name = evolvedName(m.name, m.petLevel);
@@ -743,7 +758,7 @@ function enterCpu() {
     // Let an existing fight finish before applying a smaller lineup to an old save.
     if (g.round === 0 && !g.over) {
       S.reserve.unshift(...g.teams.blue.splice(TEAM_LIMIT));
-      if (!active.reserve || !g.teams.red.length) rollComputer();
+      if (!active.reserve || (!S.run.testing && !g.teams.red.length)) rollComputer();
       lendStarter();
     }
   }
@@ -941,7 +956,7 @@ function chanceNote() {
 // In You vs Computer it is only a guide, so it starts folded.
 function foldCreatureGuide() {
   $('creatureGuide').open = g.mode === 'free';
-  $('guideHint').textContent = g.mode === 'free' ? 'Add creatures to Blue or Red' : `All ${ROSTER.length} creatures and their abilities`;
+
 }
 
 function renderPicker() {
@@ -1019,7 +1034,11 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.dataset.info) openInfo(Number(b.dataset.info));
-  else if (b.dataset.add) { if (canEdit()) { const [t, n] = b.dataset.add.split(':'); addCreature(t, n); } }
+  else if (b.dataset.add) {
+    const team = b.dataset.add.split(':')[0], name = b.dataset.add.slice(team.length + 1);
+    if (canEdit()) addCreature(team, name);
+    else if (canAdmin()) spawnFor(team, name);
+  }
   else if (b.dataset.equip) { if (canManage() && equipPet(g.teams.blue, S.reserve, Number(b.dataset.equip))) render(); }
   else if (b.dataset.unequip) { if (canManage() && unequipPet(g.teams.blue, S.reserve, Number(b.dataset.unequip))) render(); }
   else if (b.dataset.rename) openPetName(Number(b.dataset.rename));
@@ -1036,7 +1055,12 @@ document.addEventListener('click', e => {
     }
   }
   else if (b.dataset.rm) { const [t, id] = b.dataset.rm.split(':'); removeCreature(t, +id); }
-  else if (b.dataset.clear) { if (canEdit()) { g.teams[b.dataset.clear] = []; render(); } }
+  else if (b.dataset.clear && (canEdit() || canAdmin())) {
+    const team = b.dataset.clear;
+    if (canAdmin() && team === 'blue') S.reserve.push(...g.teams.blue);
+    g.teams[team] = [];
+    render();
+  }
   else if (b.dataset.f) { S.filter = b.dataset.f; renderPicker(); }
 });
 $('start').onclick = () => { if (!$('start').disabled) focusBattle(); start(); };
@@ -1072,14 +1096,24 @@ $('adminCoins').onsubmit = event => {
   log('Admin added ' + amount + ' coins.');
   render();
 };
-$('spawnPet').onclick = () => {
-  if (!canManage()) return;
-  const pet = spawnPet(g, S.run, S.reserve, $('spawnName').value, Number($('spawnLevel').value));
+$('pickerLevel').innerHTML = $('spawnLevel').innerHTML;
+$('pickerLevel').value = $('spawnLevel').value;
+$('pickerLevel').onchange = () => { $('spawnLevel').value = $('pickerLevel').value; };
+$('spawnLevel').onchange = () => { $('pickerLevel').value = $('spawnLevel').value; };
+$('openPicker').onclick = () => {
+  $('creatureGuide').open = true;
+  $('creatureGuide').scrollIntoView();
+};
+$('spawnPet').onclick = () => spawnFor('blue', $('spawnName').value);
+$('spawnRed').onclick = () => spawnFor('red', $('spawnName').value);
+function spawnFor(team, name) {
+  if (!canAdmin()) return;
+  const pet = spawnPet(g, S.run, S.reserve, name, Number($('spawnLevel').value), team);
   if (!pet) return;
   if (S.reserve.includes(pet)) openPanel = 'inventory';
-  log('Spawned ' + esc(pet.name) + (S.reserve.includes(pet) ? ' in reserve.' : ' on Blue.'));
+  log('Spawned ' + esc(pet.name) + (S.reserve.includes(pet) ? ' in reserve.' : ' on ' + TN[team] + '.'));
   render();
-};
+}
 $('cancelRun').onclick = () => { S.choosingLives = false; render(); };
 $('cpuSpin').onclick = () => spinFor('blue');
 $('cpuNext').onclick = () => {
