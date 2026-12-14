@@ -158,3 +158,17 @@ it('cannot revive allies while held', () => {
   expect(caster.pouncedBy).not.toBe(null);
   expect(first.hp).toBe(0);
 });
+
+it('can still revive in the round a hold lands on it, because holds start next round', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.01);
+  const g = createGame('cpu');
+  const [fallen, caster] = g.teams.blue = ['Boar', 'Peanut'].map(name => newMember(g, name, 3));
+  const lion = newMember(g, 'Lion', 3);
+  lion.hp = lion.max = 10000; // survives Peanut's hit, so it can pounce
+  g.teams.red = [lion];
+  fallen.hp = 0;
+  nextRound(g);
+  expect(caster.pouncedBy).toBe(g.teams.red[0].id); // the Pounce landed this round
+  expect(fallen.hp).toBeGreaterThan(0);
+});
+

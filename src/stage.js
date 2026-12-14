@@ -26,7 +26,6 @@ function makeUnit(m) {
 // Small icons under a creature for what is happening to it, with rounds left.
 // Burning and Freeze also have their own animation on the sprite.
 function effectIcons(g, t, m) {
-  if (m.ghost) return [['👻', 'Ghost', '']];
   if (m.hp <= 0) return [];
   const icons = [
     ['🔥', 'Burning', m.burn],
@@ -42,6 +41,8 @@ function effectIcons(g, t, m) {
   if (m.pouncedBy !== null) icons.push(['🐾', 'Held', '']);
   if (m.flying) icons.push(['🪶', 'Flying', '']);
   if (m.homeTeam && m.homeTeam !== t) icons.push(['🤝', 'Recruited from the other team', '']);
+  // A ghost still fights, so it keeps its other effect icons too
+  if (m.ghost) icons.unshift(['👻', 'Ghost', '']);
   return icons;
 }
 

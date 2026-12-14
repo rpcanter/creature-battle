@@ -209,13 +209,14 @@ function reviveAlly(g, t, caster, pet, share, ability) {
   g.log(tag(g, t, caster) + ' uses ' + ability + ' on ' + tag(g, t, pet) + ' for ' + hp + ' HP.', 'ef');
 }
 
-function backFromTheDead(g, t, weakened, poisoned, stopped) {
+function backFromTheDead(g, t, weakened, poisoned, stopped, held) {
   const fallen = g.teams[t].filter(pet => pet.hp <= 0 && !pet.surrendered);
   if (!fallen.length) return;
   for (const caster of alive(g, t)) {
     const skill = byName(caster.name).backFromTheDead;
     // Frozen, stunned or held this round: it can't act, so no revival either
-    if (!skill || !abilitiesUnlocked(g, caster) || stopped.has(caster.id) || caster.pouncedBy !== null) continue;
+    const stillHeld = held.has(caster.id) && caster.pouncedBy !== null;
+    if (!skill || !abilitiesUnlocked(g, caster) || stopped.has(caster.id) || stillHeld) continue;
     const chanceScale = weakened.has(caster.id) ? 0.5 : 1;
     if (!activates(g, caster, skill, 'backFromTheDead', chanceScale, poisoned.has(caster.id))) continue;
     for (const pet of fallen) reviveAlly(g, t, caster, pet, skill.revive, 'Back from the Dead');
@@ -320,6 +321,8 @@ function resolveRound(g) {
 
   // 1. Status effects tick before anyone acts
   const stopped = new Set(), blinded = new Set(), weakened = new Set(), poisoned = new Set(), frostbitten = new Set();
+  // Held at the start of the round. Holds that land this round only start next round.
+  const held = new Set([...g.teams.blue, ...g.teams.red].filter(m => m.pouncedBy !== null).map(m => m.id));
   for (const t of ['blue', 'red']) {
     for (const m of alive(g, t)) {
       m.flying = false;
@@ -409,6 +412,7 @@ function resolveRound(g) {
         continue;
       }
       m.pouncedBy = null;
+      held.delete(m.id);
       g.log(`${tag(g, t, m)} breaks free from ${hold}!`, 'ef');
     }
     if (stopped.has(m.id)) continue;
@@ -546,6 +550,6 @@ function resolveRound(g) {
   }
   for (const t of ['blue', 'red']) {
     raiseTheDead(g, t);
-    backFromTheDead(g, t, weakened, poisoned, stopped);
+    backFromTheDead(g, t, weakened, poisoned, stopped, held);
   }
 }
