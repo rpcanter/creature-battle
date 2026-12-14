@@ -1,0 +1,46 @@
+# Keeps the Play a friend room server (server/) on the same rules as the game.
+# After every merge to main it compares the game's rules fingerprint
+# (tools/rules-id.js) with the live server's, and deploys the server only when
+# they differ. Changes to looks, single player or docs leave the server alone,
+# so matches in progress aren't interrupted.
+# Needs the CLOUDFLARE_API_TOKEN secret (see server/README.md).
+name: Room server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: room-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare the game's rules with the live server
+        id: check
+        run: |
+          want=$(node tools/rules-id.js)
+          server=$(node --input-type=module -e "import {FRIEND_SERVER} from './src/config.js'; console.log(FRIEND_SERVER.replace(/^ws/, 'http'))")
+          if [ "$server" = "" ]; then echo "No room server set up yet."; echo "deploy=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          live=$(curl -fsS "$server/version" || echo "none")
+          echo "Game rules: $want. Live server: $live."
+          if [ "$want" = "$live" ]; then echo "deploy=no" >> "$GITHUB_OUTPUT"; else echo "deploy=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Deploy the room server
+        if: steps.check.outputs.deploy == 'yes'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::The CLOUDFLARE_API_TOKEN secret is missing. See server/README.md, or deploy by hand with npm run deploy in server/."
+            exit 1
+          fi
+          cd server
+          npm ci
+          node deploy.js

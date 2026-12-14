@@ -1,0 +1,13 @@
+# Cloudflare settings for the Play a friend room server. See README.md.
+name = "creature-battle-rooms"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# One small Durable Object per room code. The free plan needs the SQLite kind.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]
