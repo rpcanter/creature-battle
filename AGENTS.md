@@ -20,6 +20,7 @@ This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is h
 - `src/check-roster.js`: the roster typo check, shared by the game, the editor and the dev server.
 - `src/config.js`: all tunable numbers.
 - `src/battle.js`: battle rules only, **no DOM code**, so the tests can run it.
+- `src/rng.js`: every chance in the battle rules uses `random()` from here, never `Math.random()` directly, so a friend match can replay the same battle from a shared seed (`useSeed`).
 - `src/campaign.js`: computer team drafting and saving (no DOM).
 - `src/main.js`: screen, buttons and game flow. Spins run in the pop-up `#spinDialog` (`openSpinDialog`, `showReveal`); the inventory, perks and auto-sell are panels opened from the panel bar (`showPanels`, one open at a time); Saves / New run, upgrade costs, history and Wheels & odds sit in its **More** menu (`#moreMenu`). Tapping a creature's picture opens its info card (`#infoDialog`, `openInfo`, `renderInfo`), which reuses `abilityChips` and `statusChips`.
 - `src/sprites.js`: 16 x 16 pixel-art sprites (letters + palette). Every roster creature needs one; the tests check this.
