@@ -10,6 +10,10 @@ import {pick, randomItem} from './util.js';
 
 const waveBand = wave => ROBOT_WAVE_BANDS.find(band => wave <= band.through);
 
+export function canRetryWave(g, run) {
+  return g.mode === 'cpu' && run?.lives === 'infinite' && g.over && g.result === 'red';
+}
+
 export function buyPerk(run, kind) {
   const slots = run.slots ?? 1;
   const perks = run.perks ?? [];

@@ -3,7 +3,7 @@
 import './style.css';
 import {PERKS, PERK_SLOTS} from './config.js';
 import {attackDamage, syncPerks, petName} from './battle.js';
-import {buyPerk} from './campaign.js';
+import {buyPerk, canRetryWave} from './campaign.js';
 import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
 import {
   ALL_RARITIES, RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
@@ -358,6 +358,7 @@ function render() {
   $('spinAll').textContent = 'Spin all (' + S.spinsLeft + ')';
   $('cpuSpin').disabled = S.spinning;
   $('cpuSpin').textContent = `Spin (${S.spinsLeft} left)`;
+  $('cpuRetry').hidden = S.choosingLives || !canRetryWave(g, S.run);
   $('cpuNext').hidden = !(cpu && g.over && !S.choosingLives);
   if (cpu && g.over) showCpuResult();
   // The three numbers you check every wave are big; the rest is a small line under them
@@ -584,7 +585,7 @@ function showCpuResult() {
     ban.className = 'banner on';
     btn.textContent = 'Fight again';
   } else {
-    ban.textContent = finishedRun() ? 'One-life run ended' : 'The computer wins';
+    ban.textContent = finishedRun() ? 'One-life run ended' : 'The computer wins. Retry against this team?';
     ban.className = 'banner on red';
     btn.textContent = finishedRun() ? 'Choose a new run' : 'Fight a new Red team';
   }
@@ -606,7 +607,7 @@ function cpuResult() {
     } else {
       const penalty = Math.min(LOSS_COINS, S.run.coins);
       S.run.coins -= penalty;
-      log(`You lost ${penalty} coins. You keep your inventory, and Red will draft a new lineup for wave ${S.level}.`);
+      log(`You lost ${penalty} coins. Retry wave ${S.level} against the same team or fight a new Red team.`);
     }
   }
 }
@@ -1153,6 +1154,11 @@ function spawnFor(team, name) {
 }
 $('cancelRun').onclick = () => { S.choosingLives = false; render(); };
 $('cpuSpin').onclick = () => spinFor('blue');
+$('cpuRetry').onclick = () => {
+  if (S.choosingLives || !canRetryWave(g, S.run)) return;
+  openPanel = 'inventory';
+  prepareCpuFight(`Retrying wave ${S.level}. Both teams are healed. Adjust your lineup or press Start.`, false);
+};
 $('cpuNext').onclick = () => {
   if (g.mode !== 'cpu' || !g.over || S.choosingLives) return;
   openPanel = 'inventory'; // between waves: time to manage pets again
