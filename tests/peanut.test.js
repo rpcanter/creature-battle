@@ -134,3 +134,16 @@ it('uses Rebirth first, then one ghost life and only pays for the final defeat',
   expect(pet.hp).toBe(0);
   expect(g.onDefeat).toHaveBeenCalledOnce();
 });
+
+it('cannot revive allies while frozen or stunned', () => {
+  for (const effect of ['freeze', 'stun']) {
+    const g = setup();
+    const [first, , caster] = g.teams.blue;
+    first.hp = 0;
+    caster[effect] = 2;
+    nextRound(g);
+    expect(first.hp).toBe(0);
+    expect(caster.cooldowns.backFromTheDead ?? 0).toBe(0);
+    vi.restoreAllMocks();
+  }
+});
