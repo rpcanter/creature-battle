@@ -43,7 +43,7 @@ export const abilitiesUnlocked = (g, m) => g.mode === 'free' || m.petLevel >= AB
 export const thornsDamage = m => stat(byName(m.name).thorns + Math.max(0, m.petLevel - ABILITY_PET_LEVEL));
 
 export function battleState(hp) {
-  return {hp, flying: false, shadowUntil: 0, eatUntil: 0, surrendered: false, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
+  return {hp, ghost: false, flying: false, shadowUntil: 0, eatUntil: 0, surrendered: false, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
     pouncedBy: null, holdKind: 'pounce', duelWith: null, duelCause: '', possessed: false, cooldowns: {}, rebirthUsed: false};
 }
 
@@ -141,6 +141,7 @@ function rebirth(g, t, m) {
 
 function defeat(g, t, m, reason = '') {
   g.log(`${tag(g, t, m)} is defeated${reason}!`, 'ko');
+  m.ghost = !m.surrendered && !!byName(m.name).backFromTheDead;
   g.events.push({type: 'defeat', id: m.id});
   releaseLinks(g, t, m);
   g.onDefeat(t, m);
@@ -182,10 +183,27 @@ function raiseTheDead(g, t) {
   caster.raisedThisWave = true;
   for (const pet of team.slice(0, index)) {
     if (pet.surrendered) continue;
-    const hp = Math.max(0.0001, stat(pet.max * share));
-    Object.assign(pet, battleState(hp), {rebirthUsed: pet.rebirthUsed, cooldowns: pet.cooldowns});
-    g.events.push({type: 'rebirth', id: pet.id});
-    g.log(tag(g, t, caster) + ' uses Raise the Dead on ' + tag(g, t, pet) + ' for ' + hp + ' HP.', 'ef');
+    reviveAlly(g, t, caster, pet, share, 'Raise the Dead');
+  }
+}
+
+function reviveAlly(g, t, caster, pet, share, ability) {
+  const hp = Math.max(0.0001, stat(pet.max * share));
+  Object.assign(pet, battleState(hp), {rebirthUsed: pet.rebirthUsed, cooldowns: pet.cooldowns});
+  g.events.push({type: 'rebirth', id: pet.id});
+  g.log(tag(g, t, caster) + ' uses ' + ability + ' on ' + tag(g, t, pet) + ' for ' + hp + ' HP.', 'ef');
+}
+
+function backFromTheDead(g, t, weakened, poisoned) {
+  const fallen = g.teams[t].filter(pet => pet.hp <= 0 && !pet.surrendered);
+  if (!fallen.length) return;
+  for (const caster of alive(g, t)) {
+    const skill = byName(caster.name).backFromTheDead;
+    if (!skill || !abilitiesUnlocked(g, caster)) continue;
+    const chanceScale = weakened.has(caster.id) ? 0.5 : 1;
+    if (!activates(g, caster, skill, 'backFromTheDead', chanceScale, poisoned.has(caster.id))) continue;
+    for (const pet of fallen) reviveAlly(g, t, caster, pet, skill.revive, 'Back from the Dead');
+    break; // No more fallen allies, so other casters keep their cooldowns.
   }
 }
 
@@ -509,5 +527,8 @@ function resolveRound(g) {
       g.events.push({type: 'effect', id: member.id, kind});
     }
   }
-  for (const t of ['blue', 'red']) raiseTheDead(g, t);
+  for (const t of ['blue', 'red']) {
+    raiseTheDead(g, t);
+    backFromTheDead(g, t, weakened, poisoned);
+  }
 }

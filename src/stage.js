@@ -26,6 +26,7 @@ function makeUnit(m) {
 // Small icons under a creature for what is happening to it, with rounds left.
 // Burning and Freeze also have their own animation on the sprite.
 function effectIcons(g, t, m) {
+  if (m.ghost) return [['👻', 'Ghost', '']];
   if (m.hp <= 0) return [];
   const icons = [
     ['🔥', 'Burning', m.burn],
@@ -73,6 +74,7 @@ export function renderStage(g, box) {
       bar.className = pct < 25 ? 'crit' : pct < 50 ? 'low' : '';
       const up = m.hp > 0;
       el.classList.toggle('dead', !up);
+      el.classList.toggle('ghost', !!m.ghost);
       el.classList.toggle('front', up && m === front && g.round > 0);
       el.classList.toggle('flying', up && m.flying);
       el.classList.toggle('in-shadow', up && g.round > 0 && m.shadowUntil >= g.round);

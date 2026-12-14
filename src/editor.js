@@ -13,7 +13,7 @@ const toFraction = percent => Number((percent / 100).toPrecision(12));
 const BASE_KEYS = ['name', 'rarity', 'hp', 'dmg', 'cls'];
 const abilities = [
   ['', 'None'], ['play', 'Play'], ['flight', 'Flight'], ['eat', 'Eat'], ['meow', 'MEOW'], ['tooCute', 'Too Cute'],
-  ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'], ['ranged', 'Ranged'],
+  ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'], ['backFromTheDead', 'Back from the Dead'], ['ranged', 'Ranged'],
   ['pounce', 'Pounce'], ['grab', 'Grab'], ['strangle', 'Strangle'], ['flashbang', 'Flashbang'],
   ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['shadowSlash', 'Shadow Slash'], ['mirror', 'Mirror'], ['fireBall', 'Fire Ball'],
 ];
@@ -34,6 +34,7 @@ function readAbility(type, value) {
   const data = {type};
   if (value.rounds !== undefined) data.rounds = value.rounds;
   if (value.chance !== undefined) data.percent = toPercent(value.chance);
+  if (value.revive !== undefined) data.revive = toPercent(value.revive);
   if (value.dodge !== undefined) data.dodge = toPercent(value.dodge);
   if (value.multiplier !== undefined) data.multiplier = value.multiplier;
   if (value.damage !== undefined) data.amount = value.damage;
@@ -48,6 +49,7 @@ function writeAbility(data) {
   const out = {};
   if (data.rounds !== undefined) out.rounds = data.rounds;
   if (data.percent !== undefined) out.chance = toFraction(data.percent);
+  if (data.revive !== undefined) out.revive = toFraction(data.revive);
   if (data.dodge !== undefined) out.dodge = toFraction(data.dodge);
   if (data.multiplier !== undefined) out.multiplier = data.multiplier;
   if (data.amount !== undefined) out.damage = data.amount;
@@ -152,6 +154,11 @@ function showSettings(slot, data = {}) {
       if (type === 'eat' || type === 'meow') add('rounds', type === 'eat' ? 'Boost rounds' : 'Stun rounds', 2, 1, undefined, '1');
       if (type === 'eat') add('multiplier', 'Damage multiplier', 3, 1);
       if (type !== 'tooCute') add('cooldown', 'Cooldown rounds', 3, 0, undefined, '1');
+      break;
+    case 'backFromTheDead':
+      add('percent', 'Activation %', 20, 0, 100);
+      add('revive', 'Revive HP %', 50, Number.MIN_VALUE, 100);
+      add('cooldown', 'Cooldown rounds', 5, 0, undefined, '1');
       break;
     case 'shadowSlash':
       add('percent', 'Activation %', 20, 0, 100);

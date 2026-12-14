@@ -133,6 +133,7 @@ they live in `src/data/roster.json`.
 
   Creature       Rarity        HP   Damage  Class  Abilities
   -------------- ---------- ----- -------- ------ ---------------------------------
+  Peanut         Admin        150      114      —  Back from the Dead 20%, 50% HP, 5-round cooldown
   Bowie          Admin         80        9      4  Play 10%, Too Cute 10%
   Mollie         Admin         65        8      4  MEOW 20%, Too Cute 15%
   Hawk           Rare          28        5      4  Flight 25%
@@ -320,6 +321,12 @@ it is dodged or missed).
     caster has fallen and at least one ally was ahead. They return in order
     with 20% of their own maximum HP (editable). Each caster gets one use
     per wave, including retries, or once per Free battle.
+-   **Back from the Dead** rolls at round end while its owner is alive and
+    at least one equipped ally is defeated. It revives all fallen allies
+    in place, except those who surrendered. The default chance is 20%,
+    restored HP is 50% of each ally’s maximum, and cooldown is 5 rounds.
+    A defeated owner appears as a translucent ghost until revived or reset.
+    Ghosts cannot fight, cast, or keep a team alive.
 -   **Rebirth:** the first time the creature is defeated, it comes back
     with that share of its HP.
 -   **Blizzard:** Frostbite on the whole enemy team: 1 damage a round
@@ -458,8 +465,8 @@ These points should be preserved rather than guessed:
 
 ## 11. Current roster count
 
-There are currently **31 creatures** in the roster (27 on the wheels,
-two Admin picks and the two Dragon evolutions):
+There are currently **32 creatures** in the roster (27 on the wheels,
+three Admin picks and the two Dragon evolutions):
 
 -   3 Common
 -   3 Uncommon
@@ -469,9 +476,9 @@ two Admin picks and the two Dragon evolutions):
 -   3 Exotic
 -   3 Mythic
 -   5 Eternal (3 on the wheels)
--   2 Admin
+-   3 Admin
 
-Every creature has a class.
+Peanut’s class is unassigned.
 
 ------------------------------------------------------------------------
 

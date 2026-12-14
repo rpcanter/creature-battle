@@ -2,11 +2,12 @@
 // and the dev server can use it too.
 import {ALL_RARITIES as RARITIES} from './config.js';
 
-export const PET_ABILITIES = ['play', 'flight', 'eat', 'meow', 'tooCute', 'shadowSlash'];
+export const PET_ABILITIES = ['play', 'flight', 'eat', 'meow', 'tooCute', 'shadowSlash', 'backFromTheDead'];
 
 function validSkill(key, value) {
   if (!Number.isFinite(value?.chance) || value.chance < 0 || value.chance > 1) return false;
   if (value.cooldown !== undefined && (!Number.isInteger(value.cooldown) || value.cooldown < 0)) return false;
+  if (key === 'backFromTheDead' && (!Number.isFinite(value.revive) || value.revive <= 0 || value.revive > 1)) return false;
   if (key === 'shadowSlash' && (!Number.isFinite(value.dodge) || value.dodge < 0 || value.dodge > 1)) return false;
   if (key === 'eat' || key === 'meow' || key === 'shadowSlash') {
     if (!Number.isInteger(value.rounds) || value.rounds < 1) return false;

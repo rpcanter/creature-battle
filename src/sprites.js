@@ -9,6 +9,16 @@ const DRAGON_SHAPE = ['...........kw...','..........krrk..','.kk......krrerk.','
 const B = '................'; // a blank row
 
 export const SPRITES = {
+  Peanut: {
+    pal: {k: '#211c26', d: '#483530', b: '#785037', t: '#c48b51', l: '#edbc80', w: '#fff3de',
+      g: '#605b59', s: '#998981', e: '#100e16', n: '#383441', y: '#ffcb35', u: '#2858bc', r: '#ee4647'},
+    px: [
+      '......kkkk......', '....kkbbbbkk....', '...kbttbggltk...', '....kbbdgstek...',
+      '.....kddsttttnnk', '.....kgstlltsgkk', '.....kggtlwdggk.', '.....kuyutkkkk..',
+      '.k..ksgkyruk....', 'kgkkggsstlwk....', 'kgggsggstwwk....', '.kggggstlwlk....',
+      '..kgbbdkltk.....', '..kbgk.kltk.....', '..kttlkklwwk....', '..kkkk.kkkkk....',
+    ],
+  },
   Bowie: {
     pal: {k: '#171827', w: '#ffffff', s: '#cddcea', p: '#ff91aa', b: '#1597ff', r: '#924718', n: '#ca546d'},
     px: [
