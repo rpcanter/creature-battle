@@ -70,6 +70,8 @@ One creature per line:
 {"name": "Wolf", "rarity": "Rare", "hp": 30, "dmg": 6, "cls": 2, "freeze": {"rounds": 2, "chance": 0.25}},
 ```
 
+Choose **Back from the Dead** to adjust activation chance, revived HP and cooldown in rounds. Peanut starts with 20% activation, 50% HP and a five-round cooldown. The effect can revive allies anywhere in the lineup. Its owner also gets one ghost life per fight with double HP, normal damage and 10% basic attack dodge.
+
 Choose **Shadow Slash** to set activation chance, dodge chance, hidden rounds and cooldown rounds. The defaults are 20%, 100%, 2 and 3. It unlocks at level 3 in You vs Computer.
 
 Choose **Ranged** and edit **Second position damage %** (default 25%). In JSON, `"ranged": 0.25` means 25% damage. The 50% miss chance is separate.

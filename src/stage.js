@@ -41,6 +41,8 @@ function effectIcons(g, t, m) {
   if (m.pouncedBy !== null) icons.push(['🐾', 'Held', '']);
   if (m.flying) icons.push(['🪶', 'Flying', '']);
   if (m.homeTeam && m.homeTeam !== t) icons.push(['🤝', 'Recruited from the other team', '']);
+  // A ghost still fights, so it keeps its other effect icons too
+  if (m.ghost) icons.unshift(['👻', 'Ghost', '']);
   return icons;
 }
 
@@ -73,6 +75,7 @@ export function renderStage(g, box) {
       bar.className = pct < 25 ? 'crit' : pct < 50 ? 'low' : '';
       const up = m.hp > 0;
       el.classList.toggle('dead', !up);
+      el.classList.toggle('ghost', !!m.ghost);
       el.classList.toggle('front', up && m === front && g.round > 0);
       el.classList.toggle('flying', up && m.flying);
       el.classList.toggle('in-shadow', up && g.round > 0 && m.shadowUntil >= g.round);

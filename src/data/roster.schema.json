@@ -37,6 +37,14 @@
       "play": {"$ref": "#/definitions/petChance"},
       "flight": {"$ref": "#/definitions/petChance"},
       "tooCute": {"$ref": "#/definitions/chanceOnly"},
+      "backFromTheDead": {
+        "type": "object", "additionalProperties": false, "required": ["chance", "revive"],
+        "properties": {
+          "chance": {"$ref": "#/definitions/chance"},
+          "revive": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+          "cooldown": {"$ref": "#/definitions/cooldown"}
+        }
+      },
       "shadowSlash": {
         "type": "object", "additionalProperties": false, "required": ["chance", "dodge", "rounds"],
         "properties": {

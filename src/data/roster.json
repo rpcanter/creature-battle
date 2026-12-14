@@ -1,4 +1,5 @@
 [
+  {"name": "Peanut", "rarity": "Admin", "hp": 150, "dmg": 114, "cls": null, "backFromTheDead": {"chance": 0.2, "revive": 0.5, "cooldown": 5}},
   {"name": "Bowie", "rarity": "Admin", "hp": 80, "dmg": 9, "cls": 4, "play": {"chance": 0.1, "cooldown": 4}, "tooCute": {"chance": 0.1}},
   {"name": "Mollie", "rarity": "Admin", "hp": 65, "dmg": 8, "cls": 4, "meow": {"chance": 0.2, "rounds": 2, "cooldown": 3}, "tooCute": {"chance": 0.15}},
   {"name": "Tiger", "rarity": "Legendary", "hp": 75, "dmg": 9, "cls": 4, "eat": {"chance": 0.2, "rounds": 2, "multiplier": 3, "cooldown": 4}},

@@ -10,7 +10,7 @@
 
 import {
   RANGED_MISS_CHANCE, POUNCE_CHANCE, POUNCE_ESCAPE_CHANCE, BLIND_MISS_CHANCE, VENOM_ATTACK_MISS_CHANCE,
-  VENOM_ABILITY_MISS_CHANCE, BLIZZARD_MISS_CHANCE, DODGE_CHANCE, THORNS_ROUNDS,
+  VENOM_ABILITY_MISS_CHANCE, BLIZZARD_MISS_CHANCE, DODGE_CHANCE, GHOST_DODGE, GHOST_HP, THORNS_ROUNDS,
   ICE_CREATURES, FIRE_BALL_DAMAGE, FIRE_BALL_ROUNDS,
   DRAGON_EVOLUTIONS, FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, ATTACKS, EFFECTS,
   PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL,
@@ -44,7 +44,7 @@ export const abilitiesUnlocked = (g, m) => g.mode === 'free' || m.petLevel >= AB
 export const thornsDamage = m => stat(byName(m.name).thorns + Math.max(0, m.petLevel - ABILITY_PET_LEVEL));
 
 export function battleState(hp) {
-  return {hp, flying: false, shadowUntil: 0, eatUntil: 0, surrendered: false, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
+  return {hp, ghost: false, ghostUsed: false, flying: false, shadowUntil: 0, eatUntil: 0, surrendered: false, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
     pouncedBy: null, holdKind: 'pounce', duelWith: null, duelCause: '', possessed: false, cooldowns: {}, rebirthUsed: false};
 }
 
@@ -78,6 +78,7 @@ export function resetFight(g) {
   restoreLineups(g);
   g.round = 0; g.over = false; g.result = '';
   for (const t of ['blue', 'red']) for (const m of g.teams[t]) {
+    if (m.ghost) m.max = stat(m.max / GHOST_HP);
     Object.assign(m, battleState(m.max));
     if (g.mode === 'free') m.raisedThisWave = m.cuteUsed = false;
   }
@@ -108,7 +109,7 @@ export function syncPerks(g, perks) {
   g.perks = perks;
   const health = 1 + perkBonus(g, 'defence');
   for (const pet of g.teams.blue) {
-    const max = stat(boosted(byName(pet.name).hp, pet.petLevel) * health);
+    const max = stat(boosted(byName(pet.name).hp, pet.petLevel) * health * (pet.ghost ? GHOST_HP : 1));
     if (pet.max === max) continue;
     pet.hp = pet.hp > 0 ? Math.max(0.0001, stat(pet.hp / pet.max * max)) : 0;
     pet.max = max;
@@ -141,6 +142,20 @@ function rebirth(g, t, m) {
 }
 
 function defeat(g, t, m, reason = '') {
+  if (!m.surrendered && !m.ghostUsed && abilitiesUnlocked(g, m) && byName(m.name).backFromTheDead) {
+    releaseLinks(g, t, m);
+    m.max = stat(m.max * GHOST_HP);
+    Object.assign(m, battleState(m.max), {
+      ghost: true, ghostUsed: true, rebirthUsed: m.rebirthUsed, cooldowns: m.cooldowns,
+    });
+    g.log(tag(g, t, m) + ' returns as a ghost with ' + m.hp + ' HP!', 'ef');
+    g.events.push({type: 'rebirth', id: m.id});
+    return;
+  }
+  if (m.ghost) {
+    m.max = stat(m.max / GHOST_HP);
+    m.ghost = false;
+  }
   g.log(`${tag(g, t, m)} is defeated${reason}!`, 'ko');
   g.events.push({type: 'defeat', id: m.id});
   releaseLinks(g, t, m);
@@ -183,10 +198,29 @@ function raiseTheDead(g, t) {
   caster.raisedThisWave = true;
   for (const pet of team.slice(0, index)) {
     if (pet.surrendered) continue;
-    const hp = Math.max(0.0001, stat(pet.max * share));
-    Object.assign(pet, battleState(hp), {rebirthUsed: pet.rebirthUsed, cooldowns: pet.cooldowns});
-    g.events.push({type: 'rebirth', id: pet.id});
-    g.log(tag(g, t, caster) + ' uses Raise the Dead on ' + tag(g, t, pet) + ' for ' + hp + ' HP.', 'ef');
+    reviveAlly(g, t, caster, pet, share, 'Raise the Dead');
+  }
+}
+
+function reviveAlly(g, t, caster, pet, share, ability) {
+  const hp = Math.max(0.0001, stat(pet.max * share));
+  Object.assign(pet, battleState(hp), {rebirthUsed: pet.rebirthUsed, ghostUsed: pet.ghostUsed, cooldowns: pet.cooldowns});
+  g.events.push({type: 'rebirth', id: pet.id});
+  g.log(tag(g, t, caster) + ' uses ' + ability + ' on ' + tag(g, t, pet) + ' for ' + hp + ' HP.', 'ef');
+}
+
+function backFromTheDead(g, t, weakened, poisoned, stopped, held) {
+  const fallen = g.teams[t].filter(pet => pet.hp <= 0 && !pet.surrendered);
+  if (!fallen.length) return;
+  for (const caster of alive(g, t)) {
+    const skill = byName(caster.name).backFromTheDead;
+    // Frozen, stunned or held this round: it can't act, so no revival either
+    const stillHeld = held.has(caster.id) && caster.pouncedBy !== null;
+    if (!skill || !abilitiesUnlocked(g, caster) || stopped.has(caster.id) || stillHeld) continue;
+    const chanceScale = weakened.has(caster.id) ? 0.5 : 1;
+    if (!activates(g, caster, skill, 'backFromTheDead', chanceScale, poisoned.has(caster.id))) continue;
+    for (const pet of fallen) reviveAlly(g, t, caster, pet, skill.revive, 'Back from the Dead');
+    break; // No more fallen allies, so other casters keep their cooldowns.
   }
 }
 
@@ -287,6 +321,8 @@ function resolveRound(g) {
 
   // 1. Status effects tick before anyone acts
   const stopped = new Set(), blinded = new Set(), weakened = new Set(), poisoned = new Set(), frostbitten = new Set();
+  // Held at the start of the round. Holds that land this round only start next round.
+  const held = new Set([...g.teams.blue, ...g.teams.red].filter(m => m.pouncedBy !== null).map(m => m.id));
   for (const t of ['blue', 'red']) {
     for (const m of alive(g, t)) {
       m.flying = false;
@@ -376,6 +412,7 @@ function resolveRound(g) {
         continue;
       }
       m.pouncedBy = null;
+      held.delete(m.id);
       g.log(`${tag(g, t, m)} breaks free from ${hold}!`, 'ef');
     }
     if (stopped.has(m.id)) continue;
@@ -428,7 +465,8 @@ function resolveRound(g) {
     }
     const special = ['slam', ...Object.keys(HOLDS)].find(cast);
     const poisonedMiss = !special && poisoned.has(m.id) && random() < VENOM_ATTACK_MISS_CHANCE;
-    const dodged = !special && !poisonedMiss && target.petLevel === MAX_PET_LEVEL && random() < DODGE_CHANCE;
+    const dodge = target.ghost ? GHOST_DODGE : target.petLevel === MAX_PET_LEVEL ? DODGE_CHANCE : 0;
+    const dodged = !special && !poisonedMiss && dodge > 0 && random() < dodge;
     const landed = !poisonedMiss && !dodged;
     const meal = m.eatUntil >= g.round && skills.eat ? skills.eat.multiplier : 1;
     const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * meal * (ranged ?? 1) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
@@ -510,5 +548,8 @@ function resolveRound(g) {
       g.events.push({type: 'effect', id: member.id, kind});
     }
   }
-  for (const t of ['blue', 'red']) raiseTheDead(g, t);
+  for (const t of ['blue', 'red']) {
+    raiseTheDead(g, t);
+    backFromTheDead(g, t, weakened, poisoned, stopped, held);
+  }
 }

@@ -1,7 +1,7 @@
 // ===== SCREEN AND BUTTONS =====
 // Shows the game on the page and reacts to clicks. The fight rules are in battle.js.
 import './style.css';
-import {PERKS, PERK_SLOTS} from './config.js';
+import {PERKS, PERK_SLOTS, GHOST_HP} from './config.js';
 import {attackDamage, syncPerks, petName} from './battle.js';
 import {buyPerk, canRetryWave} from './campaign.js';
 import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
@@ -58,6 +58,10 @@ function creatureAbilities(c) {
   if (c.play) chips.push(['ab', `Play: ${percent(c.play.chance)} to recruit the opponent for this fight${cooldownLabel(c.play)}`]);
   if (c.flight) chips.push(['ab', `Flight: ${percent(c.flight.chance)} to rest for one round and heal 5/7/10 HP${cooldownLabel(c.flight)}`]);
   if (c.eat) chips.push(['ab', `Eat: ${percent(c.eat.chance)} for ×${c.eat.multiplier} damage for ${c.eat.rounds} rounds${cooldownLabel(c.eat)}`]);
+  if (c.backFromTheDead) {
+    const skill = c.backFromTheDead;
+    chips.push(['ab', `Back from the Dead: ${percent(skill.chance)} each round to revive all fallen allies at ${percent(skill.revive)} HP${cooldownLabel(skill)}. Returns once as a ghost with double HP, normal damage and 10% dodge.`]);
+  }
   if (c.shadowSlash) chips.push(['ab', `Shadow Slash: ${percent(c.shadowSlash.chance)} to hide, ${percent(c.shadowSlash.dodge)} dodge for ${c.shadowSlash.rounds} rounds${cooldownLabel(c.shadowSlash)}`]);
   if (c.meow) chips.push(['ab', `MEOW: ${percent(c.meow.chance)} to stun for ${c.meow.rounds} rounds${cooldownLabel(c.meow)}`]);
   if (c.tooCute) chips.push(['ab', `Too Cute: ${percent(c.tooCute.chance)} to make an attacker surrender once per wave`]);
@@ -169,6 +173,11 @@ function statusChips(t, m) {
   const fx = Object.entries(EFFECTS).filter(([effect]) => m[effect] > 0)
     .map(([effect, {name, style}]) => `<span class="chip ${style}">${name} ${m[effect]} left</span>`);
   if (m.homeTeam && m.homeTeam !== t) fx.push('<span class="chip ab">Friendly</span>');
+  if (m.ghost) fx.push('<span class="chip ab">Ghost · 2× HP · 10% dodge</span>');
+  if (c.backFromTheDead && abilitiesUnlocked(g, m) && m.hp > 0) {
+    const wait = (m.cooldowns.backFromTheDead ?? 0) - g.round - 1;
+    fx.push(`<span class="chip ab">Back from the Dead · ${wait > 0 ? wait + ' rounds left' : 'ready'}</span>`);
+  }
   if (inShadow(m)) fx.push(`<span class="chip ab">Shadow Slash · ${m.shadowUntil - g.round + 1} left</span>`);
   if (m.flying) fx.push('<span class="chip ab">Flight</span>');
   if (m.eatUntil > g.round) fx.push(`<span class="chip ab">Eat ×${c.eat?.multiplier} · ${m.eatUntil - g.round} left</span>`);
@@ -192,7 +201,7 @@ function renderTeam(t) {
     const name = esc(label(g, t, m));
     const fx = statusChips(t, m);
     const unlockNote = abilityUnlockNote(m, c);
-    const cls = ['mem', inShadow(m) ? 'in-shadow' : '', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
+    const cls = ['mem', m.ghost ? 'ghost' : '', inShadow(m) ? 'in-shadow' : '', m === front && g.round > 0 ? 'front' : '', m.hp <= 0 ? 'dead' : '', g.hits.has(m.id) ? 'hit' : ''].join(' ');
     return `<li class="${cls}" style="--rc:${rarityColor(c.rarity)}" ${reorder ? `draggable="true" data-order-team="${t}" data-order-id="${m.id}"` : ''}>
       <button type="button" class="info-btn" data-info="${m.id}" aria-label="What ${name} does">${portrait(m.name, c.rarity, m)}</button>
       <div><div class="nm">${name}${m.hp <= 0 ? ' (defeated)' : ''}</div>
@@ -402,6 +411,7 @@ function renderInfo() {
   const cpu = g.mode === 'cpu';
   const fx = statusChips(t, m);
   const unlockNote = abilityUnlockNote(m, c);
+  $('infoBody').classList.toggle('ghost', !!m.ghost);
   $('infoBody').classList.toggle('in-shadow', inShadow(m));
   $('infoBody').innerHTML = `
     <div class="info-top">
@@ -416,7 +426,7 @@ function renderInfo() {
     ${unlockNote ? `<p class="note">${unlockNote}</p>` : ''}
     <div class="info-list">${abilityChips(c) || '<p class="note">No special abilities. It just attacks.</p>'}</div>
     <h3>Right now</h3>
-    <div class="info-list">${m.hp <= 0 ? '<p class="note">Defeated.</p>' : fx.length ? fx.join('') : '<p class="note">No effects.</p>'}</div>`;
+    <div class="info-list">${m.hp <= 0 && !m.ghost ? '<p class="note">Defeated.</p>' : fx.length ? fx.join('') : '<p class="note">No effects.</p>'}</div>`;
 }
 function openInfo(id) {
   infoId = id;
@@ -746,9 +756,11 @@ function enterCpu() {
         m = {...m, petLevel: robotLevelCap(S.level)};
       }
       const name = evolvedName(m.name, m.petLevel);
-      const max = boosted(byName(name).hp, m.petLevel);
+      // Older saves used a ghost picture for defeated pets with zero HP.
+      const ghost = !!m.ghost && m.hp > 0;
+      const max = boosted(byName(name).hp, m.petLevel) * (ghost ? GHOST_HP : 1);
       const hp = stat(m.hp / m.max * max);
-      return {...battleState(max), ...m, name, max, hp};
+      return {...battleState(max), ...m, name, max, hp, ghost, ghostUsed: ghost || !!m.ghostUsed};
     });
     for (const t of ['blue', 'red']) g.teams[t] = restorePets(active[t], t);
     S.reserve = restorePets(active.reserve ?? []);
