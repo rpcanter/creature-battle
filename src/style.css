@@ -332,3 +332,28 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .u .fxi{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;min-height:18px;max-width:calc(var(--px) + 20px);font-size:13px;line-height:1}
 .u .fxi span{display:inline-flex;align-items:center;gap:1px;background:rgba(0,0,0,.55);border-radius:6px;padding:2px 3px}
 .u .fxi b{font-size:11px;color:#fff}
+/* Play a friend page (friend.html) */
+.friend{padding-block:20px;display:grid;gap:14px}
+.fbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.fbox h2{margin:0 0 6px;font-family:"Lilita One",sans-serif;font-weight:400;font-size:26px}
+.fbox p{margin:0 0 12px;color:var(--mute)}
+.frow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.friend input{font:inherit;font-weight:800;font-size:20px;letter-spacing:4px;text-transform:uppercase;width:5.5em;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#06140b;color:var(--ink)}
+.fstatus{margin:0;font-size:18px;font-weight:800;min-height:1.5em}
+.fscore{font-size:18px}.fscore b{font-size:26px;color:var(--gold)}.fscore span{color:var(--mute);font-size:15px}
+.lineup{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;counter-reset:pos}
+.lineup li{counter-increment:pos;display:flex;align-items:center;gap:10px;background:var(--panel2);border-left:6px solid var(--rc,var(--line));border-radius:10px;padding:6px 8px}
+.lineup li::before{content:counter(pos);font-weight:800;color:var(--gold);width:1.2em;text-align:center}
+.lineup img{width:40px;height:40px;image-rendering:pixelated}
+.lineup span{flex:1;display:flex;flex-direction:column;line-height:1.2}
+.lineup small{color:var(--rc);font-weight:800}
+.lineup button{min-height:40px;padding:0 12px}
+.empties{margin:0 0 12px;padding-left:20px;color:var(--mute);font-size:14px}
+.ftimer{color:var(--mute);font-weight:800}
+.fsides{display:flex;justify-content:space-between;font-weight:800;margin-bottom:6px}
+.fsides .b{color:var(--blue)}.fsides .r{color:var(--red)}
+.fnext{justify-content:center;margin-top:10px}
+.back-link{display:inline-flex;align-items:center;text-decoration:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.more-list a.more-link{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;color:inherit;font-weight:800;text-decoration:none}
+.more-list a.more-link:hover{background:var(--panel2)}

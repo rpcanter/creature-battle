@@ -1,0 +1,209 @@
+// ===== PLAY A FRIEND (test version) =====
+// The page for a live match against a friend. The room server (server/room.js)
+// spins the creatures and decides each battle. This page shows the spins, lets
+// you set your order, and then plays the battle the server sent: same teams and
+// same seed, so both players see exactly the same fight.
+import './style.css';
+import {FRIEND_SERVER, ROUND_MS} from './config.js';
+import {RULES_ID, setupBattle} from './match.js';
+import {nextRound} from './battle.js';
+import {useSeed} from './rng.js';
+import {renderStage, animateRound} from './stage.js';
+import {teamSpriteUrl} from './sprites.js';
+import {rarityColor} from './roster.js';
+import {esc} from './util.js';
+import * as sfx from './sound.js';
+
+const $ = id => document.getElementById(id);
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I, which look alike
+
+// On your own computer you can try a local server: friend.html?server=ws://127.0.0.1:8787
+const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+const SERVER = (local && new URLSearchParams(location.search).get('server')) || FRIEND_SERVER;
+
+let ws = null, side = '', code = '', spins = [], order = [], timer = null, countdown = null;
+
+function status(text) { $('status').textContent = text; }
+function show(part) {
+  $('lobby').hidden = part !== 'lobby';
+  $('draft').hidden = part !== 'draft';
+  $('fight').hidden = part !== 'fight';
+}
+const me = t => t === side ? 'You' : 'Your friend';
+
+function showScore(score) {
+  const friend = side === 'blue' ? 'red' : 'blue';
+  $('score').hidden = false;
+  $('score').innerHTML = `You <b>${score[side]}</b> · <b>${score[friend]}</b> Your friend` +
+    (score.draw ? ` <span>(${score.draw} draw${score.draw > 1 ? 's' : ''})</span>` : '');
+}
+
+function newCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  return Array.from(bytes, b => CODE_LETTERS[b % CODE_LETTERS.length]).join('');
+}
+
+function connect(roomCode, create, tries = 0) {
+  if (!SERVER) { status('Play a friend is not switched on yet: the room server still has to be set up.'); return; }
+  ws?.close();
+  code = roomCode;
+  status(create ? 'Making a room…' : 'Joining room ' + code + '…');
+  const socket = ws = new WebSocket(`${SERVER}/room/${code}?create=${create ? 1 : 0}&rules=${RULES_ID}`);
+  socket.onmessage = event => {
+    const msg = JSON.parse(event.data);
+    // a room code that is already in use: try another one
+    if (msg.t === 'error' && msg.reason === 'taken' && tries < 3) { connect(newCode(), true, tries + 1); return; }
+    handle(msg);
+  };
+  socket.onclose = () => {
+    if (ws !== socket) return; // replaced by a newer connection
+    ws = null;
+    stopBattle();
+    show('lobby');
+    if (!$('status').dataset.keep) status('The connection was lost. Make or join a room to play again.');
+    delete $('status').dataset.keep;
+  };
+}
+function send(msg) { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg)); }
+
+const ERRORS = {
+  'no-room': 'There is no room with that code. Check the code with your friend.',
+  full: 'That room already has two players.',
+  taken: 'Could not make a room. Please try again.',
+  version: 'Your game is a different version from the server. Reload the page (Ctrl+F5) and try again.',
+};
+
+function handle(msg) {
+  if (msg.t === 'error') {
+    $('status').dataset.keep = '1';
+    status(ERRORS[msg.reason] ?? 'Something went wrong.');
+  } else if (msg.t === 'joined') {
+    side = msg.side;
+    if (side === 'blue') status(`Your room code is ${code}. Send it to your friend, and keep this page open.`);
+    else status('You joined! Getting your spins…');
+    $('lobby').hidden = true;
+  } else if (msg.t === 'left') {
+    side = 'blue';
+    stopBattle();
+    show('none');
+    $('score').hidden = true;
+    status(`Your friend left. A friend can join again with code ${code}.`);
+  } else if (msg.t === 'draft') {
+    startDraft(msg);
+  } else if (msg.t === 'friendReady') {
+    status(order.length && $('ready').disabled ? 'Your friend is ready too. Starting…' : 'Your friend is ready!');
+  } else if (msg.t === 'battle') {
+    playBattle(msg);
+  }
+}
+
+// ===== DRAFT =====
+function startDraft(msg) {
+  spins = msg.spins;
+  order = spins.map((s, i) => s.name ? i : -1).filter(i => i >= 0);
+  $('draftTitle').textContent = 'Battle ' + msg.battle;
+  $('ready').disabled = false;
+  showScore(msg.score);
+  show('draft');
+  status(msg.battle === 1 ? 'Your friend is here. Set your order!' : 'Set your order for the next battle.');
+  renderLineup();
+  $('empties').innerHTML = spins.filter(s => !s.name).map(s =>
+    `<li><b style="color:${rarityColor(s.rarity)}">${s.rarity}, Class ${s.cls}:</b> No creature has been assigned to this rarity and class yet.</li>`).join('');
+  let left = msg.seconds;
+  clearInterval(countdown);
+  const tick = () => { $('timer').textContent = left > 0 ? `${left} s left` : ''; left--; if (left < 0) clearInterval(countdown); };
+  tick();
+  countdown = setInterval(tick, 1000);
+}
+
+function renderLineup() {
+  $('lineup').innerHTML = order.map((i, n) => {
+    const s = spins[i];
+    return `<li style="--rc:${rarityColor(s.rarity)}">
+      <img src="${teamSpriteUrl(s.name, side)}" alt=""><span><b>${esc(s.name)}</b><small>${s.rarity}</small></span>
+      <button type="button" data-move="${n}" data-by="-1" ${n === 0 ? 'disabled' : ''} aria-label="Move ${esc(s.name)} up">▲</button>
+      <button type="button" data-move="${n}" data-by="1" ${n === order.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(s.name)} down">▼</button>
+    </li>`;
+  }).join('') || '<li>Every spin was empty this time, so you have no creatures for this battle.</li>';
+  for (const b of $('lineup').querySelectorAll('[data-move]')) b.disabled ||= $('ready').disabled;
+}
+
+$('lineup').addEventListener('click', event => {
+  const b = event.target.closest('[data-move]');
+  if (!b || $('ready').disabled) return;
+  const n = Number(b.dataset.move), to = n + Number(b.dataset.by);
+  [order[n], order[to]] = [order[to], order[n]];
+  sfx.click();
+  renderLineup();
+});
+
+$('ready').onclick = () => {
+  $('ready').disabled = true;
+  renderLineup();
+  send({t: 'ready', order});
+  status('Waiting for your friend to be ready…');
+};
+
+// ===== BATTLE =====
+function stopBattle() {
+  clearInterval(timer);
+  clearInterval(countdown);
+  timer = null;
+  useSeed(null);
+}
+
+function playBattle(msg) {
+  stopBattle();
+  show('fight');
+  $('timer').textContent = '';
+  $('next').hidden = true;
+  $('banner').className = 'banner';
+  $('blueName').textContent = me('blue') + ' (Blue)';
+  $('redName').textContent = me('red') + ' (Red)';
+  status('Battle ' + msg.battle + '!');
+  const g = setupBattle(msg.blue, msg.red, msg.seed);
+  renderStage(g, $('stage'));
+  const round = () => {
+    nextRound(g);
+    renderStage(g, $('stage'));
+    animateRound(g, ROUND_MS);
+    if (g.over) finish(g, msg);
+  };
+  if (g.over) finish(g, msg);
+  else { timer = setInterval(round, ROUND_MS); round(); }
+}
+
+function finish(g, msg) {
+  stopBattle();
+  // The server decided the winner. If this screen got something else, the two
+  // games are different versions.
+  if (g.result !== msg.result) status('This screen and the server disagree about the winner. Reload the page (Ctrl+F5).');
+  const ban = $('banner');
+  if (msg.result === 'draw') { ban.textContent = "It's a draw!"; sfx.draw(); }
+  else { ban.textContent = msg.result === side ? 'You win!' : 'Your friend wins!'; (msg.result === side ? sfx.win : sfx.lose)(); }
+  ban.className = 'banner on ' + (msg.result === 'draw' ? '' : msg.result);
+  showScore(msg.score);
+  if (msg.over) {
+    const friend = side === 'blue' ? 'red' : 'blue';
+    const verdict = msg.score[side] > msg.score[friend] ? 'You won the match!' : msg.score[side] < msg.score[friend] ? 'Your friend won the match.' : 'The match is a draw.';
+    status(verdict + ' Press Play again for a rematch.');
+  }
+  $('next').textContent = msg.over ? 'Play again' : 'Next battle';
+  $('next').hidden = false;
+}
+
+$('next').onclick = () => {
+  $('next').hidden = true;
+  send({t: 'next'});
+  status('Waiting for your friend…');
+};
+
+// ===== LOBBY =====
+$('make').onclick = () => connect(newCode(), true);
+$('joinForm').onsubmit = event => {
+  event.preventDefault();
+  const typed = $('code').value.trim().toUpperCase();
+  if (!/^[A-Z2-9]{4}$/.test(typed)) { status('A room code has 4 letters or numbers.'); return; }
+  connect(typed, false);
+};
+if (!SERVER) status('Play a friend is not switched on yet: the room server still has to be set up.');

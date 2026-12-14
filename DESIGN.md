@@ -580,3 +580,27 @@ of each combat round, capped at maximum HP. It cannot revive a defeated pet.
 -   Unlocking level 3 abilities costs 175 coins (18 defeated creatures without sales) for one
     pet. Is that too slow?
 -   Should "Calvary" be "Cavalry"?
+
+## 13. Play a friend (test version)
+
+A live match against a friend, each on their own computer or phone. Open it from
+**More → Play a friend (test)**.
+
+-   One player presses **Make a room** and gets a 4-letter code. The friend types
+    the code and presses **Join**. There are no accounts, no chat and no names:
+    the players are just "You" and "Your friend".
+-   **Draft:** before every battle each player gets 5 spins (`MATCH_SPINS`) with
+    the normal wheel odds. The room server spins, so nobody can fake a lucky spin.
+    An empty pool stays empty, with the usual message.
+-   **Order:** each player puts their creatures in fighting order and presses
+    **Ready**. After 60 seconds (`ORDER_SECONDS`) the battle starts anyway.
+-   **Battle:** a Free battle: every ability works and pets are level 0. The host
+    is Blue and the friend is Red on both screens. Rounds take 1.5 seconds; there
+    is no speed-up or Skip, so both players watch together.
+-   Both screens show exactly the same battle: the server sends both teams and a
+    random seed, and the same seed always plays out the same way (`src/rng.js`).
+    The server also plays the battle itself to decide the winner.
+-   **Match:** first to 2 battle wins (`MATCH_WINS`), at most 5 battles because
+    draws don't count. Then **Play again** starts a rematch.
+-   If a friend leaves, the match stops and the other player keeps the room code
+    for a new friend.
