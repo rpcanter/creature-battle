@@ -32,6 +32,11 @@ Admin pets equip automatically if there is space. Otherwise use **Swap with** in
 Ranged works from level 0. Level 3 unlocks other abilities. Use **Set wave** or **Spawn coins** before battle. Pause to switch saves. Each match keeps its own
 spawning setting and progress in the same browser.
 
+In **Creatures**, use **Add all to Blue**, **Add all to Red** or **Add all to both**
+in Free battle. Existing pets stay in front. Rarity filters do not limit this action.
+In Admin runs, add all to Blue at the selected level. Extra pets enter reserve.
+The base Dragon stays at level 2 or below so you get all three forms.
+
 ## Where things are
 
 | I want to change… | File |

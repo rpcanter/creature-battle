@@ -13,6 +13,11 @@ export const campaignRoster = ROSTER.filter(c => c.rarity !== 'Admin');
 export const wheelRoster = campaignRoster.filter(c => !DRAGON_EVOLUTIONS.includes(c.name));
 export const rarityColor = r => ALL_RARITIES.find(x => x.n === r).c;
 
+// Use the picker order, including manual-only creatures and both Dragon forms.
+export function rosterByRarity() {
+  return ALL_RARITIES.flatMap(r => ROSTER.filter(c => c.rarity === r.n));
+}
+
 // Copies keep each spin's drawing angles independent in a multi-spin.
 export function classesFor(rarity, pool = wheelRoster) {
   const hasFourth = pool.some(c => c.rarity === rarity && c.cls === 4);

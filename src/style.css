@@ -97,6 +97,9 @@ ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .card .add{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
 .card .add button{min-height:40px;font-size:14px;color:#fff}
 .card .add .ab{background:#2e4f9a}.card .add .ar{background:#9a2e2e}
+#allBlue{background:#2e4f9a;color:white}
+#allRed{background:#9a2e2e;color:white}
+#bulkResult:not(:empty){margin-bottom:10px;color:var(--gold)}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .filters button{min-height:36px;font-size:14px;padding:0 12px;background:transparent;border:2px solid var(--line)}
 .filters button[aria-pressed=true]{background:var(--line)}

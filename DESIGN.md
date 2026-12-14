@@ -284,7 +284,8 @@ Current Freeze creatures:
 
 - **Play** replaces the attack and moves the opponent to the back of the
   caster's line for the fight. Each creature can switch sides once.
-  Original lineups return on reset or before the next fight.
+  Recruits attack their former team when they reach the front, or from
+  second place with Ranged. Original lineups return on reset or before the next fight.
 - **Flight** gives a wounded leader a turn on a branch. It cannot attack.
   Basic hits can still land but opposing attack abilities are blocked.
   It heals 5/7/10 HP at levels 3/4/5 (5 in Free battle). Hawk, Eagle,
@@ -367,6 +368,10 @@ The creature picker should:
 -   Show its class if one has been assigned.
 -   Allow a creature to be added to Blue or Red.
 -   Allow an individual creature to be removed from a team.
+-   Add all appends one of every species to Blue, Red or both in Free battle.
+    Use Common through Eternal, then Admin, retaining roster order within
+    each rarity. In Admin runs only Blue can take the full roster. Overflow
+    goes to reserve. Base Dragon is capped at level 2 to keep all three forms.
 
 The wheel interface should:
 

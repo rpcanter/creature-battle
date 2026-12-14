@@ -10,7 +10,7 @@ import {
   FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, EFFECTS, WAVE_SPINS, TEAM_LIMIT, PET_BOOST,
   UPGRADE_COST, MAX_PET_LEVEL, ELIMINATION_COINS, LOSS_COINS, ABILITY_PET_LEVEL,
 } from './config.js';
-import {campaignRoster, classesFor, ROSTER, rosterProblems, byName, wheelRoster, rarityColor} from './roster.js';
+import {rosterByRarity, campaignRoster, classesFor, ROSTER, rosterProblems, byName, wheelRoster, rarityColor} from './roster.js';
 import {
   TN, restoreLineups, createGame, newMember, evolvedName, boosted, battleState, resetFight, nextRound,
   alive, label, tag, abilitiesUnlocked, thornsDamage,
@@ -310,6 +310,7 @@ function render() {
   renderStage(g, $('stage'));
   renderInfo(); // keep an open info card current during a battle
   g.hits.clear();
+  renderBulkPicker();
   $('roundLbl').textContent = 'Round ' + g.round;
   const cpu = g.mode === 'cpu';
   const ready = g.teams.blue.length && g.teams.red.length && (!cpu || (S.run && !S.choosingLives));
@@ -958,6 +959,42 @@ function foldCreatureGuide() {
   $('creatureGuide').open = g.mode === 'free';
 
 }
+
+function renderBulkPicker() {
+  const free = canEdit() && !S.spinning;
+  $('bulkPicker').hidden = !free && !(canManage() && S.run.testing);
+  $('allRed').hidden = $('allBoth').hidden = !free;
+  $('bulkHint').textContent = `One of each · Common → Admin · ${ROSTER.length} creatures` +
+    (free ? '' : ' · Extras go to reserve. Dragon stays below level 3 to prevent evolution.');
+  $('bulkResult').textContent = '';
+}
+
+function addFullRoster(side) {
+  const free = canEdit() && !S.spinning;
+  if (!free && !(canManage() && S.run.testing && side === 'blue')) return;
+  const roster = rosterByRarity();
+  const teams = side === 'both' ? ['blue', 'red'] : [side];
+  const before = S.reserve.length;
+  for (const team of teams) {
+    for (const pet of roster) {
+      if (free) g.teams[team].push(newMember(g, pet.name));
+      else {
+        const level = Number($('spawnLevel').value);
+        // Keep the original Dragon alongside Ice Dragon and Fire Dragon.
+        const petLevel = pet.name === 'Dragon' ? Math.min(level, ABILITY_PET_LEVEL - 1) : level;
+        spawnPet(g, S.run, S.reserve, pet.name, petLevel);
+      }
+    }
+  }
+  render();
+  const extra = S.reserve.length - before;
+  $('bulkResult').textContent = `Added ${roster.length} to ${side === 'both' ? 'each team' : TN[side]}.` +
+    (extra ? ` ${extra} went to reserve.` : '');
+}
+
+$('allBlue').onclick = () => addFullRoster('blue');
+$('allRed').onclick = () => addFullRoster('red');
+$('allBoth').onclick = () => addFullRoster('both');
 
 function renderPicker() {
   $('filters').innerHTML = ['All', ...ALL_RARITIES.map(r => r.n)]
