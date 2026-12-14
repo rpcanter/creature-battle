@@ -1,0 +1,12 @@
+{
+  "name": "creature-battle-rooms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node deploy.js dev",
+    "deploy": "node deploy.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
