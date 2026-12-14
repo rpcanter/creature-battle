@@ -328,7 +328,7 @@ it is dodged or missed).
     Once per fight, an unlocked owner survives lethal damage as a translucent
     ghost with twice its normal max HP, full damage and 10% basic attack
     dodge. This replaces level 5 dodge. The ghost can fight and use abilities.
-    Only its final defeat awards coins. Surrender skips ghost form.
+    Only its final defeat awards coins. Surrender skips ghost form. If a pet also has Rebirth, it uses Rebirth first.
 -   **Rebirth:** the first time the creature is defeated, it comes back
     with that share of its HP.
 -   **Blizzard:** Frostbite on the whole enemy team: 1 damage a round

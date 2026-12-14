@@ -1,10 +1,20 @@
-import {afterEach, expect, it, vi} from 'vitest';
+import {beforeEach, afterEach, expect, it, vi} from 'vitest';
 import {createGame, newMember, nextRound, resetFight, syncPerks, attackDamage} from '../src/battle.js';
 import {byName, wheelRoster} from '../src/roster.js';
 import {checkRosterText} from '../tools/roster-plugin.js';
 
 const peanut = byName('Peanut');
-afterEach(() => vi.restoreAllMocks());
+// Test fixed settings independently of changes made in the local roster editor.
+const original = {...peanut};
+beforeEach(() => {
+  delete peanut.rebirth;
+  peanut.backFromTheDead = {chance: 0.2, revive: 0.5, cooldown: 5};
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  delete peanut.rebirth;
+  Object.assign(peanut, original);
+});
 
 function setup(level = 3, roll = 0.1) {
   vi.spyOn(Math, 'random').mockReturnValue(roll);
@@ -102,4 +112,25 @@ it('does not give a locked pet a ghost life', () => {
   nextRound(g);
   expect(pet.hp).toBe(0);
   expect(pet.ghost).toBe(false);
+});
+
+it('uses Rebirth first, then one ghost life and only pays for the final defeat', () => {
+  peanut.rebirth = 0.25;
+  peanut.backFromTheDead = {chance: 0.3, revive: 0.5, cooldown: 30};
+  const g = setup(), pet = g.teams.blue[2];
+  const max = pet.max;
+  g.onDefeat = vi.fn();
+  pet.hp = pet.burn = 1;
+  nextRound(g);
+  expect(pet.hp).toBe(Math.floor(max / 4));
+  expect(pet.ghost).toBe(false);
+  pet.hp = pet.burn = 1;
+  nextRound(g);
+  expect(pet.hp).toBe(max * 2);
+  expect(pet.ghost).toBe(true);
+  expect(g.onDefeat).not.toHaveBeenCalled();
+  pet.hp = pet.burn = 1;
+  nextRound(g);
+  expect(pet.hp).toBe(0);
+  expect(g.onDefeat).toHaveBeenCalledOnce();
 });
