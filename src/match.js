@@ -47,7 +47,9 @@ function fingerprint(text) {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(36);
 }
-// Sorted, so every bundler lists the settings in the same order.
-const settings = JSON.stringify(Object.keys(config).sort().map(key => [key, config[key]]),
+// Sorted, so every bundler lists the settings in the same order. The server's own
+// address is left out: it is set after the server is deployed and changes no rule.
+export const fingerprintKeys = Object.keys(config).filter(key => key !== 'FRIEND_SERVER').sort();
+const settings = JSON.stringify(fingerprintKeys.map(key => [key, config[key]]),
   (key, value) => value instanceof Set ? [...value] : value);
 export const RULES_ID = fingerprint(JSON.stringify(data) + settings);

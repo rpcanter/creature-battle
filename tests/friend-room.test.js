@@ -1,7 +1,7 @@
 // Tests for a Play a friend room (server/room.js), with pretend players.
 import {it, expect, afterEach} from 'vitest';
 import {Room} from '../server/room.js';
-import {RULES_ID, playOut, spinCreature, setupBattle} from '../src/match.js';
+import {RULES_ID, playOut, spinCreature, setupBattle, fingerprintKeys} from '../src/match.js';
 import {RARITIES, MATCH_SPINS, MATCH_WINS} from '../src/config.js';
 import {wheelRoster} from '../src/roster.js';
 import {nextRound} from '../src/battle.js';
@@ -132,4 +132,10 @@ it('shows the same battle on screen as the server decided', () => {
 it('a team with no creatures loses', () => {
   expect(playOut(['Rat'], [], 1)).toBe('blue');
   expect(playOut([], [], 1)).toBe('draw');
+});
+
+it('leaves the server address out of the version check', () => {
+  // Setting FRIEND_SERVER after deploying must not make the server turn everyone away
+  expect(fingerprintKeys).not.toContain('FRIEND_SERVER');
+  expect(fingerprintKeys).toContain('ROUND_MS');
 });
