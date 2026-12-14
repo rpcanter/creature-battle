@@ -147,6 +147,15 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
 <details class="creature-guide" id="creatureGuide">
   <summary><h2>Creatures</h2><span id="guideHint"></span></summary>
   <div class="filters" id="filters"></div>
+  <div id="bulkPicker" hidden>
+    <div class="match-fields">
+      <button type="button" id="allBlue">Add all to Blue</button>
+      <button type="button" id="allRed">Add all to Red</button>
+      <button type="button" id="allBoth">Add all to both</button>
+      <span class="note" id="bulkHint"></span>
+    </div>
+    <div role="status" id="bulkResult"></div>
+  </div>
   <div class="grid" id="picker"></div>
 </details>
 
