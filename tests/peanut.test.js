@@ -147,3 +147,14 @@ it('cannot revive allies while frozen or stunned', () => {
     vi.restoreAllMocks();
   }
 });
+
+it('cannot revive allies while held', () => {
+  const g = setup(3, 0.1);
+  const [first, , caster] = g.teams.blue;
+  first.hp = 0;
+  caster.pouncedBy = g.teams.red[0].id;
+  // the roll of 0.1 is below the escape chance, so Peanut stays held
+  nextRound(g);
+  expect(caster.pouncedBy).not.toBe(null);
+  expect(first.hp).toBe(0);
+});

@@ -214,8 +214,8 @@ function backFromTheDead(g, t, weakened, poisoned, stopped) {
   if (!fallen.length) return;
   for (const caster of alive(g, t)) {
     const skill = byName(caster.name).backFromTheDead;
-    // Frozen or stunned this round: no abilities, so no revival either
-    if (!skill || !abilitiesUnlocked(g, caster) || stopped.has(caster.id)) continue;
+    // Frozen, stunned or held this round: it can't act, so no revival either
+    if (!skill || !abilitiesUnlocked(g, caster) || stopped.has(caster.id) || caster.pouncedBy !== null) continue;
     const chanceScale = weakened.has(caster.id) ? 0.5 : 1;
     if (!activates(g, caster, skill, 'backFromTheDead', chanceScale, poisoned.has(caster.id))) continue;
     for (const pet of fallen) reviveAlly(g, t, caster, pet, skill.revive, 'Back from the Dead');
