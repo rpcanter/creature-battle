@@ -75,6 +75,18 @@ it('starts the battle anyway when the order timer runs out', () => {
   expect(last(guest, 'battle')).toBeTruthy();
 });
 
+it('uses the order on screen when the timer starts the battle', () => {
+  const {room, player, last, runTimers} = makeRoom();
+  const host = player('host'), guest = player('guest');
+  room.join(host, {create: true, rules: RULES_ID});
+  room.join(guest, {create: false, rules: RULES_ID});
+  const spins = last(host, 'draft').spins;
+  const mine = spins.map((s, i) => s.name ? i : -1).filter(i => i >= 0).reverse();
+  room.message(host, {t: 'order', order: mine}); // moved, but never pressed Ready
+  runTimers();
+  expect(last(host, 'battle').blue).toEqual(mine.map(i => spins[i].name));
+});
+
 it('ends the match at MATCH_WINS wins and can start a rematch', () => {
   const {room, player, last} = makeRoom();
   const host = player('host'), guest = player('guest');

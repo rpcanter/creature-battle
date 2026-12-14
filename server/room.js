@@ -59,7 +59,10 @@ export class Room {
   message(conn, msg) {
     const player = this.find(conn);
     if (!player || !msg || typeof msg !== 'object') return;
-    if (msg.t === 'ready' && this.phase === 'draft' && !player.ready) {
+    if (msg.t === 'order' && this.phase === 'draft' && !player.ready) {
+      // Each move is sent straight away, so the timer starts the battle with the order on screen
+      player.order = this.checkOrder(player, msg.order);
+    } else if (msg.t === 'ready' && this.phase === 'draft' && !player.ready) {
       player.order = this.checkOrder(player, msg.order);
       player.ready = true;
       for (const p of this.players) if (p !== player) this.send(p, {t: 'friendReady'});

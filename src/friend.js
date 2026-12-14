@@ -135,6 +135,7 @@ $('lineup').addEventListener('click', event => {
   [order[n], order[to]] = [order[to], order[n]];
   sfx.click();
   renderLineup();
+  send({t: 'order', order}); // so the timer uses this order too
 });
 
 $('ready').onclick = () => {
