@@ -10,8 +10,10 @@ import {nextRound} from './battle.js';
 import {useSeed} from './rng.js';
 import {renderStage, animateRound} from './stage.js';
 import {teamSpriteUrl} from './sprites.js';
-import {rarityColor} from './roster.js';
+import {byName, rarityColor} from './roster.js';
+import {abilityChips} from './ability-text.js';
 import {esc} from './util.js';
+import {createLog} from './battle-log.js';
 import * as sfx from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -20,6 +22,8 @@ const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I, which
 // On your own computer you can try a local server: friend.html?server=ws://127.0.0.1:8787
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const SERVER = (local && new URLSearchParams(location.search).get('server')) || FRIEND_SERVER;
+
+const log = createLog($('log'), $('logFilter'));
 
 let ws = null, side = '', code = '', spins = [], order = [], timer = null, countdown = null;
 
@@ -121,11 +125,13 @@ function startDraft(msg) {
 
 function renderLineup() {
   $('lineup').innerHTML = order.map((i, n) => {
-    const s = spins[i];
+    const s = spins[i], c = byName(s.name);
+    const chips = abilityChips(c) || '<span class="chip ab">No special abilities: it just attacks</span>';
     return `<li style="--rc:${rarityColor(s.rarity)}">
-      <img src="${teamSpriteUrl(s.name, side)}" alt=""><span><b>${esc(s.name)}</b><small>${s.rarity}</small></span>
+      <img src="${teamSpriteUrl(s.name, side)}" alt=""><span><b>${esc(s.name)}</b><small>${s.rarity} · ❤️ ${c.hp} HP · ⚔️ ${c.dmg} damage</small></span>
       <button type="button" data-move="${n}" data-by="-1" ${n === 0 ? 'disabled' : ''} aria-label="Move ${esc(s.name)} up">▲</button>
       <button type="button" data-move="${n}" data-by="1" ${n === order.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(s.name)} down">▼</button>
+      <div class="fchips">${chips}</div>
     </li>`;
   }).join('') || '<li>Every spin was empty this time, so you have no creatures for this battle.</li>';
   for (const b of $('lineup').querySelectorAll('[data-move]')) b.disabled ||= $('ready').disabled;
@@ -166,6 +172,9 @@ function playBattle(msg) {
   $('redName').textContent = me('red') + ' (Red)';
   status('Battle ' + msg.battle + '!');
   const g = setupBattle(msg.blue, msg.red, msg.seed);
+  g.log = (html, cls) => log(html, cls || 'hit'); // battle lines without a style are plain hits
+  $('log').innerHTML = '';
+  log(`Battle ${msg.battle}: ${me('blue')} (Blue) against ${me('red')} (Red)!`, 'win');
   renderStage(g, $('stage'));
   const round = () => {
     nextRound(g);
