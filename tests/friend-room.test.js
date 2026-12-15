@@ -24,7 +24,7 @@ function makeRoom() {
   const last = (conn, t) => inbox.get(conn).filter(m => m.t === t).at(-1);
   const runTimers = () => { for (const t of timers.splice(0)) if (t.on) t.fn(); };
   const wait = ms => { clock += ms; };
-  return {room, player, last, runTimers, inbox, wait};
+  return {room, player, last, runTimers, inbox, wait, timers};
 }
 
 it('lets a host make a room and one friend join', () => {
@@ -160,6 +160,23 @@ it('shows a returning player the battle so far', () => {
   wait(4500);
   room.join(again, {rules: RULES_ID, rejoin: token});
   expect(last(again, 'battle')).toEqual({...battle, elapsed: 4500, watched: false});
+});
+
+it('tells a player who comes back that their friend left while both were away', () => {
+  const {room, player, last, timers} = makeRoom();
+  const host = player('host'), guest = player('guest'), again = player('again');
+  room.join(host, {create: true, rules: RULES_ID});
+  room.join(guest, {create: false, rules: RULES_ID});
+  const {token} = last(guest, 'joined');
+  room.leave(host);
+  const hostGone = timers.at(-1);
+  room.leave(guest);
+  hostGone.fn(); // only the host's minute runs out
+  room.join(again, {rules: RULES_ID, rejoin: token});
+  expect(last(again, 'joined').side).toBe('blue');
+  expect(last(again, 'left')).toBeTruthy();
+  expect(last(again, 'draft')).toBeUndefined();
+  expect(room.players).toHaveLength(1);
 });
 
 it('lets a friend join while the host is briefly away', () => {

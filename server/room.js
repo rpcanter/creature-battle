@@ -77,6 +77,11 @@ export class Room {
 
   // Sends a returning player what they missed: their draft, or the battle so far.
   catchUp(player) {
+    if (player.missedLeft) {
+      player.missedLeft = false;
+      this.send(player, {t: 'left'});
+      return;
+    }
     if (this.phase === 'draft') {
       const seconds = Math.max(0, Math.round((this.draftEndsAt - this.now()) / 1000));
       this.send(player, {t: 'draft', battle: this.battle, spins: player.spins, score: this.score, seconds,
@@ -91,7 +96,12 @@ export class Room {
     this.players = this.players.filter(p => p !== player);
     this.reset();
     // The match can't go on alone. The one left over waits as host for a new friend.
-    for (const p of this.players) { p.side = 'blue'; this.send(p, {t: 'left'}); }
+    // If they are away themselves, they get the news when they come back.
+    for (const p of this.players) {
+      p.side = 'blue';
+      if (p.conn) this.send(p, {t: 'left'});
+      else p.missedLeft = true;
+    }
   }
 
   message(conn, msg) {
