@@ -31,7 +31,9 @@ export class GameRoom {
     const url = new URL(request.url);
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();
-    const joined = this.room.join(server, {create: url.searchParams.get('create') === '1', rules: url.searchParams.get('rules')});
+    const joined = this.room.join(server, {
+      create: url.searchParams.get('create') === '1', rules: url.searchParams.get('rules'), rejoin: url.searchParams.get('rejoin'),
+    });
     if (!joined) server.close(1000, 'refused');
     else {
       server.addEventListener('message', event => {

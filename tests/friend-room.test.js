@@ -13,15 +13,18 @@ afterEach(() => useSeed(null));
 
 function makeRoom() {
   const inbox = new Map(), timers = [];
+  let clock = 0;
   const room = new Room({
     send: (conn, msg) => inbox.get(conn).push(msg),
-    later: (fn) => { const t = {fn, on: true}; timers.push(t); return () => { t.on = false; }; },
+    later: (fn, ms) => { const t = {fn, ms, on: true}; timers.push(t); return () => { t.on = false; }; },
     seed: () => 42,
+    now: () => clock,
   });
   const player = (name) => { inbox.set(name, []); return name; };
   const last = (conn, t) => inbox.get(conn).filter(m => m.t === t).at(-1);
   const runTimers = () => { for (const t of timers.splice(0)) if (t.on) t.fn(); };
-  return {room, player, last, runTimers, inbox};
+  const wait = ms => { clock += ms; };
+  return {room, player, last, runTimers, inbox, wait};
 }
 
 it('lets a host make a room and one friend join', () => {
@@ -106,14 +109,68 @@ it('ends the match at MATCH_WINS wins and can start a rematch', () => {
   expect(last(host, 'draft').score).toEqual({blue: 0, red: 0, draw: 0});
 });
 
-it('tells the other player when their friend leaves', () => {
-  const {room, player, last} = makeRoom();
+it('keeps a dropped player\'s place for a while, then tells the other they left', () => {
+  const {room, player, last, runTimers} = makeRoom();
   const host = player('host'), guest = player('guest');
   room.join(host, {create: true, rules: RULES_ID});
   room.join(guest, {create: false, rules: RULES_ID});
   room.leave(host);
+  expect(last(guest, 'away').seconds).toBe(60);
+  expect(room.players).toHaveLength(2);
+  expect(last(guest, 'left')).toBeUndefined();
+  runTimers(); // RECONNECT_SECONDS later (the draft timer also runs, starting the battle)
   expect(last(guest, 'left')).toBeTruthy();
   expect(room.players).toHaveLength(1);
+});
+
+it('lets a dropped player come back to their draft with the order they set', () => {
+  const {room, player, last, wait} = makeRoom();
+  const host = player('host'), guest = player('guest'), again = player('again'), stranger = player('stranger');
+  room.join(host, {create: true, rules: RULES_ID});
+  room.join(guest, {create: false, rules: RULES_ID});
+  const {token} = last(guest, 'joined');
+  const spins = last(guest, 'draft').spins;
+  const mine = spins.map((s, i) => s.name ? i : -1).filter(i => i >= 0).reverse();
+  room.message(guest, {t: 'order', order: mine});
+  room.leave(guest);
+  wait(20000);
+  expect(room.join(stranger, {rules: RULES_ID, rejoin: 'wrong'})).toBe(false);
+  expect(last(stranger, 'error').reason).toBe('expired');
+  expect(room.join(again, {rules: RULES_ID, rejoin: token})).toBe(true);
+  expect(last(again, 'joined')).toEqual({t: 'joined', side: 'red', token});
+  expect(last(host, 'back')).toBeTruthy();
+  const draft = last(again, 'draft');
+  expect(draft.spins).toEqual(spins);
+  expect(draft.order).toEqual(mine);
+  expect(draft.seconds).toBe(40);
+  // the match goes on with the new connection
+  room.message(again, {t: 'ready'}); room.message(host, {t: 'ready'});
+  expect(last(again, 'battle').red).toEqual(mine.map(i => spins[i].name));
+});
+
+it('shows a returning player the battle so far', () => {
+  const {room, player, last, wait} = makeRoom();
+  const host = player('host'), guest = player('guest'), again = player('again');
+  room.join(host, {create: true, rules: RULES_ID});
+  room.join(guest, {create: false, rules: RULES_ID});
+  const {token} = last(host, 'joined');
+  room.message(host, {t: 'ready'}); room.message(guest, {t: 'ready'});
+  const battle = last(guest, 'battle');
+  room.leave(host);
+  wait(4500);
+  room.join(again, {rules: RULES_ID, rejoin: token});
+  expect(last(again, 'battle')).toEqual({...battle, elapsed: 4500, watched: false});
+});
+
+it('lets a friend join while the host is briefly away', () => {
+  const {room, player, last} = makeRoom();
+  const host = player('host'), guest = player('guest'), again = player('again');
+  room.join(host, {create: true, rules: RULES_ID});
+  const {token} = last(host, 'joined');
+  room.leave(host);
+  expect(room.join(guest, {create: false, rules: RULES_ID})).toBe(true);
+  room.join(again, {rules: RULES_ID, rejoin: token});
+  expect(last(again, 'draft').battle).toBe(1);
 });
 
 it('spins with the normal wheel and never swaps in another creature', () => {

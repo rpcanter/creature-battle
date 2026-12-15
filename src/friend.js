@@ -23,6 +23,39 @@ const SERVER = (local && new URLSearchParams(location.search).get('server')) || 
 
 let ws = null, side = '', code = '', spins = [], order = [], timer = null, countdown = null;
 
+// ===== COMING BACK AFTER A DROPPED CONNECTION =====
+// The server keeps a dropped player's place for a minute. This tab remembers the
+// room and its secret token, so a reload or a phone waking up can rejoin.
+const SAVE = 'creatureBattle.friendRoom';
+const RETRIES = 15; // about a minute of tries
+let refused = false, retries = 0, retryTimer = null;
+function saved() {
+  try { return JSON.parse(sessionStorage.getItem(SAVE)); } catch { return null; }
+}
+function remember(token) {
+  try { sessionStorage.setItem(SAVE, JSON.stringify({code, token})); } catch { /* storage blocked: no rejoin */ }
+}
+function forget() {
+  try { sessionStorage.removeItem(SAVE); } catch { /* nothing saved */ }
+}
+function rejoin() {
+  const room = saved();
+  if (!room || refused || ws) return false;
+  clearTimeout(retryTimer);
+  connect(room.code, false, 0, room.token);
+  return true;
+}
+// A phone that wakes up tries straight away instead of waiting for the next try
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && retries) rejoin();
+});
+function startOver() {
+  clearTimeout(retryTimer);
+  forget();
+  refused = false;
+  retries = 0;
+}
+
 function status(text) { $('status').textContent = text; }
 function show(part) {
   $('lobby').hidden = part !== 'lobby';
@@ -43,22 +76,32 @@ function newCode() {
   return Array.from(bytes, b => CODE_LETTERS[b % CODE_LETTERS.length]).join('');
 }
 
-function connect(roomCode, create, tries = 0) {
+// token: rejoin with this player's secret token after a dropped connection
+function connect(roomCode, create, tries = 0, token = '') {
   if (!SERVER) { status('Play a friend is not switched on yet: the room server still has to be set up.'); return; }
   ws?.close();
   code = roomCode;
-  status(create ? 'Making a room…' : 'Joining room ' + code + '…');
-  const socket = ws = new WebSocket(`${SERVER}/room/${code}?create=${create ? 1 : 0}&rules=${RULES_ID}`);
+  status(token ? 'The connection was lost. Reconnecting…' : create ? 'Making a room…' : 'Joining room ' + code + '…');
+  const rejoining = token ? `&rejoin=${encodeURIComponent(token)}` : '';
+  const socket = ws = new WebSocket(`${SERVER}/room/${code}?create=${create ? 1 : 0}&rules=${RULES_ID}${rejoining}`);
   socket.onmessage = event => {
     const msg = JSON.parse(event.data);
     // a room code that is already in use: try another one
     if (msg.t === 'error' && msg.reason === 'taken' && tries < 3) { connect(newCode(), true, tries + 1); return; }
+    if (msg.t === 'error') { refused = true; if (msg.reason === 'expired') forget(); }
     handle(msg);
   };
   socket.onclose = () => {
     if (ws !== socket) return; // replaced by a newer connection
     ws = null;
     stopBattle();
+    // Dropped in the middle of a match: try to get back in
+    if (!refused && saved() && retries < RETRIES) {
+      retries++;
+      status('The connection was lost. Reconnecting…');
+      retryTimer = setTimeout(rejoin, Math.min(1000 * retries, 5000));
+      return;
+    }
     show('lobby');
     if (!$('status').dataset.keep) status('The connection was lost. Make or join a room to play again.');
     delete $('status').dataset.keep;
@@ -71,6 +114,7 @@ const ERRORS = {
   full: 'That room already has two players.',
   taken: 'Could not make a room. Please try again.',
   version: 'Your game is a different version from the server. Reload the page (Ctrl+F5) and try again.',
+  expired: 'The match ended while you were away. Make or join a room to play again.',
 };
 
 function handle(msg) {
@@ -79,6 +123,8 @@ function handle(msg) {
     status(ERRORS[msg.reason] ?? 'Something went wrong.');
   } else if (msg.t === 'joined') {
     side = msg.side;
+    retries = 0;
+    remember(msg.token);
     if (side === 'blue') status(`Your room code is ${code}. Send it to your friend, and keep this page open.`);
     else status('You joined! Getting your spins…');
     $('lobby').hidden = true;
@@ -90,6 +136,10 @@ function handle(msg) {
     status(`Your friend left. A friend can join again with code ${code}.`);
   } else if (msg.t === 'draft') {
     startDraft(msg);
+  } else if (msg.t === 'away') {
+    status(`Your friend's connection dropped. Waiting up to ${msg.seconds} s for them to come back…`);
+  } else if (msg.t === 'back') {
+    status('Your friend is back!');
   } else if (msg.t === 'friendReady') {
     status(order.length && $('ready').disabled ? 'Your friend is ready too. Starting…' : 'Your friend is ready!');
   } else if (msg.t === 'battle') {
@@ -100,12 +150,14 @@ function handle(msg) {
 // ===== DRAFT =====
 function startDraft(msg) {
   spins = msg.spins;
-  order = spins.map((s, i) => s.name ? i : -1).filter(i => i >= 0);
+  // After a dropped connection the server sends back the order already set
+  order = msg.order ?? spins.map((s, i) => s.name ? i : -1).filter(i => i >= 0);
   $('draftTitle').textContent = 'Battle ' + msg.battle;
-  $('ready').disabled = false;
+  $('ready').disabled = Boolean(msg.ready);
   showScore(msg.score);
   show('draft');
-  status(msg.battle === 1 ? 'Your friend is here. Set your order!' : 'Set your order for the next battle.');
+  if (msg.ready) status('Waiting for your friend to be ready…');
+  else status(msg.battle === 1 ? 'Your friend is here. Set your order!' : 'Set your order for the next battle.');
   renderLineup();
   $('empties').innerHTML = spins.filter(s => !s.name).map(s =>
     `<li><b style="color:${rarityColor(s.rarity)}">${s.rarity}, Class ${s.cls}:</b> No creature has been assigned to this rarity and class yet.</li>`).join('');
@@ -163,6 +215,9 @@ function playBattle(msg) {
   $('redName').textContent = me('red') + ' (Red)';
   status('Battle ' + msg.battle + '!');
   const g = setupBattle(msg.blue, msg.red, msg.seed);
+  // Back after a dropped connection: skip the rounds already played
+  const missed = Math.floor((msg.elapsed ?? 0) / ROUND_MS);
+  for (let i = 0; i < missed && !g.over; i++) nextRound(g);
   renderStage(g, $('stage'));
   const round = () => {
     nextRound(g);
@@ -191,6 +246,7 @@ function finish(g, msg) {
   }
   $('next').textContent = msg.over ? 'Play again' : 'Next battle';
   $('next').hidden = false;
+  if (msg.watched) $('next').click(); // pressed before the connection dropped
 }
 
 $('next').onclick = () => {
@@ -200,11 +256,13 @@ $('next').onclick = () => {
 };
 
 // ===== LOBBY =====
-$('make').onclick = () => connect(newCode(), true);
+$('make').onclick = () => { startOver(); connect(newCode(), true); };
 $('joinForm').onsubmit = event => {
   event.preventDefault();
   const typed = $('code').value.trim().toUpperCase();
   if (!/^[A-Z2-9]{4}$/.test(typed)) { status('A room code has 4 letters or numbers.'); return; }
+  startOver();
   connect(typed, false);
 };
 if (!SERVER) status('Play a friend is not switched on yet: the room server still has to be set up.');
+else rejoin(); // a reload in the middle of a match

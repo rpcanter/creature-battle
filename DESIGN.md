@@ -611,5 +611,9 @@ A live match against a friend, each on their own computer or phone. Open it from
     The server also plays the battle itself to decide the winner.
 -   **Match:** first to 2 battle wins (`MATCH_WINS`), at most 5 battles because
     draws don't count. Then **Play again** starts a rematch.
--   If a friend leaves, the match stops and the other player keeps the room code
-    for a new friend.
+-   **Dropped connection:** a player whose connection drops (a phone going to
+    sleep, a reload) keeps their place for 60 seconds (`RECONNECT_SECONDS`). The
+    page reconnects by itself and picks up the draft or the battle where it is.
+    The other player sees that their friend is away. The order timer keeps running.
+-   If a friend leaves for good, the match stops and the other player keeps the
+    room code for a new friend.
