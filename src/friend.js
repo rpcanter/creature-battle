@@ -10,7 +10,8 @@ import {nextRound} from './battle.js';
 import {useSeed} from './rng.js';
 import {renderStage, animateRound} from './stage.js';
 import {teamSpriteUrl} from './sprites.js';
-import {rarityColor} from './roster.js';
+import {byName, rarityColor} from './roster.js';
+import {abilityChips} from './ability-text.js';
 import {esc} from './util.js';
 import * as sfx from './sound.js';
 
@@ -118,11 +119,13 @@ function startDraft(msg) {
 
 function renderLineup() {
   $('lineup').innerHTML = order.map((i, n) => {
-    const s = spins[i];
+    const s = spins[i], c = byName(s.name);
+    const chips = abilityChips(c) || '<span class="chip ab">No special abilities: it just attacks</span>';
     return `<li style="--rc:${rarityColor(s.rarity)}">
-      <img src="${teamSpriteUrl(s.name, side)}" alt=""><span><b>${esc(s.name)}</b><small>${s.rarity}</small></span>
+      <img src="${teamSpriteUrl(s.name, side)}" alt=""><span><b>${esc(s.name)}</b><small>${s.rarity} · ❤️ ${c.hp} HP · ⚔️ ${c.dmg} damage</small></span>
       <button type="button" data-move="${n}" data-by="-1" ${n === 0 ? 'disabled' : ''} aria-label="Move ${esc(s.name)} up">▲</button>
       <button type="button" data-move="${n}" data-by="1" ${n === order.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(s.name)} down">▼</button>
+      <div class="fchips">${chips}</div>
     </li>`;
   }).join('') || '<li>Every spin was empty this time, so you have no creatures for this battle.</li>';
   for (const b of $('lineup').querySelectorAll('[data-move]')) b.disabled ||= $('ready').disabled;
