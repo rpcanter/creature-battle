@@ -369,3 +369,13 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .lineup .fchips .chip{white-space:normal;line-height:1.35}
 .flog{margin-top:14px}
 .flog #log{height:260px}
+/* Play a friend: the wheels and the friend's creatures */
+.fwheels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center;margin-bottom:12px}
+.fwheels .wheel{max-width:150px;margin:8px auto}
+.fwheels .wheel::after{border-width:8px;border-top-width:16px}
+.fwheels small{display:block;font-size:13px;line-height:1.3;color:var(--mute);min-height:2.6em}
+.fwheels small b{color:var(--ink)}
+@media(max-width:560px){.fwheels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fsub{margin:16px 0 4px;font-family:"Lilita One",sans-serif;font-weight:400;font-size:20px}
+.flist li::before{content:""}
+.flist .fempty{color:var(--mute);border-left-color:var(--line)}

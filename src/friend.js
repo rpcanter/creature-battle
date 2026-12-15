@@ -4,13 +4,14 @@
 // you set your order, and then plays the battle the server sent: same teams and
 // same seed, so both players see exactly the same fight.
 import './style.css';
-import {FRIEND_SERVER, ROUND_MS} from './config.js';
+import {FRIEND_SERVER, ROUND_MS, RARITIES} from './config.js';
 import {RULES_ID, setupBattle} from './match.js';
 import {nextRound} from './battle.js';
 import {useSeed} from './rng.js';
 import {renderStage, animateRound} from './stage.js';
 import {teamSpriteUrl} from './sprites.js';
-import {byName, rarityColor} from './roster.js';
+import {byName, rarityColor, classesFor} from './roster.js';
+import {drawWheel, spinTo, reduced} from './wheels.js';
 import {abilityChips} from './ability-text.js';
 import {esc} from './util.js';
 import {createLog} from './battle-log.js';
@@ -163,16 +164,94 @@ function startDraft(msg) {
   $('ready').disabled = Boolean(msg.ready);
   showScore(msg.score);
   show('draft');
-  if (msg.ready) status('Waiting for your friend to be ready…');
-  else status(msg.battle === 1 ? 'Your friend is here. Set your order!' : 'Set your order for the next battle.');
+  const orderStatus = () => {
+    if (msg.ready) status('Waiting for your friend to be ready…');
+    else status(msg.battle === 1 ? 'Your friend is here. Set your order!' : 'Set your order for the next battle.');
+  };
+  orderStatus();
   renderLineup();
   $('empties').innerHTML = spins.filter(s => !s.name).map(s =>
     `<li><b style="color:${rarityColor(s.rarity)}">${s.rarity}, Class ${s.cls}:</b> No creature has been assigned to this rarity and class yet.</li>`).join('');
-  let left = msg.seconds;
+  renderFriend(msg.friendSpins ?? []);
+  const endsAt = Date.now() + msg.seconds * 1000;
   clearInterval(countdown);
-  const tick = () => { $('timer').textContent = left > 0 ? `${left} s left` : ''; left--; if (left < 0) clearInterval(countdown); };
+  const tick = () => {
+    const left = Math.ceil((endsAt - Date.now()) / 1000);
+    $('timer').textContent = left > 0 ? `${left} s left` : '';
+    if (left <= 0) clearInterval(countdown);
+  };
   tick();
   countdown = setInterval(tick, 1000);
+  // A new draft turns the wheels first. Back after a dropped connection (the
+  // server sends the order already set), the spins are shown straight away.
+  const run = ++spinRun;
+  const turning = !('order' in msg);
+  $('spinArea').hidden = !turning;
+  $('orderArea').hidden = turning;
+  if (!turning) return;
+  status(msg.battle === 1 ? 'Your friend is here! Spinning the wheels…' : 'Spinning the wheels for the next battle…');
+  const ready = $('ready').disabled;
+  $('ready').disabled = true;
+  showSpins(spins).then(() => {
+    if (run !== spinRun) return; // a newer draft or the battle took over
+    $('ready').disabled = ready;
+    orderStatus();
+    renderLineup();
+    $('spinArea').hidden = true;
+    $('orderArea').hidden = false;
+  });
+}
+
+// ===== SPINNING THE WHEELS =====
+// The server already picked the spins. The wheels show how, like Spin all in the
+// main game: all rarity wheels turn, then each becomes its class wheel and turns.
+let spinRun = 0;
+async function showSpins(list) {
+  const box = $('spinWheels');
+  box.innerHTML = list.map((_, i) => `<div><b>Spin ${i + 1}</b>
+    <div class="wheel"><svg viewBox="0 0 200 200"></svg></div><small></small></div>`).join('');
+  const wheels = [...box.querySelectorAll('svg')], labels = [...box.querySelectorAll('small')];
+  const picked = list.map(s => {
+    const slices = classesFor(s.rarity);
+    return {r: RARITIES.find(x => x.n === s.rarity), slices, c: slices.find(x => x.v === s.cls)};
+  });
+  for (const svg of wheels) drawWheel(svg, RARITIES);
+  const seconds = reduced ? 0.35 : 2.4;
+  $('spinNote').textContent = 'Rolling rarity…';
+  void box.getBoundingClientRect(); // paint the start position before turning
+  sfx.spinTicks(seconds);
+  await Promise.all(picked.map(({r}, i) => spinTo(wheels[i], r)));
+  picked.forEach(({r, slices}, i) => {
+    labels[i].innerHTML = `<b style="color:${r.c}">${r.n}</b>`;
+    const rotation = wheels[i].rot;
+    drawWheel(wheels[i], slices);
+    wheels[i].rot = rotation;
+  });
+  $('spinNote').textContent = 'Rolling class…';
+  sfx.spinTicks(seconds);
+  await Promise.all(picked.map(({c}, i) => spinTo(wheels[i], c)));
+  picked.forEach(({c}, i) => {
+    const name = list[i].name;
+    labels[i].innerHTML += ` · ${c.n}<br>${name ? '<b>' + esc(name) + '</b>' : 'Empty'}`;
+  });
+  if (list.some(s => s.name)) sfx.gotCreature(); else sfx.nothing();
+  $('spinNote').textContent = 'Your spins are in!';
+  await new Promise(done => setTimeout(done, reduced ? 300 : 1000));
+}
+
+// The friend's creatures, in spin order: their fighting order stays secret.
+function renderFriend(list) {
+  const friendSide = side === 'blue' ? 'red' : 'blue';
+  const found = list.filter(s => s.name);
+  const empty = list.length - found.length;
+  $('friendList').innerHTML = found.map(s => {
+    const c = byName(s.name);
+    const chips = abilityChips(c) || '<span class="chip ab">No special abilities: it just attacks</span>';
+    return `<li style="--rc:${rarityColor(s.rarity)}">
+      <img src="${teamSpriteUrl(s.name, friendSide)}" alt=""><span><b>${esc(s.name)}</b><small>${s.rarity} · ❤️ ${c.hp} HP · ⚔️ ${c.dmg} damage</small></span>
+      <div class="fchips">${chips}</div>
+    </li>`;
+  }).join('') + (empty ? `<li class="fempty">${empty} empty spin${empty > 1 ? 's' : ''}</li>` : '');
 }
 
 function renderLineup() {
@@ -216,6 +295,7 @@ function stopBattle() {
 
 function playBattle(msg) {
   stopBattle();
+  spinRun++; // stop a draft that is still showing its wheels
   show('fight');
   $('timer').textContent = '';
   $('next').hidden = true;
