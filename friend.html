@@ -29,11 +29,20 @@
   </div>
 
   <p id="status" class="fstatus" aria-live="polite"></p>
+  <div id="invite" class="frow" hidden>
+    <button type="button" id="copyInvite">Copy invite link</button>
+    <span id="inviteNote" class="ftimer"></span>
+  </div>
   <div id="score" class="fscore" hidden></div>
 
   <div id="draft" class="fbox" hidden>
     <h2 id="draftTitle">Battle 1</h2>
-    <p>These are your spins. Put your creatures in fighting order: number 1 fights first.</p>
+    <p>These are your spins. Put your creatures in fighting order with ▲ and ▼.</p>
+    <ul class="ftips">
+      <li><b>Number 1 fights first.</b> When it falls, number 2 steps up, and so on.</li>
+      <li><b>Ranged</b> creatures also shoot from second place, so they help from behind your front creature.</li>
+      <li>Every ability works in a friend match. Effects like Burning and Freeze start the round after they land.</li>
+    </ul>
     <ol id="lineup" class="lineup"></ol>
     <ul id="empties" class="empties"></ul>
     <div class="frow"><button type="button" id="ready">Ready</button><span id="timer" class="ftimer"></span></div>
@@ -44,6 +53,10 @@
     <div class="stage" id="stage" aria-hidden="true"></div>
     <div class="banner" id="banner"></div>
     <div class="frow fnext"><button type="button" id="next" hidden>Next battle</button></div>
+    <div class="flog">
+      <div class="log-head"><b>Battle log</b><button type="button" id="logFilter" aria-pressed="false">Key moments only</button></div>
+      <div id="log" aria-live="polite"></div>
+    </div>
   </div>
 </main>
 </body>

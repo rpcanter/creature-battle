@@ -10,8 +10,10 @@ import {nextRound} from './battle.js';
 import {useSeed} from './rng.js';
 import {renderStage, animateRound} from './stage.js';
 import {teamSpriteUrl} from './sprites.js';
-import {rarityColor} from './roster.js';
+import {byName, rarityColor} from './roster.js';
+import {abilityChips} from './ability-text.js';
 import {esc} from './util.js';
+import {createLog} from './battle-log.js';
 import * as sfx from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -20,6 +22,8 @@ const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I, which
 // On your own computer you can try a local server: friend.html?server=ws://127.0.0.1:8787
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const SERVER = (local && new URLSearchParams(location.search).get('server')) || FRIEND_SERVER;
+
+const log = createLog($('log'), $('logFilter'));
 
 let ws = null, side = '', code = '', spins = [], order = [], timer = null, countdown = null;
 
@@ -103,6 +107,7 @@ function connect(roomCode, create, tries = 0, token = '') {
       return;
     }
     show('lobby');
+    showInvite(false);
     if (!$('status').dataset.keep) status('The connection was lost. Make or join a room to play again.');
     delete $('status').dataset.keep;
   };
@@ -125,7 +130,7 @@ function handle(msg) {
     side = msg.side;
     retries = 0;
     remember(msg.token);
-    if (side === 'blue') status(`Your room code is ${code}. Send it to your friend, and keep this page open.`);
+    if (side === 'blue') { status(`Your room code is ${code}. Send it to your friend, and keep this page open.`); showInvite(true); }
     else status('You joined! Getting your spins…');
     $('lobby').hidden = true;
   } else if (msg.t === 'left') {
@@ -134,6 +139,7 @@ function handle(msg) {
     show('none');
     $('score').hidden = true;
     status(`Your friend left. A friend can join again with code ${code}.`);
+    showInvite(true);
   } else if (msg.t === 'draft') {
     startDraft(msg);
   } else if (msg.t === 'away') {
@@ -149,6 +155,7 @@ function handle(msg) {
 
 // ===== DRAFT =====
 function startDraft(msg) {
+  showInvite(false);
   spins = msg.spins;
   // After a dropped connection the server sends back the order already set
   order = msg.order ?? spins.map((s, i) => s.name ? i : -1).filter(i => i >= 0);
@@ -170,11 +177,13 @@ function startDraft(msg) {
 
 function renderLineup() {
   $('lineup').innerHTML = order.map((i, n) => {
-    const s = spins[i];
+    const s = spins[i], c = byName(s.name);
+    const chips = abilityChips(c) || '<span class="chip ab">No special abilities: it just attacks</span>';
     return `<li style="--rc:${rarityColor(s.rarity)}">
-      <img src="${teamSpriteUrl(s.name, side)}" alt=""><span><b>${esc(s.name)}</b><small>${s.rarity}</small></span>
+      <img src="${teamSpriteUrl(s.name, side)}" alt=""><span><b>${esc(s.name)}</b><small>${s.rarity} · ❤️ ${c.hp} HP · ⚔️ ${c.dmg} damage</small></span>
       <button type="button" data-move="${n}" data-by="-1" ${n === 0 ? 'disabled' : ''} aria-label="Move ${esc(s.name)} up">▲</button>
       <button type="button" data-move="${n}" data-by="1" ${n === order.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(s.name)} down">▼</button>
+      <div class="fchips">${chips}</div>
     </li>`;
   }).join('') || '<li>Every spin was empty this time, so you have no creatures for this battle.</li>';
   for (const b of $('lineup').querySelectorAll('[data-move]')) b.disabled ||= $('ready').disabled;
@@ -215,6 +224,9 @@ function playBattle(msg) {
   $('redName').textContent = me('red') + ' (Red)';
   status('Battle ' + msg.battle + '!');
   const g = setupBattle(msg.blue, msg.red, msg.seed);
+  g.log = (html, cls) => log(html, cls || 'hit'); // battle lines without a style are plain hits
+  $('log').innerHTML = '';
+  log(`Battle ${msg.battle}: ${me('blue')} (Blue) against ${me('red')} (Red)!`, 'win');
   // Back after a dropped connection: skip the rounds already played
   const missed = Math.floor((msg.elapsed ?? 0) / ROUND_MS);
   for (let i = 0; i < missed && !g.over; i++) nextRound(g);
@@ -255,6 +267,30 @@ $('next').onclick = () => {
   status('Waiting for your friend…');
 };
 
+// ===== INVITE LINK =====
+// A link that opens this page and joins the room straight away: friend.html?room=CODE
+function inviteLink() {
+  const url = new URL(location.href);
+  url.hash = '';
+  url.searchParams.set('room', code);
+  return url.href;
+}
+function showInvite(on) {
+  $('invite').hidden = !on;
+  $('inviteNote').textContent = '';
+}
+$('copyInvite').onclick = async () => {
+  const link = inviteLink();
+  try {
+    // Phones open their share menu (messages, WhatsApp...); computers copy the link
+    if (navigator.share) await navigator.share({title: 'Creature Battle', text: `Play Creature Battle with me! Room code ${code}`, url: link});
+    else { await navigator.clipboard.writeText(link); $('inviteNote').textContent = 'Copied! Paste it in a message to your friend.'; }
+  } catch (error) {
+    if (error?.name === 'AbortError') return; // closed the share menu
+    $('inviteNote').textContent = 'Copy this link: ' + link;
+  }
+};
+
 // ===== LOBBY =====
 $('make').onclick = () => { startOver(); connect(newCode(), true); };
 $('joinForm').onsubmit = event => {
@@ -265,4 +301,10 @@ $('joinForm').onsubmit = event => {
   connect(typed, false);
 };
 if (!SERVER) status('Play a friend is not switched on yet: the room server still has to be set up.');
-else rejoin(); // a reload in the middle of a match
+else {
+  // Opened from an invite link: join that room straight away, unless this tab
+  // is already in that room (a reload in the middle of a match)
+  const invited = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  if (/^[A-Z2-9]{4}$/.test(invited) && saved()?.code !== invited) { startOver(); $('code').value = invited; connect(invited, false); }
+  else rejoin();
+}
