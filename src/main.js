@@ -21,11 +21,14 @@ import {drawWheel, odds, spinTo, reduced} from './wheels.js';
 import {robotLevelCap} from './campaign.js';
 import {teamSpriteUrl, duelLook} from './sprites.js';
 import {renderStage, animateRound} from './stage.js';
+import {createLog} from './battle-log.js';
 import * as sfx from './sound.js';
 import {esc, percent, stat, pick, randomItem, total} from './util.js';
 
 const $ = id => document.getElementById(id);
 const oops = window.oops;
+// The battle log (battle-log.js, shared with Play a friend)
+const log = createLog($('log'), $('logFilter'));
 
 // ----- State -----
 const g = createGame('cpu'); // the fight: teams, round, effects
@@ -441,39 +444,6 @@ $('stage').addEventListener('click', e => {
   if (unit) openInfo(Number(unit.dataset.id));
 });
 
-// ===== BATTLE LOG =====
-// Each round gets its own box, so "Key moments only" can hide rounds that
-// were only plain hits ('hit'). Every other line counts as a key moment,
-// including special attacks like Slam and Pounce ('sp').
-let logRound = null;
-function log(html, cls) {
-  const p = document.createElement('p');
-  if (cls) p.className = cls;
-  p.innerHTML = html;
-  if (cls === 'rh') {
-    logRound = document.createElement('div');
-    logRound.className = 'log-round'; // not 'round': that is the header's round counter
-    $('log').appendChild(logRound);
-  }
-  // The log is cleared on reset, so an old round box may be gone
-  const box = logRound?.parentNode === $('log') ? logRound : $('log');
-  box.appendChild(p);
-  if (cls !== 'rh' && cls !== 'hit' && box !== $('log')) box.classList.add('has-key');
-  $('log').scrollTop = $('log').scrollHeight;
-}
-
-const LOG_KEY = 'creatureBattle.logKeyOnly';
-function showLogFilter(keyOnly) {
-  $('log').classList.toggle('key-only', keyOnly);
-  $('logFilter').setAttribute('aria-pressed', String(keyOnly));
-  $('log').scrollTop = $('log').scrollHeight;
-}
-$('logFilter').onclick = () => {
-  const keyOnly = !$('log').classList.contains('key-only');
-  try { localStorage.setItem(LOG_KEY, keyOnly ? 'yes' : 'no'); } catch { /* not saved */ }
-  showLogFilter(keyOnly);
-};
-try { showLogFilter(localStorage.getItem(LOG_KEY) === 'yes'); } catch { /* storage blocked: show everything */ }
 
 // ===== BATTLE SPEED =====
 // 1× is the normal round (ROUND_MS, 1.5 seconds). 2× and 4× only shorten

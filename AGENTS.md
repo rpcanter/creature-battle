@@ -26,6 +26,7 @@ This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is h
 - `src/sprites.js`: 16 x 16 pixel-art sprites (letters + palette). Every roster creature needs one; the tests check this.
 - `src/sound.js`: retro sound effects made with the Web Audio API (no sound files). Played from `src/stage.js` (battle events) and `src/main.js` (spins, results, the sound button).
 - `src/stage.js`: battle stage. It only displays `g.events` and member state from battle.js; it never changes the fight. `effectIcons` lists the effect icons under each creature; add a line there when you add a new effect.
+- `src/battle-log.js`: the battle log with its "Key moments only" filter, shared by both pages.
 - `friend.html`, `src/friend.js`: the Play a friend page. `src/match.js` holds the friend match rules (spins, battle setup, `RULES_ID`), shared with the room server in `server/` (Cloudflare Worker, see `server/README.md`). After a merge, `.github/workflows/room-server.yml` redeploys the server when the rules fingerprint (`tools/rules-id.js`, `RULE_FILES`) changes. If battle.js or match.js start importing a new file, add it to `RULE_FILES` (a test checks this).
 - `tests/battle.test.js`: Vitest tests of the rules.
 
