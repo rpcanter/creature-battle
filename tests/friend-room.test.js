@@ -4,7 +4,7 @@ import {Room} from '../server/room.js';
 import {RULES_ID, playOut, spinCreature, setupBattle} from '../src/match.js';
 import {rulesId, RULE_FILES} from '../tools/rules-id.js';
 import {readFileSync} from 'node:fs';
-import {RARITIES, MATCH_SPINS, MATCH_WINS} from '../src/config.js';
+import {RARITIES, MATCH_SPINS, MATCH_WINS, ORDER_SECONDS, SPIN_SECONDS} from '../src/config.js';
 import {wheelRoster} from '../src/roster.js';
 import {nextRound} from '../src/battle.js';
 import {useSeed} from '../src/rng.js';
@@ -38,9 +38,13 @@ it('lets a host make a room and one friend join', () => {
   expect(last(guest, 'joined').side).toBe('red');
   expect(room.join(third, {create: false, rules: RULES_ID})).toBe(false);
   expect(last(third, 'error').reason).toBe('full');
-  // both get their own spins, and never see the other's
-  expect(last(host, 'draft').spins).toHaveLength(MATCH_SPINS);
-  expect(last(guest, 'draft').spins).toHaveLength(MATCH_SPINS);
+  // both get their own spins, and see the friend's spins too
+  const hostDraft = last(host, 'draft'), guestDraft = last(guest, 'draft');
+  expect(hostDraft.spins).toHaveLength(MATCH_SPINS);
+  expect(hostDraft.friendSpins).toEqual(guestDraft.spins);
+  expect(guestDraft.friendSpins).toEqual(hostDraft.spins);
+  // the order timer starts after the wheels have turned on screen
+  expect(hostDraft.seconds).toBe(ORDER_SECONDS + SPIN_SECONDS);
 });
 
 it('turns away a game with different creatures or settings', () => {
@@ -142,7 +146,8 @@ it('lets a dropped player come back to their draft with the order they set', () 
   const draft = last(again, 'draft');
   expect(draft.spins).toEqual(spins);
   expect(draft.order).toEqual(mine);
-  expect(draft.seconds).toBe(40);
+  expect(draft.seconds).toBe(ORDER_SECONDS + SPIN_SECONDS - 20);
+  expect(draft.friendSpins).toEqual(last(host, 'draft').spins);
   // the match goes on with the new connection
   room.message(again, {t: 'ready'}); room.message(host, {t: 'ready'});
   expect(last(again, 'battle').red).toEqual(mine.map(i => spins[i].name));

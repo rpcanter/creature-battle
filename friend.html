@@ -37,15 +37,24 @@
 
   <div id="draft" class="fbox" hidden>
     <h2 id="draftTitle">Battle 1</h2>
-    <p>These are your spins. Put your creatures in fighting order with ▲ and ▼.</p>
-    <ul class="ftips">
-      <li><b>Number 1 fights first.</b> When it falls, number 2 steps up, and so on.</li>
-      <li><b>Ranged</b> creatures also shoot from second place, so they help from behind your front creature.</li>
-      <li>Every ability works in a friend match. Effects like Burning and Freeze start the round after they land.</li>
-    </ul>
-    <ol id="lineup" class="lineup"></ol>
-    <ul id="empties" class="empties"></ul>
-    <div class="frow"><button type="button" id="ready">Ready</button><span id="timer" class="ftimer"></span></div>
+    <div id="spinArea" hidden>
+      <p id="spinNote">Spinning your wheels…</p>
+      <div id="spinWheels" class="fwheels"></div>
+    </div>
+    <div id="orderArea">
+      <p>These are your spins. Put your creatures in fighting order with ▲ and ▼.</p>
+      <ul class="ftips">
+        <li><b>Number 1 fights first.</b> When it falls, number 2 steps up, and so on.</li>
+        <li><b>Ranged</b> creatures also shoot from second place, so they help from behind your front creature.</li>
+        <li>Every ability works in a friend match. Effects like Burning and Freeze start the round after they land.</li>
+      </ul>
+      <ol id="lineup" class="lineup"></ol>
+      <ul id="empties" class="empties"></ul>
+      <h3 class="fsub">Your friend's creatures</h3>
+      <p>Your friend sees yours too. Each of you keeps your order secret until the battle.</p>
+      <ul id="friendList" class="lineup flist"></ul>
+      <div class="frow"><button type="button" id="ready">Ready</button><span id="timer" class="ftimer"></span></div>
+    </div>
   </div>
 
   <div id="fight" hidden>

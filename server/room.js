@@ -13,7 +13,7 @@
 // If a player's connection drops (a phone going to sleep, a reload), they keep
 // their place for RECONNECT_SECONDS. Each player gets a secret token on joining;
 // coming back with it picks up the match where it is now.
-import {MATCH_SPINS, MATCH_WINS, MATCH_MAX_BATTLES, ORDER_SECONDS, RECONNECT_SECONDS} from '../src/config.js';
+import {MATCH_SPINS, MATCH_WINS, MATCH_MAX_BATTLES, ORDER_SECONDS, SPIN_SECONDS, RECONNECT_SECONDS} from '../src/config.js';
 import {spinCreature, playOut, RULES_ID} from '../src/match.js';
 
 export class Room {
@@ -38,6 +38,7 @@ export class Room {
   send(player, msg) { if (player.conn) this.sendTo(player.conn, msg); }
   sendAll(msg) { for (const p of this.players) this.send(p, msg); }
   find(conn) { return this.players.find(p => p.conn === conn); }
+  friendOf(player) { return this.players.find(p => p !== player); }
 
   // create: true for the host. Returns false if the player was turned away.
   // rejoin: the token of a player coming back after their connection dropped.
@@ -84,8 +85,8 @@ export class Room {
     }
     if (this.phase === 'draft') {
       const seconds = Math.max(0, Math.round((this.draftEndsAt - this.now()) / 1000));
-      this.send(player, {t: 'draft', battle: this.battle, spins: player.spins, score: this.score, seconds,
-        order: player.order, ready: player.ready});
+      this.send(player, {t: 'draft', battle: this.battle, spins: player.spins, friendSpins: this.friendOf(player)?.spins ?? [],
+        score: this.score, seconds, order: player.order, ready: player.ready});
     } else if (this.lastBattle) {
       this.send(player, {...this.lastBattle, elapsed: this.now() - this.battleAt, watched: player.next});
     }
@@ -140,11 +141,16 @@ export class Room {
       p.spins = Array.from({length: MATCH_SPINS}, spinCreature);
       p.order = this.checkOrder(p, null);
       p.ready = p.next = false;
-      this.send(p, {t: 'draft', battle: this.battle, spins: p.spins, score: this.score, seconds: ORDER_SECONDS});
+    }
+    // Each player also sees their friend's spins (not their order), so the order
+    // can answer what the other side has. The timer waits for the wheels to turn.
+    const seconds = ORDER_SECONDS + SPIN_SECONDS;
+    for (const p of this.players) {
+      this.send(p, {t: 'draft', battle: this.battle, spins: p.spins, friendSpins: this.friendOf(p).spins, score: this.score, seconds});
     }
     this.cancelTimer?.();
-    this.draftEndsAt = this.now() + ORDER_SECONDS * 1000;
-    this.cancelTimer = this.later(() => { if (this.phase === 'draft') this.fight(); }, ORDER_SECONDS * 1000);
+    this.draftEndsAt = this.now() + seconds * 1000;
+    this.cancelTimer = this.later(() => { if (this.phase === 'draft') this.fight(); }, seconds * 1000);
   }
 
   fight() {

@@ -600,7 +600,11 @@ A live match against a friend, each on their own computer or phone. Open it from
     the players are just "You" and "Your friend".
 -   **Draft:** before every battle each player gets 5 spins (`MATCH_SPINS`) with
     the normal wheel odds. The room server spins, so nobody can fake a lucky spin.
-    An empty pool stays empty, with the usual message.
+    An empty pool stays empty, with the usual message. The page then turns five
+    wheels to show the spins: rarity first, then class, like Spin all in the
+    main game. The order timer waits for the wheels (`SPIN_SECONDS`, 6 seconds).
+-   **Scouting:** each player sees the friend's creatures (not their order) while
+    setting their own order.
 -   **Order:** each player puts their creatures in fighting order and presses
     **Ready**. After 60 seconds (`ORDER_SECONDS`) the battle starts anyway.
 -   **Battle:** a Free battle: every ability works and pets are level 0. The host
