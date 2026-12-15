@@ -12,6 +12,7 @@ import {renderStage, animateRound} from './stage.js';
 import {teamSpriteUrl} from './sprites.js';
 import {rarityColor} from './roster.js';
 import {esc} from './util.js';
+import {createLog} from './battle-log.js';
 import * as sfx from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -20,6 +21,8 @@ const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I, which
 // On your own computer you can try a local server: friend.html?server=ws://127.0.0.1:8787
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const SERVER = (local && new URLSearchParams(location.search).get('server')) || FRIEND_SERVER;
+
+const log = createLog($('log'), $('logFilter'));
 
 let ws = null, side = '', code = '', spins = [], order = [], timer = null, countdown = null;
 
@@ -163,6 +166,9 @@ function playBattle(msg) {
   $('redName').textContent = me('red') + ' (Red)';
   status('Battle ' + msg.battle + '!');
   const g = setupBattle(msg.blue, msg.red, msg.seed);
+  g.log = (html, cls) => log(html, cls || 'hit'); // battle lines without a style are plain hits
+  $('log').innerHTML = '';
+  log(`Battle ${msg.battle}: ${me('blue')} (Blue) against ${me('red')} (Red)!`, 'win');
   renderStage(g, $('stage'));
   const round = () => {
     nextRound(g);
