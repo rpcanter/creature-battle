@@ -360,6 +360,7 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .more-list a.more-link{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;color:inherit;font-weight:800;text-decoration:none}
 .more-list a.more-link:hover{background:var(--panel2)}
+#invite[hidden]{display:none}
 /* Play a friend: help for setting the order */
 .ftips{margin:0 0 12px;padding-left:20px;color:var(--mute);font-size:14px}
 .ftips b{color:var(--ink)}

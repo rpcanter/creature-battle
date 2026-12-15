@@ -64,6 +64,7 @@ function connect(roomCode, create, tries = 0) {
     ws = null;
     stopBattle();
     show('lobby');
+    showInvite(false);
     if (!$('status').dataset.keep) status('The connection was lost. Make or join a room to play again.');
     delete $('status').dataset.keep;
   };
@@ -83,7 +84,7 @@ function handle(msg) {
     status(ERRORS[msg.reason] ?? 'Something went wrong.');
   } else if (msg.t === 'joined') {
     side = msg.side;
-    if (side === 'blue') status(`Your room code is ${code}. Send it to your friend, and keep this page open.`);
+    if (side === 'blue') { status(`Your room code is ${code}. Send it to your friend, and keep this page open.`); showInvite(true); }
     else status('You joined! Getting your spins…');
     $('lobby').hidden = true;
   } else if (msg.t === 'left') {
@@ -92,6 +93,7 @@ function handle(msg) {
     show('none');
     $('score').hidden = true;
     status(`Your friend left. A friend can join again with code ${code}.`);
+    showInvite(true);
   } else if (msg.t === 'draft') {
     startDraft(msg);
   } else if (msg.t === 'friendReady') {
@@ -103,6 +105,7 @@ function handle(msg) {
 
 // ===== DRAFT =====
 function startDraft(msg) {
+  showInvite(false);
   spins = msg.spins;
   order = spins.map((s, i) => s.name ? i : -1).filter(i => i >= 0);
   $('draftTitle').textContent = 'Battle ' + msg.battle;
@@ -208,6 +211,30 @@ $('next').onclick = () => {
   status('Waiting for your friend…');
 };
 
+// ===== INVITE LINK =====
+// A link that opens this page and joins the room straight away: friend.html?room=CODE
+function inviteLink() {
+  const url = new URL(location.href);
+  url.hash = '';
+  url.searchParams.set('room', code);
+  return url.href;
+}
+function showInvite(on) {
+  $('invite').hidden = !on;
+  $('inviteNote').textContent = '';
+}
+$('copyInvite').onclick = async () => {
+  const link = inviteLink();
+  try {
+    // Phones open their share menu (messages, WhatsApp...); computers copy the link
+    if (navigator.share) await navigator.share({title: 'Creature Battle', text: `Play Creature Battle with me! Room code ${code}`, url: link});
+    else { await navigator.clipboard.writeText(link); $('inviteNote').textContent = 'Copied! Paste it in a message to your friend.'; }
+  } catch (error) {
+    if (error?.name === 'AbortError') return; // closed the share menu
+    $('inviteNote').textContent = 'Copy this link: ' + link;
+  }
+};
+
 // ===== LOBBY =====
 $('make').onclick = () => connect(newCode(), true);
 $('joinForm').onsubmit = event => {
@@ -217,3 +244,8 @@ $('joinForm').onsubmit = event => {
   connect(typed, false);
 };
 if (!SERVER) status('Play a friend is not switched on yet: the room server still has to be set up.');
+else {
+  // Opened from an invite link: join that room straight away
+  const invited = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  if (/^[A-Z2-9]{4}$/.test(invited)) { $('code').value = invited; connect(invited, false); }
+}
