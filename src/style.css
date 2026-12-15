@@ -366,3 +366,5 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .lineup li{flex-wrap:wrap}
 .lineup .fchips{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px;padding-left:calc(1.2em + 10px)}
 .lineup .fchips .chip{white-space:normal;line-height:1.35}
+.flog{margin-top:14px}
+.flog #log{height:260px}
