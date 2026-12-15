@@ -9,14 +9,19 @@
 // 4. The server picks a seed, plays the battle to find the winner, and sends both
 //    teams and the seed. Both screens then show that same battle.
 // 5. When both have watched it, the next draft starts. First to MATCH_WINS wins.
-import {MATCH_SPINS, MATCH_WINS, MATCH_MAX_BATTLES, ORDER_SECONDS} from '../src/config.js';
+//
+// If a player's connection drops (a phone going to sleep, a reload), they keep
+// their place for RECONNECT_SECONDS. Each player gets a secret token on joining;
+// coming back with it picks up the match where it is now.
+import {MATCH_SPINS, MATCH_WINS, MATCH_MAX_BATTLES, ORDER_SECONDS, RECONNECT_SECONDS} from '../src/config.js';
 import {spinCreature, playOut, RULES_ID} from '../src/match.js';
 
 export class Room {
   // send(conn, message) delivers to one player; later(fn, ms) starts a timer and
-  // returns a function that cancels it.
-  constructor({send, later = (fn, ms) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); }, seed = () => Math.random() * 2 ** 32 >>> 0}) {
-    Object.assign(this, {sendTo: send, later, newSeed: seed});
+  // returns a function that cancels it; now() is the time in milliseconds.
+  constructor({send, later = (fn, ms) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); },
+    seed = () => Math.random() * 2 ** 32 >>> 0, now = () => Date.now(), token = () => crypto.randomUUID()}) {
+    Object.assign(this, {sendTo: send, later, newSeed: seed, now, newToken: token});
     this.players = [];
     this.reset();
   }
@@ -25,35 +30,78 @@ export class Room {
     this.score = {blue: 0, red: 0, draw: 0};
     this.battle = 0;
     this.phase = 'waiting'; // waiting -> draft -> watching -> (draft again | over)
+    this.lastBattle = null;
     this.cancelTimer?.();
   }
 
-  send(player, msg) { this.sendTo(player.conn, msg); }
+  // A player whose connection dropped (conn null) gets the news when they come back
+  send(player, msg) { if (player.conn) this.sendTo(player.conn, msg); }
   sendAll(msg) { for (const p of this.players) this.send(p, msg); }
   find(conn) { return this.players.find(p => p.conn === conn); }
 
   // create: true for the host. Returns false if the player was turned away.
-  join(conn, {create, rules}) {
+  // rejoin: the token of a player coming back after their connection dropped.
+  join(conn, {create, rules, rejoin}) {
     const refuse = (reason) => { this.sendTo(conn, {t: 'error', reason}); return false; };
     if (rules !== RULES_ID) return refuse('version');
+    if (rejoin) {
+      const player = this.players.find(p => p.token === rejoin);
+      if (!player) return refuse('expired');
+      player.conn = conn;
+      player.cancelAway?.();
+      player.cancelAway = null;
+      this.send(player, {t: 'joined', side: player.side, token: player.token});
+      for (const p of this.players) if (p !== player) this.send(p, {t: 'back'});
+      this.catchUp(player);
+      return true;
+    }
     if (create && this.players.length) return refuse('taken');
     if (!create && !this.players.length) return refuse('no-room');
     if (this.players.length >= 2) return refuse('full');
     const side = create ? 'blue' : 'red';
-    const player = {conn, side, spins: [], order: [], ready: false, next: false};
+    const player = {conn, side, token: this.newToken(), spins: [], order: [], ready: false, next: false};
     this.players.push(player);
-    this.send(player, {t: 'joined', side});
+    this.send(player, {t: 'joined', side, token: player.token});
     if (this.players.length === 2) this.startDraft();
     return true;
   }
 
+  // A connection closed. Keep the player's place for a while, in case they come back.
   leave(conn) {
     const player = this.find(conn);
     if (!player) return;
+    player.conn = null;
+    for (const p of this.players) if (p !== player) this.send(p, {t: 'away', seconds: RECONNECT_SECONDS});
+    player.cancelAway = this.later(() => this.drop(player), RECONNECT_SECONDS * 1000);
+  }
+
+  // Sends a returning player what they missed: their draft, or the battle so far.
+  catchUp(player) {
+    if (player.missedLeft) {
+      player.missedLeft = false;
+      this.send(player, {t: 'left'});
+      return;
+    }
+    if (this.phase === 'draft') {
+      const seconds = Math.max(0, Math.round((this.draftEndsAt - this.now()) / 1000));
+      this.send(player, {t: 'draft', battle: this.battle, spins: player.spins, score: this.score, seconds,
+        order: player.order, ready: player.ready});
+    } else if (this.lastBattle) {
+      this.send(player, {...this.lastBattle, elapsed: this.now() - this.battleAt, watched: player.next});
+    }
+  }
+
+  // Gone for good: the match can't go on alone.
+  drop(player) {
     this.players = this.players.filter(p => p !== player);
     this.reset();
     // The match can't go on alone. The one left over waits as host for a new friend.
-    for (const p of this.players) { p.side = 'blue'; this.send(p, {t: 'left'}); }
+    // If they are away themselves, they get the news when they come back.
+    for (const p of this.players) {
+      p.side = 'blue';
+      if (p.conn) this.send(p, {t: 'left'});
+      else p.missedLeft = true;
+    }
   }
 
   message(conn, msg) {
@@ -63,7 +111,8 @@ export class Room {
       // Each move is sent straight away, so the timer starts the battle with the order on screen
       player.order = this.checkOrder(player, msg.order);
     } else if (msg.t === 'ready' && this.phase === 'draft' && !player.ready) {
-      player.order = this.checkOrder(player, msg.order);
+      // Ready without an order keeps the order already sent
+      if (msg.order) player.order = this.checkOrder(player, msg.order);
       player.ready = true;
       for (const p of this.players) if (p !== player) this.send(p, {t: 'friendReady'});
       if (this.players.every(p => p.ready)) this.fight();
@@ -94,6 +143,7 @@ export class Room {
       this.send(p, {t: 'draft', battle: this.battle, spins: p.spins, score: this.score, seconds: ORDER_SECONDS});
     }
     this.cancelTimer?.();
+    this.draftEndsAt = this.now() + ORDER_SECONDS * 1000;
     this.cancelTimer = this.later(() => { if (this.phase === 'draft') this.fight(); }, ORDER_SECONDS * 1000);
   }
 
@@ -108,6 +158,8 @@ export class Room {
     this.score[result]++;
     const over = this.score.blue >= MATCH_WINS || this.score.red >= MATCH_WINS || this.battle >= MATCH_MAX_BATTLES;
     this.phase = over ? 'over' : 'watching';
-    this.sendAll({t: 'battle', battle: this.battle, blue, red, seed, result, score: this.score, over});
+    this.lastBattle = {t: 'battle', battle: this.battle, blue, red, seed, result, score: {...this.score}, over};
+    this.battleAt = this.now();
+    this.sendAll(this.lastBattle);
   }
 }
