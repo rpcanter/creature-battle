@@ -24,6 +24,7 @@ import {renderStage, animateRound} from './stage.js';
 import {creatureAbilities, abilityChips} from './ability-text.js';
 import {createLog} from './battle-log.js';
 import * as sfx from './sound.js';
+import {showTitle} from './title.js';
 import {esc, percent, stat, pick, randomItem, total} from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -1161,7 +1162,8 @@ $('introDone').onclick = () => $('introDialog').close();
 $('introDialog').addEventListener('close', () => {
   try { localStorage.setItem(INTRO_KEY, 'yes'); } catch { /* not saved, it shows again next visit */ }
 });
-if (!seenIntro()) openIntro();
+// The title screen comes first; How to play opens after Play on a first visit
+showTitle(() => { if (!seenIntro()) openIntro(); });
 
 // Sound on/off button in the header; the choice is remembered
 function showSoundButton() {

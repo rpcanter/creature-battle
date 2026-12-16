@@ -190,6 +190,15 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
 </dialog>
 
 <!-- Opens on a player's first visit, and again from "How to play" in the header -->
+<!-- The title screen: shows once per browser tab, before the game -->
+<dialog class="title-screen" id="titleScreen" aria-label="Creature Battle">
+  <img id="titleArt" alt="Creature Battle: an Ice Dragon and a Fire Dragon breathe frost and fire at each other in a night arena" width="320" height="180">
+  <div class="title-actions">
+    <button type="button" class="spin" id="titlePlay" autofocus>Play</button>
+    <a href="friend.html" class="title-friend">Play a friend</a>
+  </div>
+</dialog>
+
 <dialog class="spin-dialog intro" id="introDialog" aria-labelledby="introTitle">
   <h2 id="introTitle">How to play</h2>
   <ol class="intro-steps" id="introSteps"></ol>
