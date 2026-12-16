@@ -34,9 +34,10 @@ export function showTitle(onPlay) {
   }
   dialog.addEventListener('close', () => {
     clearInterval(timer);
-    try { sessionStorage.setItem(SEEN_KEY, 'yes'); } catch { /* shows again on reload */ }
     onPlay();
   }, {once: true});
   document.getElementById('titlePlay').onclick = () => dialog.close();
+  // Remember it now, not on Play: Play a friend leaves the page without closing it
+  try { sessionStorage.setItem(SEEN_KEY, 'yes'); } catch { /* shows again on reload */ }
   dialog.showModal(); // Escape closes it too, the same as Play
 }
