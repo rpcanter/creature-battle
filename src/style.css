@@ -379,3 +379,12 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .fsub{margin:16px 0 4px;font-family:"Lilita One",sans-serif;font-weight:400;font-size:20px}
 .flist li::before{content:""}
 .flist .fempty{color:var(--mute);border-left-color:var(--line)}
+/* Title screen: the pixel art fills the screen, the buttons sit on the calm pitch at the bottom */
+.title-screen{border:0;padding:0;margin:auto;background:#061509;width:min(100vw,calc(100vh * 16 / 9));max-width:none;max-height:none;overflow:hidden;position:relative}
+.title-screen::backdrop{background:#061509}
+.title-screen img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.title-actions{position:absolute;left:0;right:0;bottom:5%;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}
+.title-actions .spin{min-width:160px;font-size:22px;background:var(--blue)}
+.title-friend{color:var(--ink);font-weight:800;border:2px solid var(--line);border-radius:10px;padding:10px 16px;text-decoration:none;background:rgba(6,21,9,.75)}
+.title-friend:hover,.title-friend:focus-visible{border-color:var(--gold)}
+@media(max-width:600px){.title-actions{position:static;padding:18px 0 22px;gap:10px}.title-actions .spin{min-width:110px;font-size:17px;min-height:40px;padding:0 14px}.title-friend{padding:7px 10px;font-size:14px}}
