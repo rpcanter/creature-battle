@@ -9,7 +9,7 @@ export const ROSTER = checked.good;
 export const rosterProblems = checked.problems;
 export const byName = n => ROSTER.find(x => x.name === n);
 // Ice Dragon and Fire Dragon only come from evolving a Dragon, never from the wheels
-export const campaignRoster = ROSTER.filter(c => c.rarity !== 'Admin');
+export const campaignRoster = ROSTER.filter(c => c.rarity !== 'Admin' && c.rarity !== 'Code');
 export const wheelRoster = campaignRoster.filter(c => !DRAGON_EVOLUTIONS.includes(c.name));
 export const rarityColor = r => ALL_RARITIES.find(x => x.n === r).c;
 

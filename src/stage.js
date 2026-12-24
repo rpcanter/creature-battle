@@ -123,10 +123,13 @@ export function animateRound(g, roundMs) {
         else { flash(target, 'hit'); float(target, '-' + e.dealt, e.special ? 'big' : ''); }
       }
       if (e.miss) sfx.miss(); else sfx.hit(e.dealt, e.special);
+    } else if (e.type === 'heal') {
+      const el = units.get(e.id);
+      if (el) float(el, '+' + e.amount, 'heal');
     } else if (e.type === 'tick') {
       const el = units.get(e.id);
       if (el) { flash(el, 'hit'); float(el, '-' + e.dealt, e.kind); }
-      sfx.tick(e.kind);
+      if (e.kind !== 'coal') sfx.tick(e.kind);
     } else if (e.type === 'rebirth') {
       const el = units.get(e.id);
       if (el) float(el, 'Reborn!', 'burn');

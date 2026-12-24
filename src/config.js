@@ -13,8 +13,8 @@ export const RARITIES = [
   {n: 'Eternal',   p: 0.5,  c: '#5ff2f2'},
 ];
 
-// Admin is a manual Free battle pick, never a wheel slice.
-export const ALL_RARITIES = [...RARITIES, {n: 'Admin', c: '#ff72cf'}];
+// Unlockable rarities stay off all wheels.
+export const ALL_RARITIES = [...RARITIES, {n: 'Code', c: '#5de5c6'}, {n: 'Admin', c: '#ff72cf'}];
 
 // Class wheel odds (percent). Must add up to 100.
 export const CLASSES = [
