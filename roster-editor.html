@@ -43,12 +43,31 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   @media (max-width: 600px) { main { padding: 24px 12px; } .table-frame { max-height: 63vh; } }
+  #codeManager{margin:18px 0;padding:14px;border:1px solid #404957;border-radius:12px;background:#171d26}
+  #codeManager summary{font-weight:bold;cursor:pointer;color:#b6eeac}
+  #codeManager p{margin:10px 0}
+  .code-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #404957}
+  .code-row input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#b6eeac}
+  .code-row input[type=text]{display:block;width:190px}
+  .code-row label{white-space:nowrap}
+  #codeStatus{color:#b6eeac}
 </style>
 </head>
 <body>
 <main>
-  <h1>Creature Roster Editor <small>v6</small></h1>
+  <h1>Creature Roster Editor <small>v7</small></h1>
   <p class="muted">Changes save straight into <strong>src/data/roster.json</strong>. This page works while <strong>npm run dev</strong> runs, and it is not part of the published game.</p>
+  <details id="codeManager">
+    <summary>Reward codes</summary>
+    <p>Save new creatures with the Code rarity first. Choose rewards below. Disabling a code stops new claims. Existing unlocks stay.</p>
+    <form id="codeEditor">
+      <fieldset id="codeFields" disabled>
+        <div id="codeRows"></div>
+        <div class="actions"><button type="button" id="addCode">Add code</button><button class="primary">Save codes</button></div>
+      </fieldset>
+      <p id="codeStatus" role="status"></p>
+    </form>
+  </details>
   <div class="actions">
     <button id="save" class="primary" type="button" disabled>Save</button>
     <button id="add" type="button" disabled>Add creature</button>

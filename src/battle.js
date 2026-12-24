@@ -50,7 +50,7 @@ export function battleState(hp) {
 
 export function evolvedName(name, petLevel, forms = DRAGON_EVOLUTIONS) {
   if (name !== 'Dragon' || petLevel < ABILITY_PET_LEVEL) return name;
-  const eligible = forms.filter(form => byName(form) && byName(form).rarity !== 'Admin');
+  const eligible = forms.filter(form => byName(form) && !['Admin', 'Code'].includes(byName(form).rarity));
   return eligible[Math.floor(random() * eligible.length)] ?? name;
 }
 
@@ -472,6 +472,16 @@ function resolveRound(g) {
     const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * meal * (ranged ?? 1) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
     const effects = [];
     if (special) effects.push({kind: special === 'slam' ? 'stun' : 'hold', holdKind: special});
+    if (landed && skills.jollyRide) {
+      for (const ally of alive(g, t)) {
+        if (ally === m || ally.hp >= ally.max) continue;
+        const healed = stat(Math.min(ally.max - ally.hp, ally.max * skills.jollyRide));
+        ally.hp = stat(ally.hp + healed);
+        g.log(tag(g, t, m) + ' uses Jolly Ride to heal ' + tag(g, t, ally) + ' for ' + healed + ' HP.', 'ef');
+        g.events.push({type: 'heal', id: ally.id, amount: healed});
+      }
+    }
+    if (landed && skills.naughtyList) effects.push({kind: 'coal', amount: skills.naughtyList});
     if (landed && cast('meow')) {
       effects.push({kind: 'stun', rounds: skills.meow.rounds});
       g.log(tag(g, t, m) + ' uses MEOW!', 'ef');
@@ -497,7 +507,14 @@ function resolveRound(g) {
     for (const [index, effect] of effects.entries()) {
       const redirected = reflected && index === 0;
       const receiver = redirected ? m : target, receiverTeam = redirected ? t : et;
-      if (effect.kind === 'fireBall') {
+      if (effect.kind === 'coal') {
+        if (receiver.hp <= 0) continue;
+        const amount = resisted(g, receiver, effect.amount);
+        damage(g, receiver, amount);
+        g.log(tag(g, receiverTeam, receiver) + ' gets coal from Naughty List for ' + amount + ' damage.', 'ef');
+        g.events.push({type: 'tick', kind: 'coal', id: receiver.id, dealt: amount});
+        if (receiver.hp <= 0 && !rebirth(g, receiverTeam, receiver)) defeat(g, receiverTeam, receiver, ' by coal');
+      } else if (effect.kind === 'fireBall') {
         if (receiver.hp <= 0) continue;
         const amount = fireDamage(receiver, FIRE_BALL_DAMAGE);
         // Resolve one immediate fire tick separately from the lasting burn.

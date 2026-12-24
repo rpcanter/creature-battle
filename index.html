@@ -24,6 +24,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   <div><h1><b>Creature</b> <i>Battle</i></h1><p>Build your lineup, spin for creatures, and take on the computer.</p></div>
   <div id="headerActions" class="header-actions">
     <div class="round" id="roundLbl">Round 0</div>
+    <button type="button" id="openCodes">Redeem code</button>
     <button class="snd" id="help" type="button">How to play</button>
     <button class="snd" id="sound" type="button" title="Turn sound on or off"></button>
   </div>
@@ -47,7 +48,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
     <h2>New match</h2>
     <div class="match-fields">
       <label>Save name <input id="matchName" maxlength="32" placeholder="My match"></label>
-      <label><input id="testing" type="checkbox" autocomplete="off"> Admin · spawn pets, set waves and add coins</label>
+      <label><input id="testing" type="checkbox" autocomplete="off"> Admin <span id="adminHint">· redeem a code to unlock</span></label>
     </div>
     <p>Admin is locked on or off for this match. Starting a match keeps your other saves.</p>
     <p>One life ends when Red wins. In Infinite lives, a loss costs up to 5 coins and you can retry the same wave against the same or a new team.</p>
@@ -197,6 +198,20 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
     <button type="button" class="spin" id="titlePlay" autofocus>Play</button>
     <a href="friend.html" class="title-friend">Play a friend</a>
   </div>
+</dialog>
+
+<dialog class="spin-dialog" id="codesDialog" aria-labelledby="codesHeading">
+  <form id="redeemForm">
+    <h2 id="codesHeading">Redeem a code</h2>
+    <p>Unlocks stay in this browser. Code pets join your reserve once per save before battle.</p>
+    <label>Reward code<input id="codeInput" maxlength="80" required autocomplete="off" autofocus></label>
+    <p id="codeMessage" role="status"></p>
+    <div id="unlocks"></div>
+    <div class="dialog-actions">
+      <button type="button" id="closeCodes">Close</button>
+      <button type="submit" id="redeem">Redeem</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog class="spin-dialog intro" id="introDialog" aria-labelledby="introTitle">

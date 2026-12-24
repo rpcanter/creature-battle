@@ -8,6 +8,8 @@ const cooldownLabel = ability => ability.cooldown ? `, ${ability.cooldown} round
 
 export function creatureAbilities(c) {
   const chips = [];
+  if (c.jollyRide) chips.push(['ab', `Jolly Ride: each hit heals living teammates by ${percent(c.jollyRide)} of their max HP`]);
+  if (c.naughtyList) chips.push(['ab', `Naughty List: each hit deals ${c.naughtyList} extra coal damage`]);
   if (c.play) chips.push(['ab', `Play: ${percent(c.play.chance)} to recruit the opponent for this fight${cooldownLabel(c.play)}`]);
   if (c.flight) chips.push(['ab', `Flight: ${percent(c.flight.chance)} to rest for one round and heal 5/7/10 HP${cooldownLabel(c.flight)}`]);
   if (c.eat) chips.push(['ab', `Eat: ${percent(c.eat.chance)} for ×${c.eat.multiplier} damage for ${c.eat.rounds} rounds${cooldownLabel(c.eat)}`]);

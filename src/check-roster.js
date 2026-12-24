@@ -32,6 +32,8 @@ export function checkRoster(list) {
     }
     if (!(c.hp > 0)) bad.push('needs hp above 0');
     if (!(c.dmg >= 0)) bad.push('needs a dmg number');
+    if ('jollyRide' in c && !(Number.isFinite(c.jollyRide) && c.jollyRide > 0 && c.jollyRide <= 1)) bad.push('needs Jolly Ride healing above 0% and at most 100%');
+    if ('naughtyList' in c && !(Number.isFinite(c.naughtyList) && c.naughtyList > 0)) bad.push('needs positive coal damage');
     if ('ranged' in c && !(Number.isFinite(c.ranged) && c.ranged > 0 && c.ranged <= 1)) bad.push('needs Ranged damage above 0% and at most 100%');
     if ('raiseDead' in c && !(Number.isFinite(c.raiseDead) && c.raiseDead > 0 && c.raiseDead <= 1)) bad.push('needs Raise the Dead HP above 0% and at most 100%');
     if (bad.length) problems.push(`${name} ${bad.join(' and ')}. It has been left out of the game until this is fixed.`);

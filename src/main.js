@@ -24,6 +24,8 @@ import {renderStage, animateRound} from './stage.js';
 import {creatureAbilities, abilityChips} from './ability-text.js';
 import {createLog} from './battle-log.js';
 import * as sfx from './sound.js';
+import codes from './data/codes.json';
+import {available, codeHash, grantPets, redeem} from './codes.js';
 import {showTitle} from './title.js';
 import {esc, percent, stat, pick, randomItem, total} from './util.js';
 
@@ -37,6 +39,15 @@ const g = createGame('cpu'); // the fight: teams, round, effects
 g.log = (html, cls) => log(html, cls || 'hit'); // battle lines without a style are plain hits
 g.onDefeat = payBounty;
 const saved = loadSave();
+const rewardKey = 'creatureBattle.unlocks.v1';
+let owned = {admin: false, pets: []};
+try {
+  const previous = JSON.parse(localStorage.getItem(rewardKey));
+  if (Array.isArray(previous?.pets)) owned = {admin: previous.admin === true, pets: previous.pets};
+} catch { /* The redeem form reports blocked storage. */ }
+const unlocked = pet => available(pet, owned);
+// Preserve existing Admin saves in the save list while the unlock is missing.
+if (saved.active?.run.testing && !owned.admin) switchMatch(saved);
 const S = {
   timer: null, spinning: false, filter: 'All',
   level: 1, spinsLeft: 0, best: saved.best, history: saved.history,
@@ -46,7 +57,7 @@ const S = {
 const locked = () => g.round > 0;
 const canEdit = () => !locked() && g.mode === 'free'; // picking and removing creatures by hand
 const canManage = () => g.mode === 'cpu' && S.run && !S.choosingLives && !locked() && !g.over && !S.spinning;
-const canAdmin = () => canManage() && S.run.testing;
+const canAdmin = () => owned.admin && canManage() && S.run.testing;
 const canReorder = t => !locked() && !S.spinning && (g.mode === 'free' || (t === 'blue' && canManage())) && g.teams[t].length > 1;
 const canUpgrade = m => canManage() && !m.loaner &&
   m.petLevel < MAX_PET_LEVEL && S.run.coins >= UPGRADE_COST[m.petLevel + 1];
@@ -68,7 +79,7 @@ function abilityUnlockNote(member, creature) {
 
 // ===== TEAMS =====
 function addCreature(t, name) {
-  if (locked()) return;
+  if (locked() || !unlocked(byName(name))) return;
   g.teams[t].push(newMember(g, name));
   render();
 }
@@ -276,6 +287,9 @@ $('perkOffers').onclick = event => {
 };
 
 function render() {
+  $('testing').disabled = !owned.admin;
+  $('adminHint').textContent = owned.admin ? '· spawn pets, set waves and add coins' : '· redeem a code to unlock';
+  if (canManage()) grantPets(S.run, ROSTER, owned, name => S.reserve.push(newMember(g, name)));
   if (S.run) syncPerks(g, S.run.perks);
   renderPerks();
   renderTeam('blue'); renderTeam('red');
@@ -302,7 +316,7 @@ function render() {
   $('adminPicker').hidden = !admin;
   $('spawnRed').disabled = redFull;
   $('spawnRed').textContent = redFull ? 'Red team full' : 'Spawn for Red';
-  $('guideHint').textContent = admin || !cpu ? 'Add creatures to Blue or Red' : `All ${ROSTER.length} creatures and their abilities`;
+  $('guideHint').textContent = admin || !cpu ? 'Add creatures to Blue or Red' : `All ${ROSTER.filter(unlocked).length} creatures and their abilities`;
   if (admin) {
     $('pickerCount').textContent = `Blue ${g.teams.blue.length}/${TEAM_LIMIT} · Red ${g.teams.red.length}/${TEAM_LIMIT}`;
     $('resR').innerHTML = "<b>Computer's team</b><span class=\"msg\">" + esc(g.teams.red.map(m => m.name).join(', ') || 'Empty') + '</span>';
@@ -316,7 +330,7 @@ function render() {
   $('mCpu').setAttribute('aria-pressed', cpu);
   $('mFree').disabled = $('mCpu').disabled = !!S.timer || S.spinning;
   $('runSetup').hidden = !cpu || !S.choosingLives;
-  $('spawnPanel').hidden = !canManage() || !S.run.testing;
+  $('spawnPanel').hidden = !admin;
   $('cancelRun').hidden = !S.run;
   panelAvailable.autoSell = !!canManage();
   if (canManage()) renderAutoSell();
@@ -575,7 +589,7 @@ function prepareCpuFight(message, replaceOpponent) {
 function startCpu(lives) {
   switchMatch(saved);
   const name = $('matchName').value.trim() || $('matchName').placeholder;
-  const testing = $('testing').checked;
+  const testing = owned.admin && $('testing').checked;
   $('matchName').value = '';
   $('testing').checked = false;
   g.mode = 'cpu'; S.level = 1; S.spinsLeft = WAVE_SPINS;
@@ -649,7 +663,10 @@ function showMatches() {
     const button = document.createElement('button');
     button.textContent = [run.name || 'Match 1', livesLabel(run.lives), 'Wave ' + level,
       'Round ' + round, run.coins + ' coins', run.testing ? 'Admin' : ''].filter(Boolean).join(' · ');
+    button.disabled = run.testing && !owned.admin;
+    if (button.disabled) button.textContent += ' · Redeem Admin to resume';
     button.onclick = () => {
+      if (run.testing && !owned.admin) return;
       switchMatch(saved, index);
       enterCpu();
     };
@@ -680,7 +697,7 @@ function enterCpu() {
     g.result = {win: 'blue', loss: 'red', draw: 'draw'}[S.outcome] || '';
     const restorePets = (list, team) => list.filter(m => {
       const pet = byName(m.name);
-      return campaignRoster.includes(pet) || (S.run.testing && pet?.rarity === 'Admin');
+      return campaignRoster.includes(pet) || (unlocked(pet) && (S.run.testing || pet.rarity === 'Code'));
     }).map(m => {
       // Old wave 30–49 saves can contain level 4 or 5 opponents.
       if (!S.run.testing && (m.homeTeam ?? team) === 'red' && m.petLevel > robotLevelCap(S.level)) {
@@ -906,17 +923,17 @@ function foldCreatureGuide() {
 
 function renderBulkPicker() {
   const free = canEdit() && !S.spinning;
-  $('bulkPicker').hidden = !free && !(canManage() && S.run.testing);
+  $('bulkPicker').hidden = !free && !canAdmin();
   $('allRed').hidden = $('allBoth').hidden = !free;
-  $('bulkHint').textContent = `One of each · Common → Admin · ${ROSTER.length} creatures` +
+  $('bulkHint').textContent = `One of each · Rarity order · ${ROSTER.filter(unlocked).length} creatures` +
     (free ? '' : ' · Extras go to reserve. Dragon stays below level 3 to prevent evolution.');
   $('bulkResult').textContent = '';
 }
 
 function addFullRoster(side) {
   const free = canEdit() && !S.spinning;
-  if (!free && !(canManage() && S.run.testing && side === 'blue')) return;
-  const roster = rosterByRarity();
+  if (!free && !(canAdmin() && side === 'blue')) return;
+  const roster = rosterByRarity().filter(unlocked);
   const teams = side === 'both' ? ['blue', 'red'] : [side];
   const before = S.reserve.length;
   for (const team of teams) {
@@ -941,9 +958,9 @@ $('allRed').onclick = () => addFullRoster('red');
 $('allBoth').onclick = () => addFullRoster('both');
 
 function renderPicker() {
-  $('filters').innerHTML = ['All', ...ALL_RARITIES.map(r => r.n)]
+  $('filters').innerHTML = ['All', ...ALL_RARITIES.filter(r => ROSTER.some(c => c.rarity === r.n && unlocked(c))).map(r => r.n)]
     .map(n => `<button data-f="${n}" aria-pressed="${n === S.filter}">${n}</button>`).join('');
-  $('picker').innerHTML = ROSTER.filter(c => S.filter === 'All' || c.rarity === S.filter).map(c => `
+  $('picker').innerHTML = ROSTER.filter(c => unlocked(c) && (S.filter === 'All' || c.rarity === S.filter)).map(c => `
     <div class="card" style="--rc:${rarityColor(c.rarity)}">
       ${portrait(c.name, c.rarity)}
       <div><div class="nm">${esc(c.name)}</div><div class="rar">${c.rarity}</div></div>
@@ -1057,10 +1074,15 @@ $('spinR').onclick = () => spinFor('red');
 $('mFree').onclick = () => { if (g.mode !== 'free') freeMode(); };
 $('mCpu').onclick = () => { if (g.mode !== 'cpu') enterCpu(); };
 $('newRun').onclick = chooseLives;
-for (const c of ROSTER) {
-  const title = c.rarity === 'Admin' ? c.name + ' (Admin)' : c.name;
-  $('spawnName').add(new Option(title, c.name));
+function refreshSpawns() {
+  const selected = $('spawnName').value;
+  $('spawnName').replaceChildren();
+  for (const c of ROSTER.filter(unlocked)) {
+    const title = campaignRoster.includes(c) ? c.name : c.name + ' (' + c.rarity + ')';
+    $('spawnName').add(new Option(title, c.name, false, c.name === selected));
+  }
 }
+refreshSpawns();
 for (let i = 0; i <= MAX_PET_LEVEL; i++) $('spawnLevel').add(new Option(i, i, false, i === ABILITY_PET_LEVEL));
 $('adminWave').onsubmit = event => {
   event.preventDefault();
@@ -1088,7 +1110,7 @@ $('openPicker').onclick = () => {
 $('spawnPet').onclick = () => spawnFor('blue', $('spawnName').value);
 $('spawnRed').onclick = () => spawnFor('red', $('spawnName').value);
 function spawnFor(team, name) {
-  if (!canAdmin()) return;
+  if (!canAdmin() || !unlocked(byName(name))) return;
   const pet = spawnPet(g, S.run, S.reserve, name, Number($('spawnLevel').value), team);
   if (!pet) return;
   if (S.reserve.includes(pet)) openPanel = 'inventory';
@@ -1109,6 +1131,41 @@ $('cpuNext').onclick = () => {
   else if (S.outcome === 'draw') prepareCpuFight('Draw. The same teams fight again.', false);
   else if (finishedRun()) chooseLives();
   else prepareCpuFight(`Wave ${S.level}. Red drafted a replacement lineup and your pets are healed.`, true);
+};
+
+function showUnlocks() {
+  $('unlocks').innerHTML = (owned.admin ? '<span class="chip ab">Admin unlocked</span>' : '') +
+    ROSTER.filter(c => c.rarity === 'Code' && unlocked(c)).map(c =>
+      `<figure>${portrait(c.name, c.rarity)}<figcaption>${esc(c.name)}</figcaption></figure>`).join('');
+}
+$('openCodes').onclick = () => {
+  $('codeMessage').textContent = '';
+  $('codeInput').value = '';
+  showUnlocks();
+  $('codesDialog').showModal();
+};
+$('closeCodes').onclick = () => $('codesDialog').close();
+$('redeemForm').onsubmit = async event => {
+  event.preventDefault();
+  $('redeem').disabled = true;
+  try {
+    const result = redeem(codes, await codeHash($('codeInput').value), owned);
+    if (result.rewards) {
+      localStorage.setItem(rewardKey, JSON.stringify(result.rewards));
+      owned = result.rewards;
+      refreshSpawns();
+      if (S.choosingLives) showMatches();
+      S.filter = 'All';
+      renderPicker();
+      showUnlocks();
+      $('codeInput').value = '';
+    }
+    $('codeMessage').textContent = result.message;
+  } catch {
+    $('codeMessage').textContent = 'Could not save unlocks. Use localhost or HTTPS and enable browser storage.';
+  } finally {
+    $('redeem').disabled = false;
+  }
 };
 
 // ===== START UP =====

@@ -133,6 +133,8 @@ they live in `src/data/roster.json`.
 
   Creature       Rarity        HP   Damage  Class  Abilities
   -------------- ---------- ----- -------- ------ ---------------------------------
+  Santa          Code         100       12      —  Jolly Ride 10%
+  Elf            Code          60        8      —  Naughty List 5 damage
   Peanut         Admin        150      114      —  Back from the Dead 20%, 50% HP, 5-round cooldown
   Bowie          Admin         80        9      4  Play 10%, Too Cute 10%
   Mollie         Admin         65        8      4  MEOW 20%, Too Cute 15%
@@ -330,6 +332,10 @@ it is dodged or missed).
     ghost with twice its normal max HP, full damage and 10% basic attack
     dodge. This replaces level 5 dodge. The ghost can fight and use abilities.
     Only its final defeat awards coins. Surrender skips ghost form. If a pet also has Rebirth, it uses Rebirth first.
+-   **Jolly Ride** heals each other living teammate on a hit for an editable
+    share of their own maximum HP. It cannot revive a pet or overheal.
+-   **Naughty List** gives the opponent coal on a hit for editable extra
+    damage. Mirror can reflect it. Both skills follow the level 3 rule.
 -   **Rebirth:** the first time the creature is defeated, it comes back
     with that share of its HP.
 -   **Blizzard:** Frostbite on the whole enemy team: 1 damage a round
@@ -472,8 +478,8 @@ These points should be preserved rather than guessed:
 
 ## 11. Current roster count
 
-There are currently **32 creatures** in the roster (27 on the wheels,
-three Admin picks and the two Dragon evolutions):
+There are currently **34 creatures** in the roster (27 on the wheels,
+three Admin picks, two Code pets and the two Dragon evolutions):
 
 -   3 Common
 -   3 Uncommon
@@ -484,10 +490,20 @@ three Admin picks and the two Dragon evolutions):
 -   3 Mythic
 -   5 Eternal (3 on the wheels)
 -   3 Admin
+-   2 Code
 
-Peanut’s class is unassigned.
+Peanut, Santa and Elf have unassigned classes.
 
 ------------------------------------------------------------------------
+
+### Reward codes
+
+Redeeming a code unlocks its rewards in this browser. Admin is required to
+select Admin pets in Free battle and to start or resume Admin runs. Existing
+locked saves remain available after unlocking. Code pets are separate rewards.
+They are selectable in Free battle and granted once to each campaign save in
+reserve before battle. Neither rarity appears on wheels or in bot drafts.
+Disabled codes stop new claims and keep existing rewards.
 
 ## 12. You vs Computer mode
 
