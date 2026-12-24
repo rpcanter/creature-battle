@@ -472,16 +472,16 @@ function resolveRound(g) {
     const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * meal * (ranged ?? 1) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
     const effects = [];
     if (special) effects.push({kind: special === 'slam' ? 'stun' : 'hold', holdKind: special});
-    if (landed && skills.jollyRide) {
+    if (landed && cast('jollyRide')) {
       for (const ally of alive(g, t)) {
         if (ally === m || ally.hp >= ally.max) continue;
-        const healed = stat(Math.min(ally.max - ally.hp, ally.max * skills.jollyRide));
+        const healed = stat(Math.min(ally.max - ally.hp, ally.max * skills.jollyRide.heal));
         ally.hp = stat(ally.hp + healed);
         g.log(tag(g, t, m) + ' uses Jolly Ride to heal ' + tag(g, t, ally) + ' for ' + healed + ' HP.', 'ef');
         g.events.push({type: 'heal', id: ally.id, amount: healed});
       }
     }
-    if (landed && skills.naughtyList) effects.push({kind: 'coal', amount: skills.naughtyList});
+    if (landed && cast('naughtyList')) effects.push({kind: 'coal', amount: skills.naughtyList.damage});
     if (landed && cast('meow')) {
       effects.push({kind: 'stun', rounds: skills.meow.rounds});
       g.log(tag(g, t, m) + ' uses MEOW!', 'ef');

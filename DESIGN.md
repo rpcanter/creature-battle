@@ -336,6 +336,8 @@ it is dodged or missed).
     share of their own maximum HP. It cannot revive a pet or overheal.
 -   **Naughty List** gives the opponent coal on a hit for editable extra
     damage. Mirror can reflect it. Both skills follow the level 3 rule.
+    Each rolls its own editable chance on a landed hit. One Jolly Ride roll
+    covers the whole team. Both default to 100% before status modifiers.
 -   **Rebirth:** the first time the creature is defeated, it comes back
     with that share of its HP.
 -   **Blizzard:** Frostbite on the whole enemy team: 1 damage a round

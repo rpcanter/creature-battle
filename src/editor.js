@@ -30,11 +30,12 @@ const NEW_CREATURE = {name: '', rarity: 'Common', cls: null, hp: 10, dmg: 1, abi
 // In the table it is  {type: 'burn', rounds: 3, percent: 100}
 function readAbility(type, value) {
   if (typeof value === 'number') {
-    return (type === 'jollyRide' || type === 'ranged' || type === 'rebirth' || type === 'raiseDead') ? {type, percent: toPercent(value)} : {type, amount: value}; // thorns
+    return (type === 'ranged' || type === 'rebirth' || type === 'raiseDead') ? {type, percent: toPercent(value)} : {type, amount: value}; // thorns
   }
   const data = {type};
   if (value.rounds !== undefined) data.rounds = value.rounds;
   if (value.chance !== undefined) data.percent = toPercent(value.chance);
+  if (value.heal !== undefined) data.heal = toPercent(value.heal);
   if (value.revive !== undefined) data.revive = toPercent(value.revive);
   if (value.dodge !== undefined) data.dodge = toPercent(value.dodge);
   if (value.multiplier !== undefined) data.multiplier = value.multiplier;
@@ -44,12 +45,13 @@ function readAbility(type, value) {
 }
 function writeAbility(data) {
   switch (data.type) {
-    case 'naughtyList': case 'thorns': return data.amount;
-    case 'jollyRide': case 'ranged': case 'raiseDead': case 'rebirth': return toFraction(data.percent);
+    case 'thorns': return data.amount;
+    case 'ranged': case 'raiseDead': case 'rebirth': return toFraction(data.percent);
   }
   const out = {};
   if (data.rounds !== undefined) out.rounds = data.rounds;
   if (data.percent !== undefined) out.chance = toFraction(data.percent);
+  if (data.heal !== undefined) out.heal = toFraction(data.heal);
   if (data.revive !== undefined) out.revive = toFraction(data.revive);
   if (data.dodge !== undefined) out.dodge = toFraction(data.dodge);
   if (data.multiplier !== undefined) out.multiplier = data.multiplier;
@@ -60,9 +62,9 @@ function writeAbility(data) {
   return out;
 }
 function fromJson(list) {
-  const {problems} = checkRoster(list);
+  const {good, problems} = checkRoster(list);
   if (problems.length) throw new Error(problems[0]);
-  return list.map(c => {
+  return good.map(c => {
     const extra = Object.keys(c).filter(k => !BASE_KEYS.includes(k));
     if (extra.length > 2) throw new Error(`${c.name} has more than 2 abilities, which this editor can't show.`);
     const unknown = extra.find(k => !abilities.some(([type]) => type === k));
@@ -127,9 +129,11 @@ function showSettings(slot, data = {}) {
       if (type === 'freeze') add('cooldown', 'Cooldown rounds', 0, 0, undefined, '1');
       break;
     case 'jollyRide':
-      add('percent', 'Team healing %', 10, Number.MIN_VALUE, 100);
+      add('percent', 'Chance %', 100, 0, 100);
+      add('heal', 'Team healing %', 10, Number.MIN_VALUE, 100);
       break;
     case 'naughtyList':
+      add('percent', 'Chance %', 100, 0, 100);
       add('amount', 'Coal damage', 5, Number.MIN_VALUE);
       break;
     case 'thorns':

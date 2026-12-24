@@ -49,6 +49,8 @@ to disable new claims. Leave an existing code blank to keep it. The editor
 stores hashes in src/data/codes.json, so keep a separate copy of the codes.
 This browser-based game unlock does not provide secure access control.
 
+Set **Chance %** separately for Jolly Ride and Naughty List from 0 to 100.
+Older settings start at 100%. The chance is rolled once per hit for each ability.
 Edit **Jolly Ride** for healing as a percent of each living ally's maximum HP.
 Edit **Naughty List** for the extra hit damage from coal.
 
