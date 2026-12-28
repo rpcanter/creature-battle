@@ -209,16 +209,37 @@ function reviveAlly(g, t, caster, pet, share, ability) {
   g.log(tag(g, t, caster) + ' uses ' + ability + ' on ' + tag(g, t, pet) + ' for ' + hp + ' HP.', 'ef');
 }
 
+// Team support can trigger from any position without making an attack.
+function supportActivates(g, caster, kind, weakened, poisoned, stopped, held) {
+  const skill = byName(caster.name)[kind];
+  const stillHeld = held.has(caster.id) && caster.pouncedBy !== null;
+  if (!skill || !abilitiesUnlocked(g, caster) || stopped.has(caster.id) || stillHeld) return false;
+  const chanceScale = weakened.has(caster.id) ? 0.5 : 1;
+  return activates(g, caster, skill, kind, chanceScale, poisoned.has(caster.id));
+}
+
+function jollyRide(g, t, weakened, poisoned, stopped, held) {
+  const team = alive(g, t);
+  for (const caster of team) {
+    const skill = byName(caster.name).jollyRide;
+    if (!skill) continue;
+    const injured = team.filter(ally => ally !== caster && ally.hp < ally.max);
+    if (!injured.length || !supportActivates(g, caster, 'jollyRide', weakened, poisoned, stopped, held)) continue;
+    for (const ally of injured) {
+      const healed = stat(Math.min(ally.max - ally.hp, ally.max * skill.heal));
+      ally.hp = stat(ally.hp + healed);
+      g.log(tag(g, t, caster) + ' uses Jolly Ride to heal ' + tag(g, t, ally) + ' for ' + healed + ' HP.', 'ef');
+      g.events.push({type: 'heal', id: ally.id, amount: healed});
+    }
+  }
+}
+
 function backFromTheDead(g, t, weakened, poisoned, stopped, held) {
   const fallen = g.teams[t].filter(pet => pet.hp <= 0 && !pet.surrendered);
   if (!fallen.length) return;
   for (const caster of alive(g, t)) {
     const skill = byName(caster.name).backFromTheDead;
-    // Frozen, stunned or held this round: it can't act, so no revival either
-    const stillHeld = held.has(caster.id) && caster.pouncedBy !== null;
-    if (!skill || !abilitiesUnlocked(g, caster) || stopped.has(caster.id) || stillHeld) continue;
-    const chanceScale = weakened.has(caster.id) ? 0.5 : 1;
-    if (!activates(g, caster, skill, 'backFromTheDead', chanceScale, poisoned.has(caster.id))) continue;
+    if (!supportActivates(g, caster, 'backFromTheDead', weakened, poisoned, stopped, held)) continue;
     for (const pet of fallen) reviveAlly(g, t, caster, pet, skill.revive, 'Back from the Dead');
     break; // No more fallen allies, so other casters keep their cooldowns.
   }
@@ -472,15 +493,6 @@ function resolveRound(g) {
     const dealt = landed ? stat(boosted(c.dmg, m.petLevel) * meal * (ranged ?? 1) * (special === 'slam' ? 1.5 : special ? 0.25 : 1)) : 0;
     const effects = [];
     if (special) effects.push({kind: special === 'slam' ? 'stun' : 'hold', holdKind: special});
-    if (landed && cast('jollyRide')) {
-      for (const ally of alive(g, t)) {
-        if (ally === m || ally.hp >= ally.max) continue;
-        const healed = stat(Math.min(ally.max - ally.hp, ally.max * skills.jollyRide.heal));
-        ally.hp = stat(ally.hp + healed);
-        g.log(tag(g, t, m) + ' uses Jolly Ride to heal ' + tag(g, t, ally) + ' for ' + healed + ' HP.', 'ef');
-        g.events.push({type: 'heal', id: ally.id, amount: healed});
-      }
-    }
     if (landed && cast('naughtyList')) effects.push({kind: 'coal', amount: skills.naughtyList.damage});
     if (landed && cast('meow')) {
       effects.push({kind: 'stun', rounds: skills.meow.rounds});
@@ -566,6 +578,7 @@ function resolveRound(g) {
     }
   }
   for (const t of ['blue', 'red']) {
+    jollyRide(g, t, weakened, poisoned, stopped, held);
     raiseTheDead(g, t);
     backFromTheDead(g, t, weakened, poisoned, stopped, held);
   }

@@ -332,11 +332,14 @@ it is dodged or missed).
     ghost with twice its normal max HP, full damage and 10% basic attack
     dodge. This replaces level 5 dodge. The ghost can fight and use abilities.
     Only its final defeat awards coins. Surrender skips ghost form. If a pet also has Rebirth, it uses Rebirth first.
--   **Jolly Ride** heals each other living teammate on a hit for an editable
+-   **Jolly Ride** rolls once per eligible caster from any position after attacks,
+    before revivals, if another living ally is injured. No hit is needed.
+    It follows the same status restrictions as Back from the Dead.
+    A success heals each other living teammate for an editable
     share of their own maximum HP. It cannot revive a pet or overheal.
 -   **Naughty List** gives the opponent coal on a hit for editable extra
     damage. Mirror can reflect it. Both skills follow the level 3 rule.
-    Each rolls its own editable chance on a landed hit. One Jolly Ride roll
+    Naughty List rolls on a landed hit. One Jolly Ride roll
     covers the whole team. Both default to 100% before status modifiers.
 -   **Rebirth:** the first time the creature is defeated, it comes back
     with that share of its HP.

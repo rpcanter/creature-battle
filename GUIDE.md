@@ -50,7 +50,7 @@ stores hashes in src/data/codes.json, so keep a separate copy of the codes.
 This browser-based game unlock does not provide secure access control.
 
 Set **Chance %** separately for Jolly Ride and Naughty List from 0 to 100.
-Older settings start at 100%. The chance is rolled once per hit for each ability.
+Older settings start at 100%. Jolly Ride rolls once at the end of each round from any position when another living teammate needs healing. Naughty List rolls on a landed hit.
 Edit **Jolly Ride** for healing as a percent of each living ally's maximum HP.
 Edit **Naughty List** for the extra hit damage from coal.
 
