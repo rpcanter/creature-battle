@@ -187,3 +187,7 @@ When you change a rule, update `DESIGN.md` too, so the document and the game agr
 ## Pet names
 
 In You vs Computer, open the inventory before fighting. Choose **Name** or **Rename** on an owned pet. Save a blank name to reset it. Names belong to this save only.
+
+## Write game texts
+
+Open [Texts in the local roster editor](http://127.0.0.1:5173/roster-editor.html#texts) while the dev server runs. Choose **Add text**, optionally give it a title, then write your message. Edit existing messages in place or use **Remove text**. Choose **Save texts** to save the whole list separately from the roster. Check **More → Texts** in the game. Include `src/data/texts.json` in a pull request to publish changes. Everything you put there will be public.

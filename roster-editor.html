@@ -38,6 +38,11 @@
   .settings { display: flex; gap: 8px; align-items: center; }
   .settings label { display: grid; flex: 1; gap: 2px; min-width: 0; color: #b7bfcc; font-size: .76rem; }
   .settings input { font-size: 1rem; color: #eef0f4; }
+  #texts { margin: 20px 0; border: 1px solid #404957; border-radius: 12px; padding: 16px; }
+  #texts summary { cursor: pointer; font-weight: bold; font-size: 1.2rem; }
+  #texts article { display: grid; gap: 10px; padding: 16px 0; border-bottom: 1px solid #404957; }
+  #texts textarea { display: block; width: 100%; resize: vertical; font: inherit; background: #121720; color: inherit; padding: 8px; border: 1px solid #495569; border-radius: 6px; }
+  #texts .actions { margin-top: 8px; align-items: center; }
   .sprite { width: 32px; height: 32px; image-rendering: pixelated; display: block; }
   button.delete { min-height: 32px; padding: 2px 10px; color: #ffb1a3; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -54,6 +59,27 @@
     <button id="add" type="button" disabled>Add creature</button>
   </div>
   <p id="status" role="status" aria-live="polite"></p>
+  <details id="texts">
+    <summary>Texts</summary>
+    <p class="muted">Players can read these under More &rarr; Texts. Save here separately from your creature changes.</p>
+    <form id="textForm">
+      <fieldset disabled>
+        <div id="textRows"></div>
+        <div class="actions">
+          <button type="button" id="addText">Add text</button>
+          <button class="primary" id="saveTexts" disabled>Save texts</button>
+        </div>
+      </fieldset>
+      <p role="status" id="textStatus">Loading texts...</p>
+    </form>
+    <template id="textRow">
+      <article>
+        <label>Title (optional)<input type="text"></label>
+        <label>Text<textarea rows="5" required></textarea></label>
+        <div class="actions"><button type="button" class="delete">Remove text</button></div>
+      </article>
+    </template>
+  </details>
   <form id="form" hidden>
     <fieldset id="fields">
       <div class="table-frame" tabindex="0" role="region" aria-label="Creature roster">
@@ -68,5 +94,6 @@
   </form>
 </main>
 <script type="module" src="/src/editor.js"></script>
+<script type="module" src="/src/text-editor.js"></script>
 </body>
 </html>

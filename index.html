@@ -18,6 +18,7 @@ window.oops = function (msg) {
 addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.filename || '').split('/').pop()} line ${e.lineno}).`));
 </script>
 <script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/text-reader.js"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -92,6 +93,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
         <button type="button" id="newRun" hidden>Saves / New run</button>
         <button type="button" data-panel="upgradeRules" aria-controls="upgradeRules">Pet upgrade costs</button>
         <button type="button" data-panel="runHistory" aria-controls="runHistory">Game history</button>
+        <button type="button" id="openTexts" aria-haspopup="dialog">Texts</button>
         <button type="button" id="showWheels">Wheels &amp; odds</button>
     <a href="friend.html" class="more-link">Play a friend (test)</a>
       </div>
@@ -206,6 +208,12 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   <div class="dialog-actions">
     <button type="button" class="spin" id="introDone">Let's play</button>
   </div>
+</dialog>
+
+<dialog class="spin-dialog" id="textsDialog" aria-labelledby="textsTitle">
+  <h2 id="textsTitle">Texts</h2>
+  <div id="textList" tabindex="0"></div>
+  <form method="dialog" class="dialog-actions"><button autofocus>Close</button></form>
 </dialog>
 
 <!-- A creature's info card: opens when you tap its picture -->
