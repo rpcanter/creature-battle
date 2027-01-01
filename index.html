@@ -127,6 +127,11 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
     <div class="mid">
       <!-- On a narrow screen this block is a bar fixed to the bottom (style.css, ACTION BAR) -->
       <div class="controls" id="controls">
+      <!-- Shows for a few seconds after selling a pet -->
+      <div class="undo" id="undoSale" hidden>
+        <span id="undoText" role="status"></span>
+        <button type="button" id="undoButton">Undo</button>
+      </div>
       <div class="banner" id="banner" role="status"></div>
       <!-- After a loss: what you can still do to win the next try -->
       <div class="loss-help" id="lossHelp" hidden>
