@@ -28,6 +28,7 @@ This is a 14-year-old's game. He designs it; you help build it. `DESIGN.md` is h
 - `src/stage.js`: battle stage. It only displays `g.events` and member state from battle.js; it never changes the fight. `effectIcons` lists the effect icons under each creature; add a line there when you add a new effect.
 - `src/ability-text.js`: the ability descriptions (chips), shared by the game and the Play a friend order screen.
 - `src/title.js`, `src/assets/title/`: the animated title screen (8 PNG frames of 320 x 180, drawn in Pixelwright). It shows once per browser tab. A new player then starts a first match at once, with tips (`TIPS`, `showTip` in `src/main.js`; `nextTip` in `src/campaign.js` picks the tip). To change the art, replace the frames with new ones of the same size.
+- `src/battle-result.js`: counts your pets' damage and coins per battle for the result screen (no DOM; `showResult` in `src/main.js` shows it).
 - `src/battle-log.js`: the battle log with its "Key moments only" filter, shared by both pages.
 - `friend.html`, `src/friend.js`: the Play a friend page. `src/match.js` holds the friend match rules (spins, battle setup, `RULES_ID`), shared with the room server in `server/` (Cloudflare Worker, see `server/README.md`). After a merge, `.github/workflows/room-server.yml` redeploys the server when the rules fingerprint (`tools/rules-id.js`, `RULE_FILES`) changes. If battle.js or match.js start importing a new file, add it to `RULE_FILES` (a test checks this).
 - `tests/battle.test.js`: Vitest tests of the rules.

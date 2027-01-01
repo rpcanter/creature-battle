@@ -16,7 +16,8 @@ import {
   alive, label, tag, abilitiesUnlocked, thornsDamage,
 } from './battle.js';
 import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, undoSale, saleValue, makeLoaner} from './campaign.js';
-import {withoutRun, collectSpins} from './campaign.js';
+import {withoutRun, collectSpins, waveInfo} from './campaign.js';
+import {startTally, tallyRound, battleResult} from './battle-result.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
 import {robotLevelCap} from './campaign.js';
 import {teamSpriteUrl, duelLook} from './sprites.js';
@@ -425,6 +426,7 @@ function render() {
   $('cpuRetry').hidden = S.choosingLives || !canRetryWave(g, S.run);
   $('cpuNext').hidden = !(cpu && g.over && !S.choosingLives);
   if (cpu && g.over) showCpuResult();
+  showResult();
   showLossHelp();
   // The three numbers you check every wave are big; the rest is a small line under them
   $('cpuStat').innerHTML = !cpu ? 'Build both teams yourself and watch them fight.'
@@ -522,7 +524,7 @@ function skipBattle() {
   if ($('skip').disabled) return;
   if (g.round === 0) log('The battle begins!', 'win');
   stop();
-  for (let i = 0; !g.over && i < 10000; i++) nextRound(g);
+  for (let i = 0; !g.over && i < 10000; i++) fightRound();
   if (g.over) finishBattle();
   else log('No winner after 10,000 rounds. Press Start to keep going.');
   render();
@@ -531,11 +533,19 @@ function skipBattle() {
 $('skip').onclick = skipBattle;
 
 // ===== BATTLE =====
-function playRound() {
+// One round of the fight, counted for the result screen
+function fightRound() {
+  const run = g.mode === 'cpu' ? S.run : null;
+  if (run && g.round === 0) startTally(run);
   nextRound(g);
+  tallyRound(g, run);
+}
+function playRound() {
+  fightRound();
   if (g.over) finishBattle();
   render();
   animateRound(g, roundMs());
+  if (g.over) uncoverStage();
 }
 
 function finishBattle() {
@@ -625,6 +635,25 @@ function showCpuResult() {
   }
 }
 
+// What this battle brought you and what the next wave looks like
+function showResult() {
+  const show = g.mode === 'cpu' && S.run && g.over && !S.choosingLives;
+  $('result').hidden = !show;
+  if (!show) return;
+  const result = battleResult(g, S.run), lines = [];
+  if (result) {
+    const {coins, best, damage} = result;
+    lines.push(`<li><span class="coin" aria-hidden="true"></span><span><b>${coins < 0 ? '−' : '+'}${Math.abs(coins)} coins</b> · you have ${S.run.coins}</span></li>`);
+    if (best) lines.push(`<li>${portrait(best.name, byName(best.name).rarity)}<span>Best pet: <b>${esc(petName(g, best))}</b> · ${damage} damage</span></li>`);
+  }
+  if (S.outcome === 'win') {
+    const now = waveInfo(S.level), next = waveInfo(S.level + 1);
+    const harder = next.size > now.size || next.to !== now.to || next.from !== now.from;
+    lines.push(`<li><span class="next-wave" aria-hidden="true">${S.level + 1}</span><span>${harder ? '<b>Red gets stronger!</b> ' : ''}Next wave: ${next.size} Red creatures, ${next.from} to ${next.to}</span></li>`);
+  }
+  $('result').innerHTML = lines.length ? `<ul>${lines.join('')}</ul>` : '';
+}
+
 // After a loss, point at unused spins and coins instead of only offering Retry
 function showLossHelp() {
   const show = !S.choosingLives && canRetryWave(g, S.run);
@@ -664,6 +693,7 @@ function cpuResult() {
     } else {
       const penalty = Math.min(LOSS_COINS, S.run.coins);
       S.run.coins -= penalty;
+      if (S.run.battle) S.run.battle.lost = penalty;
       log(`You lost ${penalty} coins. Retry wave ${S.level} against the same team or fight a new Red team.`);
     }
   }
@@ -1005,6 +1035,12 @@ function focusBattle() {
   showPanels();
   const stage = $('stage').getBoundingClientRect();
   if (stage.top < 0 || stage.top > innerHeight * 0.5) $('stage').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
+  else uncoverStage();
+}
+// On phones the bar grows when it shows the result. Move the stage up if the bar now covers part of it.
+function uncoverStage() {
+  const bar = $('controls').getBoundingClientRect(), stage = $('stage').getBoundingClientRect();
+  if (bar.height && stage.top < bar.top && stage.bottom > bar.top) $('stage').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
 }
 
 function chanceNote() {

@@ -616,6 +616,10 @@ of each combat round, capped at maximum HP. It cannot revive a defeated pet.
 
 ### Results
 
+-   Every result shows the coins this battle brought in (after the coins lost
+    for a defeat), your **best pet** (the most attack damage to Red's
+    creatures) and, after a win, how many creatures Red brings next wave and
+    from which rarities. It says so when Red gets stronger.
 -   **Win:** the wave is cleared. Equipped and reserve pets heal and
     the next wave starts with **3 spins**.
 -   **Lose:** see One life and Infinite lives above.
