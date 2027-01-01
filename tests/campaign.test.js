@@ -88,7 +88,7 @@ describe('wave progression', () => {
     expect(team.every(pet => pet.petLevel === 0)).toBe(true);
   });
 
-  it('only rolls Red pet levels from wave 30 and unlocks abilities at level 3', () => {
+  it('only rolls Red pet levels from wave 30 and unlocks abilities from level 2', () => {
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     const g = createGame('cpu');
     expect(draftRed(g, 29).team.every(m => m.petLevel === 0)).toBe(true);

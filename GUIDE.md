@@ -29,7 +29,7 @@ All green means the game rules still work. A red test tells you which rule broke
 In You vs Computer, open **More → Saves / New run** and tick **Admin**
 before choosing lives. Open **Admin tools**, select a pet and level, then **Spawn for Blue** or **Spawn for Red**. **Choose from all creatures** opens the bottom picker. Both places use the same level. Clear Blue moves pets to reserve. Clear Red removes the bot’s current team.
 Admin pets equip automatically if there is space. Otherwise use **Swap with** in the inventory.
-Ranged works from level 0. Level 3 unlocks other abilities. Use **Set wave** or **Spawn coins** before battle. Pause to switch saves. Each match keeps its own
+Ranged works from level 0. Level 2 unlocks other abilities. Use **Set wave** or **Spawn coins** before battle. Pause to switch saves. Each match keeps its own
 spawning setting and progress in the same browser.
 
 In **Creatures**, use **Add all to Blue**, **Add all to Red** or **Add all to both**
@@ -90,7 +90,7 @@ One creature per line:
 
 Choose **Back from the Dead** to adjust activation chance, revived HP and cooldown in rounds. Peanut starts with 20% activation, 50% HP and a five-round cooldown. The effect can revive allies anywhere in the lineup. Its owner also gets one ghost life per fight with double HP, normal damage and 10% basic attack dodge.
 
-Choose **Shadow Slash** to set activation chance, dodge chance, hidden rounds and cooldown rounds. The defaults are 20%, 100%, 2 and 3. It unlocks at level 3 in You vs Computer.
+Choose **Shadow Slash** to set activation chance, dodge chance, hidden rounds and cooldown rounds. The defaults are 20%, 100%, 2 and 3. It unlocks at level 2 in You vs Computer.
 
 Choose **Ranged** and edit **Second position damage %** (default 25%). In JSON, `"ranged": 0.25` means 25% damage. The 50% miss chance is separate.
 

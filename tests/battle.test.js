@@ -244,11 +244,17 @@ describe('battle rounds', () => {
     expect(roundLines(g, 2).some(l => /Red Boar is frozen/.test(l))).toBe(true);
   });
 
-  it.each([[2, 0], [3, 1], [4, 2], [5, 3]])('returns Thorns damage at level %i', (level, damage) => {
+  it.each([[1, 0], [2, 1], [3, 1], [4, 2], [5, 3]])('returns Thorns damage at level %i', (level, damage) => {
     const g = fight(['Boar'], ['Porcupine'], {mode: 'cpu'});
     g.teams.red[0].petLevel = level;
     nextRound(g);
     expect(g.teams.blue[0].hp).toBeCloseTo(50 - boosted(2, level) - damage);
+  });
+
+  it('evolves Dragon at level 3, later than its abilities unlock', () => {
+    const g = createGame('cpu');
+    expect(newMember(g, 'Dragon', 2).name).toBe('Dragon');
+    expect(newMember(g, 'Dragon', 3).name).not.toBe('Dragon');
   });
 
   it('raises the whole fallen queue once and preserves spent rewards', () => {
@@ -301,8 +307,8 @@ describe('You vs Computer pets', () => {
 
   it.each([
     ['cpu', 0, 0],
-    ['cpu', 2, 0],
-    ['cpu', 3, 3],
+    ['cpu', 1, 0],
+    ['cpu', 2, 3],
     ['free', 0, 3],
   ])('in %s mode a level %i Flamethrower applies %i Burning rounds', (mode, level, burning) => {
     const g = fight(['Flamethrower'], ['Boar'], {mode});

@@ -36,7 +36,7 @@ it('hides before the first hit, keeps attacking and expires after two rounds', (
   expect(pet.shadowUntil).toBe(0);
 });
 
-it.each([[2, 1, 1], [3, 0, 1], [3, 1, 0.5]])('respects level %i, activation %f and dodge %f', (level, chance, dodge) => {
+it.each([[1, 1, 1], [2, 0, 1], [2, 1, 0.5]])('respects level %i, activation %f and dodge %f', (level, chance, dodge) => {
   const g = fight(level, {...slash, chance, dodge});
   nextRound(g);
   const pet = g.teams.red[0];

@@ -8,7 +8,7 @@ import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
 import {
   ALL_RARITIES, RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
   FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, EFFECTS, WAVE_SPINS, TEAM_LIMIT, PET_BOOST,
-  UPGRADE_COST, MAX_PET_LEVEL, ELIMINATION_COINS, LOSS_COINS, ABILITY_PET_LEVEL,
+  UPGRADE_COST, MAX_PET_LEVEL, ELIMINATION_COINS, LOSS_COINS, ABILITY_PET_LEVEL, EVOLVE_PET_LEVEL,
 } from './config.js';
 import {rosterByRarity, campaignRoster, classesFor, ROSTER, rosterProblems, byName, wheelRoster, rarityColor} from './roster.js';
 import {
@@ -1092,7 +1092,7 @@ function addFullRoster(side) {
       else {
         const level = Number($('spawnLevel').value);
         // Keep the original Dragon alongside Ice Dragon and Fire Dragon.
-        const petLevel = pet.name === 'Dragon' ? Math.min(level, ABILITY_PET_LEVEL - 1) : level;
+        const petLevel = pet.name === 'Dragon' ? Math.min(level, EVOLVE_PET_LEVEL - 1) : level;
         spawnPet(g, S.run, S.reserve, pet.name, petLevel);
       }
     }
@@ -1335,7 +1335,7 @@ drawWheel($('wR'), RARITIES); odds($('oddsR'), RARITIES);
 drawWheel($('wC'), CLASSES); odds($('oddsC'), CLASSES);
 $('upgradeList').innerHTML = PET_BOOST.map((boost, index) => {
   const cost = index ? ` · ${UPGRADE_COST[index]} coins` : '';
-  const perk = index === ABILITY_PET_LEVEL ? ' · unlocks remaining abilities' : index === MAX_PET_LEVEL ? ' · 5% chance to dodge basic attacks' : '';
+  const perk = index === ABILITY_PET_LEVEL ? ' · unlocks remaining abilities' : index === EVOLVE_PET_LEVEL ? ' · Dragon evolves' : index === MAX_PET_LEVEL ? ' · 5% chance to dodge basic attacks' : '';
   return `<li>Pet level ${index} · ${percent(boost)} HP and damage${cost}${perk}</li>`;
 }).join('');
 chanceNote();
