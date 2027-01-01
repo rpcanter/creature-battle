@@ -142,4 +142,12 @@ export function spinTicks(seconds) {
 }
 // The spin result: a chime for a new creature, a buzz for an empty slice
 export const gotCreature = () => tune([[784, 0.08], [1175, 0.2]], 'square', 0.28);
+// A Legendary or rarer creature gets a fanfare. tier 1 to 4: each rarer find goes on
+// longer and ends higher, and the rarest two also get a sparkle.
+export function rareFind(tier) {
+  const notes = [523, 659, 784, 1047, 1319, 1568, 2093].slice(0, tier + 3);
+  tune(notes.map((freq, i) => [freq, i === notes.length - 1 ? 0.5 : 0.1]), 'square', 0.3);
+  tone({wave: 'triangle', from: 262, to: 523, length: 0.5, volume: 0.4});
+  if (tier >= 3) tune([[2637, 0.06], [3136, 0.06], [3520, 0.06], [4186, 0.25]], 'triangle', 0.2, 0.9);
+}
 export const nothing = () => tone({from: 150, to: 110, length: 0.3, volume: 0.3});

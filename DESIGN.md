@@ -407,6 +407,9 @@ The wheel interface should:
 -   Open in a pop-up over the page when a spin starts, so the wheels are
     always in view, and end with a big card showing the new creature (or
     the empty slice). From there the player can spin again or close it.
+-   Celebrate a **Legendary** or rarer creature with its own fanfare, a glow
+    and sparks. The rarer the find, the longer it goes on. This never changes
+    the odds, and a creature that is auto-sold gets no celebration.
 -   Be viewable without spinning ("Wheels & odds"), with the odds and each
     team's last spin.
 

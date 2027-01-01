@@ -296,6 +296,20 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .reveal-card.empty b{color:#ffd0a0}
 .reveal.pop .reveal-card{animation:reveal-pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes reveal-pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+/* A Legendary or rarer find glows, and sparks fly from its picture once.
+   --n is how often it glows: more for rarer finds. */
+.reveal-card.find{--n:2;position:relative;overflow:hidden;background:radial-gradient(circle at 25% 50%,color-mix(in srgb,var(--rc) 38%,var(--panel)),var(--panel) 75%);box-shadow:0 0 14px 1px var(--rc)}
+.reveal-card.find-2{--n:3}.reveal-card.find-3{--n:5}.reveal-card.find-4{--n:7}
+.find-tag{display:inline-block;margin-bottom:4px;padding:1px 10px;border-radius:999px;background:var(--rc);color:#170a02;font-size:13px}
+.find-pic{position:relative;flex:none}
+.find-pic .fr{position:relative}
+.reveal-card.find > div:last-child{position:relative}
+.spark{display:none;position:absolute;left:calc(50% - 4px);top:calc(50% - 4px);width:8px;height:8px;background:var(--rc);rotate:calc(var(--i) * 25.7deg);opacity:0}
+.spark:nth-of-type(2n){background:var(--gold)}
+.reveal.pop .spark{display:block;animation:spark 1.1s ease-out .15s}
+.reveal.pop .reveal-card.find{animation:reveal-pop .45s cubic-bezier(.2,1.6,.4,1),find-glow .7s ease-in-out .45s var(--n)}
+@keyframes spark{0%{opacity:1;transform:translateY(0)}70%{opacity:1}100%{opacity:0;transform:translateY(-190px) scale(.4)}}
+@keyframes find-glow{50%{box-shadow:0 0 30px 9px var(--rc)}}
 .dialog-actions{display:flex;gap:10px;justify-content:center;margin-top:16px}
 .dialog-actions .spin{background:var(--blue)}
 @media(max-width:560px){.spin-dialog{padding:12px}.spin-dialog .wheels{gap:8px}.spin-dialog .wbox{padding:8px}.spin-dialog .wbox h3{font-size:16px}.reveal-card .fr{width:72px;height:72px}.reveal-card b{font-size:24px}}

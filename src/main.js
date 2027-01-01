@@ -19,7 +19,7 @@ import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, undoSale, 
 import {withoutRun, collectSpins, waveInfo} from './campaign.js';
 import {startTally, tallyRound, battleResult} from './battle-result.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
-import {robotLevelCap} from './campaign.js';
+import {robotLevelCap, findTier} from './campaign.js';
 import {teamSpriteUrl, duelLook} from './sprites.js';
 import {renderStage, animateRound} from './stage.js';
 import {creatureAbilities, abilityChips} from './ability-text.js';
@@ -949,7 +949,8 @@ async function spinFor(t, all = false) {
   }
   sfx.spinTicks(spinSeconds);
   await Promise.all(results.map(({c}, i) => spinTo(classes[i], c)));
-  if (results.some(r => r.got)) sfx.gotCreature(); else sfx.nothing();
+  const tier = Math.max(...results.map(rareTier));
+  if (tier) sfx.rareFind(tier); else if (results.some(r => r.got)) sfx.gotCreature(); else sfx.nothing();
   S.spinning = false;
   $('spinTitle').textContent = count > 1 ? 'Spin results' : TN[t] + ' Team’s spin';
   const coins = results.reduce((sum, r) => sum + (r.sold ?? 0), 0);
@@ -963,15 +964,21 @@ async function spinFor(t, all = false) {
   render();
 }
 
-function revealCard(t, {r, c, got, loaner, sold, protected: kept}) {
+// A find worth celebrating: Legendary or rarer, and not sold straight away
+const rareTier = ({r, got, sold}) => got && !sold ? findTier(r.n) : 0;
+const SPARKS = Array.from({length: 14}, (_, i) => `<i class="spark" style="--i:${i}"></i>`).join('');
+
+function revealCard(t, result) {
+  const {r, c, got, loaner, sold, protected: kept} = result;
   const roll = `${r.n} · ${c.n}`;
   if (!got) return `<div class="reveal-card empty"><div><b>${roll}</b><p>No creature has been assigned to this rarity and class yet.</p>
     ${loaner ? `<p>You borrowed a ${esc(loaner.name)} for this wave.</p>` : ''}</div></div>`;
   const pet = byName(got.name);
   const where = sold ? 'Auto-sold · +' + sold + (sold === 1 ? ' coin' : ' coins')
     : kept ? 'Kept · Your last pet' : S.reserve.includes(got) ? 'Joined your reserve' : 'Joined ' + TN[t] + ' Team';
-  return `<div class="reveal-card" style="--rc:${r.c}">${portrait(got.name, r.n)}
-    <div><b>${esc(got.name)}</b><small>${roll} · ${pet.hp} HP · ${pet.dmg} damage</small><p>${where}</p></div></div>`;
+  const tier = rareTier(result);
+  return `<div class="reveal-card${tier ? ' find find-' + tier : ''}" style="--rc:${r.c}">${tier ? `<div class="find-pic">${SPARKS}${portrait(got.name, r.n)}</div>` : portrait(got.name, r.n)}
+    <div>${tier ? `<strong class="find-tag">${r.n} find!</strong>` : ''}<b>${esc(got.name)}</b><small>${roll} · ${pet.hp} HP · ${pet.dmg} damage</small><p>${where}</p></div></div>`;
 }
 
 // ===== SPIN POP-UP =====
