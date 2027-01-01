@@ -102,7 +102,7 @@ describe('new abilities', () => {
     resetFight(g);
     expect(g.teams.blue[0].cuteUsed).toBe(true);
   });
-  it('keeps abilities locked below level 3 in campaign', () => {
+  it('keeps abilities locked at level 0 in campaign', () => {
     const g = fight(['Tiger'], ['Boar'], 0, 'cpu');
     nextRound(g);
     expect(g.teams.red[0].hp).toBe(41);

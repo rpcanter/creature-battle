@@ -13,7 +13,7 @@ import {
   VENOM_ABILITY_MISS_CHANCE, BLIZZARD_MISS_CHANCE, DODGE_CHANCE, GHOST_DODGE, GHOST_HP, THORNS_ROUNDS,
   ICE_CREATURES, FIRE_BALL_DAMAGE, FIRE_BALL_ROUNDS,
   DRAGON_EVOLUTIONS, FIRE_CREATURES, BLIZZARD_IMMUNE, HOLDS, ATTACKS, EFFECTS,
-  PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL,
+  PET_BOOST, MAX_PET_LEVEL, ABILITY_PET_LEVEL, EVOLVE_PET_LEVEL, THORNS_BASE_LEVEL,
 } from './config.js';
 import {PERKS, ROUND_MS} from './config.js';
 import {byName} from './roster.js';
@@ -38,10 +38,10 @@ export function boosted(value, petLevel) {
   return Math.round(value * PET_BOOST[petLevel] * 100) / 100;
 }
 
-// In Free battle every ability works. In You vs Computer they unlock at pet level 3.
+// In Free battle every ability works. In You vs Computer they unlock at ABILITY_PET_LEVEL.
 export const abilitiesUnlocked = (g, m) => g.mode === 'free' || m.petLevel >= ABILITY_PET_LEVEL;
 
-export const thornsDamage = m => stat(byName(m.name).thorns + Math.max(0, m.petLevel - ABILITY_PET_LEVEL));
+export const thornsDamage = m => stat(byName(m.name).thorns + Math.max(0, m.petLevel - THORNS_BASE_LEVEL));
 
 export function battleState(hp) {
   return {hp, ghost: false, ghostUsed: false, flying: false, shadowUntil: 0, eatUntil: 0, surrendered: false, burn: 0, freeze: 0, stun: 0, blind: 0, venom: 0, venomDamage: 0, blizzard: 0, thorned: 0,
@@ -49,7 +49,7 @@ export function battleState(hp) {
 }
 
 export function evolvedName(name, petLevel, forms = DRAGON_EVOLUTIONS) {
-  if (name !== 'Dragon' || petLevel < ABILITY_PET_LEVEL) return name;
+  if (name !== 'Dragon' || petLevel < EVOLVE_PET_LEVEL) return name;
   const eligible = forms.filter(form => byName(form) && !['Admin', 'Code'].includes(byName(form).rarity));
   return eligible[Math.floor(random() * eligible.length)] ?? name;
 }

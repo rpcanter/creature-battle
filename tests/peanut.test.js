@@ -51,7 +51,7 @@ it('revives all fallen allies in place and waits five full rounds between casts'
   expect(before.hp).toBe(before.max / 2);
 });
 
-it.each([[2, 0.1], [3, 0.9]])('checks level %i and chance roll %f', (level, roll) => {
+it.each([[1, 0.1], [2, 0.9]])('checks level %i and chance roll %f', (level, roll) => {
   const g = setup(level, roll);
   g.teams.blue[1].hp = 0;
   nextRound(g);
@@ -106,7 +106,7 @@ it.each([[0.099, 0], [0.1, 2]])('ghost dodge at roll %f', (roll, damage) => {
 });
 
 it('does not give a locked pet a ghost life', () => {
-  const g = setup(2);
+  const g = setup(1);
   const pet = g.teams.blue[2];
   pet.hp = pet.burn = 1;
   nextRound(g);
