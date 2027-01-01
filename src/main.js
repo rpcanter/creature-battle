@@ -1049,7 +1049,7 @@ function focusBattle() {
 // On phones the bar grows when it shows the result. Move the stage up if the bar now covers part of it.
 function uncoverStage() {
   const bar = $('controls').getBoundingClientRect(), stage = $('stage').getBoundingClientRect();
-  if (bar.height && stage.top < bar.top && stage.bottom > bar.top) $('stage').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
+  if (bar.height && stage.bottom > bar.top) $('stage').scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
 }
 
 function chanceNote() {
