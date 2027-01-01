@@ -642,3 +642,7 @@ A live match against a friend, each on their own computer or phone. Open it from
     The other player sees that their friend is away. The order timer keeps running.
 -   If a friend leaves for good, the match stops and the other player keeps the
     room code for a new friend.
+
+## Game texts
+
+**More → Texts** opens a read-only list of messages in roster editor order. Messages keep line breaks and display as plain text. The same list applies to all runs and free battles.
