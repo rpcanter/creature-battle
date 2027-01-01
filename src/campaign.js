@@ -27,10 +27,12 @@ export function buyPerk(run, kind) {
 }
 
 // What a player can still do to get stronger after losing a wave
-export function lossAdvice(run, spins, pets) {
+export function lossAdvice(run, spins, equipped, reserve) {
+  const canLevelUp = m => !m.loaner && m.petLevel < MAX_PET_LEVEL && run.coins >= UPGRADE_COST[m.petLevel + 1];
   return {
     spins,
-    upgrade: pets.some(m => !m.loaner && m.petLevel < MAX_PET_LEVEL && run.coins >= UPGRADE_COST[m.petLevel + 1]),
+    // Where the pet is that can level up, because its Upgrade button is there too
+    upgrade: equipped.some(canLevelUp) ? 'team' : reserve.some(canLevelUp) ? 'reserve' : '',
     // Try each purchase on a copy, so nothing is really bought
     perk: [...Object.keys(PERKS), 'slot'].some(kind => buyPerk({...run}, kind)),
   };

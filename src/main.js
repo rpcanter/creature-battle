@@ -568,7 +568,7 @@ function showLossHelp() {
   if (!show) return;
   // A pet that Red recruited during the fight is still yours
   const mine = ['blue', 'red'].flatMap(t => g.teams[t].filter(m => (m.homeTeam ?? t) === 'blue'));
-  const {spins, upgrade, perk} = lossAdvice(S.run, S.spinsLeft, [...mine, ...S.reserve]);
+  const {spins, upgrade, perk} = lossAdvice(S.run, S.spinsLeft, mine, S.reserve);
   const spend = upgrade || perk;
   const have = [
     spins && `<b>${spins} spin${spins === 1 ? '' : 's'}</b>`,
@@ -580,7 +580,7 @@ function showLossHelp() {
   $('helpSpin').textContent = `Use ${spins} spin${spins === 1 ? '' : 's'}`;
   $('helpCoins').hidden = !spend;
   $('helpCoins').textContent = upgrade ? 'Upgrade a pet' : 'Buy a perk';
-  $('helpCoins').dataset.goal = upgrade ? 'team-blue' : 'perkShop';
+  $('helpCoins').dataset.goal = upgrade === 'team' ? 'team-blue' : upgrade ? 'inventory' : 'perkShop';
   $('cpuRetry').classList.toggle('second', !!have); // the help buttons stand out instead
 }
 
@@ -1173,7 +1173,7 @@ $('cpuRetry').onclick = () => retryWave();
 $('helpSpin').onclick = () => { if (retryWave()) spinFor('blue', true); };
 $('helpCoins').onclick = () => {
   const goal = $('helpCoins').dataset.goal;
-  if (retryWave(goal)) $(goal).scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
+  if (retryWave(goal === 'perkShop' ? 'perkShop' : 'inventory')) $(goal).scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
 };
 $('cpuNext').onclick = () => {
   if (g.mode !== 'cpu' || !g.over || S.choosingLives) return;
