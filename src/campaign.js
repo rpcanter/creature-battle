@@ -100,7 +100,20 @@ export function sellPet(blue, reserve, id, run) {
   const coins = saleValue(member);
   run.coins += coins;
   run.earned += coins;
-  return {member, coins};
+  return {member, coins, index, equipped: group === blue};
+}
+
+// Takes a sale back: the pet returns to its old place and the coins go back.
+// Not possible once the coins are spent.
+export function undoSale(blue, reserve, run, {member, coins, index, equipped}) {
+  if (run.coins < coins) return false;
+  run.coins -= coins;
+  run.earned -= coins;
+  // Its place may be taken by now; then it goes to the reserve
+  if (equipped && blue.length < TEAM_LIMIT) blue.splice(index, 0, member);
+  else if (equipped) reserve.push(member);
+  else reserve.splice(index, 0, member);
+  return true;
 }
 
 // Settle the whole batch together. Prefer keeping an unmarked pet if

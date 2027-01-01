@@ -15,7 +15,7 @@ import {
   TN, restoreLineups, createGame, newMember, evolvedName, boosted, battleState, resetFight, nextRound,
   alive, label, tag, abilitiesUnlocked, thornsDamage,
 } from './battle.js';
-import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, saleValue, makeLoaner} from './campaign.js';
+import {draftRed, loadSave, writeSave, equipPet, unequipPet, sellPet, undoSale, saleValue, makeLoaner} from './campaign.js';
 import {withoutRun, collectSpins} from './campaign.js';
 import {drawWheel, odds, spinTo, reduced} from './wheels.js';
 import {robotLevelCap} from './campaign.js';
@@ -120,10 +120,36 @@ function sellOwnedPet(id) {
   const sale = sellPet(g.teams.blue, S.reserve, id, S.run);
   if (!sale) return;
   const {member, coins} = sale;
-  log(`Sold ${esc(petName(g, member))} for ${coins} coin${coins === 1 ? '' : 's'}.`, 'win');
+  const text = `Sold ${petName(g, member)} for ${coins} coin${coins === 1 ? '' : 's'}.`;
+  log(esc(text), 'win');
   lendStarter();
+  offerUndo(sale, text);
   render();
 }
+
+// ----- Undo a sale -----
+// Selling happens at once, so a wrong tap can be taken back for a few seconds.
+// (Kept here, not in config.js: a change there redeploys the friend match server.)
+const UNDO_SECONDS = 10;
+let lastSale = null, undoTimer = null;
+function offerUndo(sale, text) {
+  lastSale = {...sale, run: S.run, level: S.level};
+  $('undoText').textContent = text;
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { lastSale = null; showUndo(); }, UNDO_SECONDS * 1000);
+}
+// The offer ends when a battle or spin starts, in another match or wave, or when the coins are spent
+function showUndo() {
+  if (lastSale && (!canManage() || lastSale.run !== S.run || lastSale.level !== S.level || S.run.coins < lastSale.coins)) lastSale = null;
+  $('undoSale').hidden = !lastSale;
+}
+$('undoButton').onclick = () => {
+  showUndo();
+  if (!lastSale || !undoSale(g.teams.blue, S.reserve, S.run, lastSale)) return;
+  log(`${esc(petName(g, lastSale.member))} is back. The sale was undone.`, 'win');
+  lastSale = null;
+  render();
+};
 
 function upgradePet(id) {
   const member = ownedPets().find(m => m.id === id);
@@ -301,6 +327,7 @@ function render() {
   $('adminHint').textContent = owned.admin ? '· spawn pets, set waves and add coins' : '· redeem a code to unlock';
   if (canManage()) grantPets(S.run, ROSTER, owned, name => S.reserve.push(newMember(g, name)));
   if (S.run) syncPerks(g, S.run.perks);
+  showUndo();
   renderPerks();
   renderTeam('blue'); renderTeam('red');
   renderInventory();

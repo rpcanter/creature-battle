@@ -574,6 +574,9 @@ settings in `src/config.js`.
 -   Every Red creature defeated earns **10 coins**.
 -   Pets sell for **1 coin for Common** through **8 for Eternal**.
     Loaners cannot be sold or upgraded.
+-   After selling a pet by hand, **Undo** shows for **10 seconds**. The pet
+    returns to its place and the coins go back. Undo ends early when a battle
+    or spin starts, or when the coins are spent.
 -   Coins upgrade one pet at a time:
 
   Pet level   HP and damage   Cost   Extra
