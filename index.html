@@ -141,6 +141,8 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
         <button type="button" id="undoButton">Undo</button>
       </div>
       <div class="banner" id="banner" role="status"></div>
+      <!-- After a wave: coins, best pet and what comes next (showResult in main.js) -->
+      <div class="result" id="result" hidden></div>
       <!-- After a loss: what you can still do to win the next try -->
       <div class="loss-help" id="lossHelp" hidden>
         <p id="lossText"></p>
