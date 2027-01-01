@@ -115,10 +115,13 @@ footer{color:var(--mute);font-size:14px;padding-block:20px 40px}
 .modebar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--panel);border-radius:14px;padding:10px 12px;margin-bottom:16px}
 .seg{display:flex;gap:4px;background:#06140b;padding:4px;border-radius:12px}
 .seg button{background:transparent;min-height:40px}
-.seg button[aria-pressed=true]{background:var(--gold);color:#241a00}
+.seg button[aria-pressed=true]{background:var(--line)}
 #cpuStat{flex:1 1 220px;font-weight:800;color:var(--mute);display:flex;flex-direction:column;gap:2px}
 #cpuStat b{color:var(--gold)}
-#cpuSpin{background:var(--blue);color:#fff}
+/* ONE GOLD BUTTON: gold means "this is your next step", so only one button is
+   gold at a time. Spin all comes before Spin, and Start waits for the spins. */
+#spinAll,#spinAll[hidden] + #cpuSpin{background:var(--gold);color:#241a00}
+.spin-first #start{background:var(--line);color:var(--ink)}
 #cpuRetry:not([hidden]) + #cpuNext{background:var(--panel2);color:var(--ink);border:2px solid var(--line);font-size:15px}
 #cpuRetry,#cpuNext{background:var(--gold);color:#241a00;min-height:52px;font-size:18px}
 #cpuRetry.second{background:var(--line);color:var(--ink)}
@@ -126,6 +129,7 @@ footer{color:var(--mute);font-size:14px;padding-block:20px 40px}
 .loss-help b{color:var(--gold)}
 .loss-actions{display:flex;gap:8px}
 .loss-actions button{flex:1;padding:0 8px;background:var(--gold);color:#241a00}
+.loss-actions button:not([hidden]) ~ button{background:var(--line);color:var(--ink)}
 #team-blue,#perkShop,#inventory{scroll-margin-top:8px}
 .run-panel{margin-bottom:16px;padding:14px;background:var(--panel);border-radius:14px}
 .run-panel h2{font-size:24px;margin:0 0 6px}
@@ -392,7 +396,7 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .flist .fempty{color:var(--mute);border-left-color:var(--line)}
 /* ===== UNDO A SALE ===== */
 .undo:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;position:fixed;left:50%;bottom:20px;translate:-50%;z-index:30;width:min(420px,92vw);padding:8px 8px 8px 16px;background:var(--panel2);border:2px solid var(--gold);border-radius:12px;font-weight:800}
-.undo button{background:var(--gold);color:#241a00}
+.undo button{background:transparent;border:2px solid var(--gold);color:var(--gold)}
 
 /* ===== TIPS FOR NEW PLAYERS ===== */
 .coach:not([hidden]){display:flex;align-items:center;gap:12px;padding:10px 12px;background:#1c3a24;border:2px solid var(--gold);border-radius:12px;font-size:15px;line-height:1.35}
@@ -406,13 +410,13 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .controls{display:contents}
 .bar-only{display:none}
 /* A new player gets the Spin button next to the tip on wide screens too */
-[data-tip=spin] .bar-only:not([hidden]),[data-tip=newSpins] .bar-only:not([hidden]){display:block;background:var(--blue);color:#fff}
+[data-tip=spin] .bar-only:not([hidden]),[data-tip=newSpins] .bar-only:not([hidden]){display:block;background:var(--gold);color:#241a00}
 .stage{scroll-margin-top:8px}
 @media(max-width:900px){
   body[data-phase]{padding-bottom:190px}
   .controls{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;gap:8px;padding:10px 16px;background:var(--panel);border-top:4px solid var(--line)}
   [data-phase=setup] .controls{display:none}
-  .bar-only:not([hidden]){display:block;background:var(--blue);color:#fff}
+  .bar-only:not([hidden]){display:block;background:var(--gold);color:#241a00}
   .controls .undo:not([hidden]){position:static;translate:none;width:auto}
   .controls .banner{font-size:20px;padding:8px}
   .controls .ctrls{display:flex}
@@ -434,7 +438,7 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .title-friend:hover,.title-friend:focus-visible{border-color:var(--gold)}
 @media(max-width:600px){.title-actions{position:static;padding:18px 0 22px;gap:10px}.title-actions .spin{min-width:110px;font-size:17px;min-height:40px;padding:0 14px}.title-friend{padding:7px 10px;font-size:14px}}
 
-#openCodes,#redeem{background:var(--gold);color:#241a00}
+#redeem{background:var(--gold);color:#241a00}
 #codesDialog{max-width:min(420px,94vw)}
 #codeInput{display:block;width:100%;margin-top:6px;border:2px solid var(--line);border-radius:8px;padding:12px;background:var(--panel2);color:var(--ink);font:inherit;text-transform:uppercase}
 #codeMessage{color:var(--gold);font-weight:bold;min-height:1.4em}

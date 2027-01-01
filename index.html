@@ -25,7 +25,6 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   <div><h1><b>Creature</b> <i>Battle</i></h1><p>Build your lineup, spin for creatures, and take on the computer.</p></div>
   <div id="headerActions" class="header-actions">
     <div class="round" id="roundLbl">Round 0</div>
-    <button type="button" id="openCodes">Redeem code</button>
     <button class="snd" id="help" type="button">How to play</button>
     <button class="snd" id="sound" type="button" title="Turn sound on or off"></button>
   </div>
@@ -39,8 +38,8 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <button id="mFree" aria-pressed="false">Free battle</button>
     </div>
     <div id="cpuStat"></div>
-    <button id="cpuSpin" hidden>Spin</button>
     <button class="spin" id="spinAll" hidden>Spin all</button>
+    <button id="cpuSpin" hidden>Spin</button>
     <button class="spin" id="spinB">Spin for Blue</button>
     <button class="spin" id="spinR">Spin for Red</button>
   </div>
@@ -55,7 +54,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <summary>Name and Admin</summary>
       <div class="match-fields">
         <label>Save name <input id="matchName" maxlength="32" placeholder="My match"></label>
-        <label><input id="testing" type="checkbox" autocomplete="off"> Admin <span id="adminHint">· redeem a code to unlock</span></label>
+        <label><input id="testing" type="checkbox" autocomplete="off"> Admin <span id="adminHint">· unlock with More → Redeem code</span></label>
       </div>
       <p>Admin is locked on or off for this match.</p>
     </details>
@@ -97,6 +96,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
         <button type="button" id="newRun" hidden>Saves / New run</button>
         <button type="button" data-panel="upgradeRules" aria-controls="upgradeRules">Pet upgrade costs</button>
         <button type="button" data-panel="runHistory" aria-controls="runHistory">Game history</button>
+        <button type="button" id="openCodes" aria-haspopup="dialog">Redeem code</button>
         <button type="button" id="openTexts" aria-haspopup="dialog">Texts</button>
         <button type="button" id="showWheels">Wheels &amp; odds</button>
     <a href="friend.html" class="more-link">Play a friend (test)</a>

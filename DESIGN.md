@@ -432,8 +432,10 @@ near the top of the page. The top bar shows Wave, Coins and Spins in big
 numbers, with the match name, lives and best wave in small text under them.
 The pet inventory, perks and auto-sell open one at a time from a row of
 buttons above the stage. Things you need now and then (Saves / New run,
-pet upgrade costs, game history, Wheels & odds) are in a **More** menu at
-the end of that row. In Admin matches the Admin tools are folded until you
+pet upgrade costs, game history, Redeem code, Wheels & odds) are in a
+**More** menu at the end of that row. In You vs Computer one button at a time
+is gold: the next step. Before a battle that is Spin all while you have
+spins, then Start; afterwards it is Next wave or the best help after a loss. In Admin matches the Admin tools are folded until you
 open them. When a
 battle starts the open panel closes; between waves the inventory opens
 again. The creature list sits below the battle. In Free battle it starts

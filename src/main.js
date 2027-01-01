@@ -353,10 +353,14 @@ function phase() {
   return g.round > 0 ? 'paused' : 'prep';
 }
 
+// Before a battle one button is gold: first Spin, then Start when the spins are used
+const spinFirst = () => canManage() && S.spinsLeft > 0;
+
 function render() {
   document.body.dataset.phase = phase();
+  document.body.classList.toggle('spin-first', !!spinFirst());
   $('testing').disabled = !owned.admin;
-  $('adminHint').textContent = owned.admin ? '· spawn pets, set waves and add coins' : '· redeem a code to unlock';
+  $('adminHint').textContent = owned.admin ? '· spawn pets, set waves and add coins' : '· unlock with More → Redeem code';
   if (canManage()) grantPets(S.run, ROSTER, owned, name => S.reserve.push(newMember(g, name)));
   if (S.run) syncPerks(g, S.run.perks);
   showUndo();
