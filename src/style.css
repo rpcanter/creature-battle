@@ -379,6 +379,27 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .fsub{margin:16px 0 4px;font-family:"Lilita One",sans-serif;font-weight:400;font-size:20px}
 .flist li::before{content:""}
 .flist .fempty{color:var(--mute);border-left-color:var(--line)}
+/* ===== ACTION BAR =====
+   Wide screens: the controls are part of the middle column. Narrow screens:
+   they stick to the bottom, so the button you need is always within reach. */
+.controls{display:contents}
+.bar-only{display:none}
+.stage{scroll-margin-top:8px}
+@media(max-width:900px){
+  body[data-phase]{padding-bottom:190px}
+  .controls{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;gap:8px;padding:10px 16px;background:var(--panel);border-top:4px solid var(--line)}
+  [data-phase=setup] .controls{display:none}
+  .bar-only:not([hidden]){display:block;background:var(--blue);color:#fff}
+  .controls .banner{font-size:20px;padding:8px}
+  .controls .ctrls{display:flex}
+  .controls .ctrls button{flex:1;padding:0 8px}
+  /* Only what you can use now. Start stays visible before a battle, even when it still needs a team */
+  .controls .ctrls button:disabled:not(#start),
+  [data-phase=prep] #next,[data-phase=prep] .speed,
+  [data-phase=fighting] #start,
+  [data-phase=over] #start,[data-phase=over] .speed{display:none}
+}
+
 /* Title screen: the pixel art fills the screen, the buttons sit on the calm pitch at the bottom */
 .title-screen{border:0;padding:0;margin:auto;background:#061509;width:min(100vw,calc(100vh * 16 / 9));max-width:none;max-height:none;overflow:hidden;position:relative}
 .title-screen::backdrop{background:#061509}

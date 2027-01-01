@@ -286,7 +286,17 @@ $('perkOffers').onclick = event => {
   render();
 };
 
+// What the player is doing now. The action bar on phones (style.css) shows
+// only the buttons that fit this moment.
+function phase() {
+  if (g.mode === 'cpu' && (!S.run || S.choosingLives)) return 'setup';
+  if (g.over) return 'over';
+  if (S.timer) return 'fighting';
+  return g.round > 0 ? 'paused' : 'prep';
+}
+
 function render() {
+  document.body.dataset.phase = phase();
   $('testing').disabled = !owned.admin;
   $('adminHint').textContent = owned.admin ? '· spawn pets, set waves and add coins' : '· redeem a code to unlock';
   if (canManage()) grantPets(S.run, ROSTER, owned, name => S.reserve.push(newMember(g, name)));
@@ -345,6 +355,9 @@ function render() {
   $('spinAll').textContent = 'Spin all (' + S.spinsLeft + ')';
   $('cpuSpin').disabled = S.spinning;
   $('cpuSpin').textContent = `Spin (${S.spinsLeft} left)`;
+  $('barSpin').hidden = $('cpuSpin').hidden || g.over;
+  $('barSpin').disabled = S.spinning;
+  $('barSpin').textContent = $('spinAll').hidden ? $('cpuSpin').textContent : $('spinAll').textContent;
   $('cpuRetry').hidden = S.choosingLives || !canRetryWave(g, S.run);
   $('cpuNext').hidden = !(cpu && g.over && !S.choosingLives);
   if (cpu && g.over) showCpuResult();
@@ -442,12 +455,13 @@ showSpeed();
 // Plays every remaining round at once, without animation
 function skipBattle() {
   if ($('skip').disabled) return;
-  if (g.round === 0) { log('The battle begins!', 'win'); focusBattle(); }
+  if (g.round === 0) log('The battle begins!', 'win');
   stop();
   for (let i = 0; !g.over && i < 10000; i++) nextRound(g);
   if (g.over) finishBattle();
   else log('No winner after 10,000 rounds. Press Start to keep going.');
   render();
+  focusBattle();
 }
 $('skip').onclick = skipBattle;
 
@@ -894,7 +908,9 @@ document.querySelectorAll('[data-panel]').forEach(tab => tab.addEventListener('c
 // The More menu closes after you pick something, or when you click elsewhere
 $('moreMenu').addEventListener('click', e => { if (e.target.closest('.more-list button')) $('moreMenu').open = false; });
 document.addEventListener('click', e => { if (!e.target.closest('#moreMenu')) $('moreMenu').open = false; });
-// When a battle starts: close the panel and bring the stage into view
+// When a battle starts: close the panel and bring the stage into view.
+// Call this after render(): buttons above the stage disappear when a battle
+// starts, and scrolling before that would go too far.
 function focusBattle() {
   openPanel = null;
   showPanels();
@@ -1061,12 +1077,14 @@ document.addEventListener('click', e => {
   }
   else if (b.dataset.f) { S.filter = b.dataset.f; renderPicker(); }
 });
-$('start').onclick = () => { if (!$('start').disabled) focusBattle(); start(); };
+$('start').onclick = () => { if ($('start').disabled) return; start(); focusBattle(); };
 $('pause').onclick = pause;
 $('next').onclick = () => {
   if ($('next').disabled) return;
-  if (g.round === 0) { log('The battle begins!', 'win'); focusBattle(); }
+  const first = g.round === 0;
+  if (first) log('The battle begins!', 'win');
   playRound();
+  if (first) focusBattle();
 };
 $('reset').onclick = () => { resetBattle(); render(); };
 $('spinB').onclick = () => spinFor('blue');
@@ -1119,6 +1137,7 @@ function spawnFor(team, name) {
 }
 $('cancelRun').onclick = () => { S.choosingLives = false; render(); };
 $('cpuSpin').onclick = () => spinFor('blue');
+$('barSpin').onclick = () => spinFor('blue', true); // all spins that are left
 $('cpuRetry').onclick = () => {
   if (S.choosingLives || !canRetryWave(g, S.run)) return;
   openPanel = 'inventory';
