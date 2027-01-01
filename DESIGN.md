@@ -444,7 +444,8 @@ only a guide, so it starts folded and opens with a click. On phones and
 other narrow screens the battle controls and the result stay in a bar at the
 bottom of the screen. The bar shows only what fits the moment: Spin and Start
 before a battle, Pause and the speed buttons during it, and the result with
-Next wave or Retry after it. During a battle
+Next wave or Retry after it. On phones and touch screens every button is at
+least 44 pixels high, with room between them. During a battle
 the Upgrade buttons are hidden, because upgrades only work between waves.
 
 ------------------------------------------------------------------------
