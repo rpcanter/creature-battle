@@ -443,3 +443,18 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 #unlocks .fr{width:64px;height:64px}
 .dmg.heal{color:#86ff9c}
 .dmg.coal{color:#e3dafb;text-shadow:1px 2px 2px #000}
+
+/* ===== BIG BUTTONS FOR FINGERS =====
+   On phones and touch screens every button is at least 44 pixels high, with
+   8 pixels between them, so a finger doesn't hit the wrong one. Keep this
+   block last: it overrides the smaller sizes above. */
+@media(max-width:900px),(pointer:coarse){
+  .upgrade,.thead button,.seg button,.panelbar button,.more summary,.more-list button,.filters button,.card .add button,
+  .speed button,.log-head button,.lineup button,.title-actions .spin,
+  .inventory-actions button,.inventory-actions select{min-height:44px}
+  .mem .x,.move-member{width:44px;min-height:44px}
+  .member-actions{flex-direction:column;gap:8px}
+  .inventory-actions,.card .add,.filters,.speed{gap:8px}
+  .title-friend,.editor-link,.match-options summary,.admin-tools summary{display:flex;align-items:center;min-height:44px}
+  .info-btn{min-width:44px;min-height:44px}
+}
