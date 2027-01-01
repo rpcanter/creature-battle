@@ -1,6 +1,6 @@
 // ===== YOU VS COMPUTER: computer team and saving =====
 import {
-  RARITIES, DRAGON_EVOLUTIONS, MAX_PET_LEVEL, TEAM_LIMIT, SAVE_KEY,
+  RARITIES, DRAGON_EVOLUTIONS, MAX_PET_LEVEL, TEAM_LIMIT, SAVE_KEY, UPGRADE_COST,
   ROBOT_FULL_LEVEL_WAVE, ROBOT_LEVEL_WAVE, ROBOT_LEVEL_CHANCE, ROBOT_WAVE_BANDS,
 } from './config.js';
 import {PERKS, PERK_SLOTS} from './config.js';
@@ -24,6 +24,16 @@ export function buyPerk(run, kind) {
   if (slot) run.slots = slots + 1;
   else run.perks = [...perks, {kind, left: PERKS[kind].waves}];
   return true;
+}
+
+// What a player can still do to get stronger after losing a wave
+export function lossAdvice(run, spins, pets) {
+  return {
+    spins,
+    upgrade: pets.some(m => !m.loaner && m.petLevel < MAX_PET_LEVEL && run.coins >= UPGRADE_COST[m.petLevel + 1]),
+    // Try each purchase on a copy, so nothing is really bought
+    perk: [...Object.keys(PERKS), 'slot'].some(kind => buyPerk({...run}, kind)),
+  };
 }
 
 export function redTiers(wave) {

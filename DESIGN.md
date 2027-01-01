@@ -538,6 +538,9 @@ settings in `src/config.js`.
     both teams for the same wave with the same opponents. Keep remaining
     spins, perks and any rewards already paid. **Fight a new Red team**
     drafts different opponents for the same wave.
+    The result also shows unused spins and coins, with buttons to use the
+    spins or to upgrade a pet (or buy a perk). These start the retry against
+    the same team. With nothing left to use, it gives a tip about the order.
 -   The player gets **up to 3 spins per wave**, including wave 1.
     Empty results still use a spin. If the inventory is empty after all
     spins are spent, Blue borrows a Common pet for that wave.

@@ -128,6 +128,14 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
       <!-- On a narrow screen this block is a bar fixed to the bottom (style.css, ACTION BAR) -->
       <div class="controls" id="controls">
       <div class="banner" id="banner" role="status"></div>
+      <!-- After a loss: what you can still do to win the next try -->
+      <div class="loss-help" id="lossHelp" hidden>
+        <p id="lossText"></p>
+        <div class="loss-actions">
+          <button type="button" id="helpSpin">Use spins</button>
+          <button type="button" id="helpCoins">Upgrade a pet</button>
+        </div>
+      </div>
       <button id="cpuRetry" hidden>Retry</button>
       <button id="cpuNext" hidden></button>
       <div class="ctrls">

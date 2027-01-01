@@ -3,7 +3,7 @@
 import './style.css';
 import {PERKS, PERK_SLOTS, GHOST_HP} from './config.js';
 import {attackDamage, syncPerks, petName} from './battle.js';
-import {buyPerk, canRetryWave} from './campaign.js';
+import {buyPerk, canRetryWave, lossAdvice} from './campaign.js';
 import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
 import {
   ALL_RARITIES, RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
@@ -361,6 +361,7 @@ function render() {
   $('cpuRetry').hidden = S.choosingLives || !canRetryWave(g, S.run);
   $('cpuNext').hidden = !(cpu && g.over && !S.choosingLives);
   if (cpu && g.over) showCpuResult();
+  showLossHelp();
   // The three numbers you check every wave are big; the rest is a small line under them
   $('cpuStat').innerHTML = !cpu ? 'Build both teams yourself and watch them fight.'
     : S.run ? `<span class="stats"><span class="stat">Wave <b>${S.level}</b></span><span class="stat">Coins <b>${S.run.coins}</b></span><span class="stat">Spins <b>${S.spinsLeft}</b></span></span>
@@ -554,10 +555,33 @@ function showCpuResult() {
     ban.className = 'banner on';
     btn.textContent = 'Fight again';
   } else {
-    ban.textContent = finishedRun() ? 'One-life run ended' : 'The computer wins. Retry against this team?';
+    ban.textContent = finishedRun() ? 'One-life run ended' : 'The computer wins!';
     ban.className = 'banner on red';
     btn.textContent = finishedRun() ? 'Choose a new run' : 'Fight a new Red team';
   }
+}
+
+// After a loss, point at unused spins and coins instead of only offering Retry
+function showLossHelp() {
+  const show = !S.choosingLives && canRetryWave(g, S.run);
+  $('lossHelp').hidden = !show;
+  if (!show) return;
+  // A pet that Red recruited during the fight is still yours
+  const mine = ['blue', 'red'].flatMap(t => g.teams[t].filter(m => (m.homeTeam ?? t) === 'blue'));
+  const {spins, upgrade, perk} = lossAdvice(S.run, S.spinsLeft, [...mine, ...S.reserve]);
+  const spend = upgrade || perk;
+  const have = [
+    spins && `<b>${spins} spin${spins === 1 ? '' : 's'}</b>`,
+    spend && `<b>${S.run.coins} coins</b>`,
+  ].filter(Boolean).join(' and ');
+  $('lossText').innerHTML = have ? `You still have ${have}. Make your team stronger!`
+    : 'Tip: only the front creature fights. Try a different order.';
+  $('helpSpin').hidden = !spins;
+  $('helpSpin').textContent = `Use ${spins} spin${spins === 1 ? '' : 's'}`;
+  $('helpCoins').hidden = !spend;
+  $('helpCoins').textContent = upgrade ? 'Upgrade a pet' : 'Buy a perk';
+  $('helpCoins').dataset.goal = upgrade ? 'team-blue' : 'perkShop';
+  $('cpuRetry').classList.toggle('second', !!have); // the help buttons stand out instead
 }
 
 function cpuResult() {
@@ -1138,10 +1162,18 @@ function spawnFor(team, name) {
 $('cancelRun').onclick = () => { S.choosingLives = false; render(); };
 $('cpuSpin').onclick = () => spinFor('blue');
 $('barSpin').onclick = () => spinFor('blue', true); // all spins that are left
-$('cpuRetry').onclick = () => {
-  if (S.choosingLives || !canRetryWave(g, S.run)) return;
-  openPanel = 'inventory';
+function retryWave(panel = 'inventory') {
+  if (S.choosingLives || !canRetryWave(g, S.run)) return false;
+  openPanel = panel;
   prepareCpuFight(`Retrying wave ${S.level}. Both teams are healed. Adjust your lineup or press Start.`, false);
+  return true;
+}
+$('cpuRetry').onclick = () => retryWave();
+// Spins and upgrades only work before a battle, so these start the retry first
+$('helpSpin').onclick = () => { if (retryWave()) spinFor('blue', true); };
+$('helpCoins').onclick = () => {
+  const goal = $('helpCoins').dataset.goal;
+  if (retryWave(goal)) $(goal).scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
 };
 $('cpuNext').onclick = () => {
   if (g.mode !== 'cpu' || !g.over || S.choosingLives) return;
