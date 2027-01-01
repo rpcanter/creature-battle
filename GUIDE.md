@@ -37,6 +37,23 @@ in Free battle. Existing pets stay in front. Rarity filters do not limit this ac
 In Admin runs, add all to Blue at the selected level. Extra pets enter reserve.
 The base Dragon stays at level 2 or below so you get all three forms.
 
+## Reward codes
+
+Open **Redeem code** in the game. The Christmas reward unlocks Santa and Elf.
+Redeem Admin before using Admin creatures or starting an Admin save.
+
+In the local roster editor, expand **Reward codes**. Click **Add code**, enter
+a label and code, select Admin or one or more Code pets and click **Save codes**.
+Save a new Code creature in the roster first. Untick **Enabled** and save codes
+to disable new claims. Leave an existing code blank to keep it. The editor
+stores hashes in src/data/codes.json, so keep a separate copy of the codes.
+This browser-based game unlock does not provide secure access control.
+
+Set **Chance %** separately for Jolly Ride and Naughty List from 0 to 100.
+Older settings start at 100%. The chance is rolled once per hit for each ability.
+Edit **Jolly Ride** for healing as a percent of each living ally's maximum HP.
+Edit **Naughty List** for the extra hit damage from coal.
+
 ## Where things are
 
 | I want to change… | File |

@@ -32,6 +32,17 @@ export function checkRoster(list) {
     }
     if (!(c.hp > 0)) bad.push('needs hp above 0');
     if (!(c.dmg >= 0)) bad.push('needs a dmg number');
+    // Older rosters only stored the effect amount. These skills always triggered on a hit.
+    if (typeof c.jollyRide === 'number') c = {...c, jollyRide: {chance: 1, heal: c.jollyRide}};
+    if (typeof c.naughtyList === 'number') c = {...c, naughtyList: {chance: 1, damage: c.naughtyList}};
+    for (const key of ['jollyRide', 'naughtyList']) {
+      if (!(key in c)) continue;
+      const chance = c[key]?.chance;
+      if (!Number.isFinite(chance) || chance < 0 || chance > 1) bad.push('needs a ' + key + ' chance from 0% to 100%');
+    }
+    const heal = c.jollyRide?.heal, coal = c.naughtyList?.damage;
+    if ('jollyRide' in c && !(Number.isFinite(heal) && heal > 0 && heal <= 1)) bad.push('needs Jolly Ride healing above 0% and at most 100%');
+    if ('naughtyList' in c && !(Number.isFinite(coal) && coal > 0)) bad.push('needs positive coal damage');
     if ('ranged' in c && !(Number.isFinite(c.ranged) && c.ranged > 0 && c.ranged <= 1)) bad.push('needs Ranged damage above 0% and at most 100%');
     if ('raiseDead' in c && !(Number.isFinite(c.raiseDead) && c.raiseDead > 0 && c.raiseDead <= 1)) bad.push('needs Raise the Dead HP above 0% and at most 100%');
     if (bad.length) problems.push(`${name} ${bad.join(' and ')}. It has been left out of the game until this is fixed.`);

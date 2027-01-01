@@ -3,6 +3,7 @@
 // so it only works while `npm run dev` runs, and it is not part of the published game.
 import {ALL_RARITIES as RARITIES, CLASSES, POUNCE_CHANCE} from './config.js';
 import {checkRoster} from './check-roster.js';
+import {setupCodeEditor} from './code-editor.js';
 import {spriteUrl} from './sprites.js';
 
 const byId = id => document.getElementById(id);
@@ -12,7 +13,7 @@ const toPercent = fraction => Number((Number(fraction) * 100).toPrecision(12));
 const toFraction = percent => Number((percent / 100).toPrecision(12));
 const BASE_KEYS = ['name', 'rarity', 'hp', 'dmg', 'cls'];
 const abilities = [
-  ['', 'None'], ['play', 'Play'], ['flight', 'Flight'], ['eat', 'Eat'], ['meow', 'MEOW'], ['tooCute', 'Too Cute'],
+  ['', 'None'], ['jollyRide', 'Jolly Ride'], ['naughtyList', 'Naughty List'], ['play', 'Play'], ['flight', 'Flight'], ['eat', 'Eat'], ['meow', 'MEOW'], ['tooCute', 'Too Cute'],
   ['burn', 'Burning'], ['freeze', 'Freeze'], ['thorns', 'Thorns'], ['rebirth', 'Rebirth'], ['raiseDead', 'Raise the Dead'], ['backFromTheDead', 'Back from the Dead'], ['ranged', 'Ranged'],
   ['pounce', 'Pounce'], ['grab', 'Grab'], ['strangle', 'Strangle'], ['flashbang', 'Flashbang'],
   ['slam', 'Slam'], ['venom', 'Venom'], ['blizzard', 'Blizzard'], ['darkMagic', 'Dark Magic'], ['infection', 'Infection'], ['shadowSlash', 'Shadow Slash'], ['mirror', 'Mirror'], ['fireBall', 'Fire Ball'],
@@ -34,6 +35,7 @@ function readAbility(type, value) {
   const data = {type};
   if (value.rounds !== undefined) data.rounds = value.rounds;
   if (value.chance !== undefined) data.percent = toPercent(value.chance);
+  if (value.heal !== undefined) data.heal = toPercent(value.heal);
   if (value.revive !== undefined) data.revive = toPercent(value.revive);
   if (value.dodge !== undefined) data.dodge = toPercent(value.dodge);
   if (value.multiplier !== undefined) data.multiplier = value.multiplier;
@@ -49,6 +51,7 @@ function writeAbility(data) {
   const out = {};
   if (data.rounds !== undefined) out.rounds = data.rounds;
   if (data.percent !== undefined) out.chance = toFraction(data.percent);
+  if (data.heal !== undefined) out.heal = toFraction(data.heal);
   if (data.revive !== undefined) out.revive = toFraction(data.revive);
   if (data.dodge !== undefined) out.dodge = toFraction(data.dodge);
   if (data.multiplier !== undefined) out.multiplier = data.multiplier;
@@ -59,9 +62,9 @@ function writeAbility(data) {
   return out;
 }
 function fromJson(list) {
-  const {problems} = checkRoster(list);
+  const {good, problems} = checkRoster(list);
   if (problems.length) throw new Error(problems[0]);
-  return list.map(c => {
+  return good.map(c => {
     const extra = Object.keys(c).filter(k => !BASE_KEYS.includes(k));
     if (extra.length > 2) throw new Error(`${c.name} has more than 2 abilities, which this editor can't show.`);
     const unknown = extra.find(k => !abilities.some(([type]) => type === k));
@@ -124,6 +127,14 @@ function showSettings(slot, data = {}) {
       add('rounds', 'Rounds', type === 'blizzard' ? 3 : 2, 1, undefined, '1');
       add('percent', 'Chance %', type === 'blizzard' ? 10 : 25, 0, 100);
       if (type === 'freeze') add('cooldown', 'Cooldown rounds', 0, 0, undefined, '1');
+      break;
+    case 'jollyRide':
+      add('percent', 'Chance %', 100, 0, 100);
+      add('heal', 'Team healing %', 10, Number.MIN_VALUE, 100);
+      break;
+    case 'naughtyList':
+      add('percent', 'Chance %', 100, 0, 100);
+      add('amount', 'Coal damage', 5, Number.MIN_VALUE);
       break;
     case 'thorns':
       add('amount', 'Base damage (+1 per level above 3)', 1, Number.MIN_VALUE);
@@ -302,6 +313,7 @@ async function loadFromServer() {
       throw new Error();
     }
     load(JSON.parse(text));
+    setupCodeEditor(JSON.parse(text));
     say('Change anything in the table, then click Save. The game reloads by itself.');
   } catch (error) {
     say(error.message
@@ -320,6 +332,7 @@ byId('save').addEventListener('click', async () => {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.problems?.join(' ') || `the dev server answered ${response.status}`);
     session.text = updated;
+    setupCodeEditor(JSON.parse(updated));
     for (const row of controls) if (row.nameInput) row.nameInput.readOnly = true;
     say(`Saved roster.json at ${new Date().toLocaleTimeString()}. The game has reloaded with your changes.`);
   } catch (error) {

@@ -9,6 +9,24 @@ const DRAGON_SHAPE = ['...........kw...','..........krrk..','.kk......krrerk.','
 const B = '................'; // a blank row
 
 export const SPRITES = {
+  Santa: {
+    pal: {k:'#241724', r:'#da2439', R:'#93233a', w:'#fff8eb', s:'#c1d9e7', t:'#efa072', e:'#1c1925', y:'#ffcb45'},
+    px: [
+      '.....kkkkk......','....krrrrrk.....','...krrRrrrrk....','..kwkkwwwwwwk...',
+      '..kskkttttttk...','....kwtetettk...','....kwwttwwwk...','...krkwwwwskrk..',
+      '..krrrkwwskrrrk.','..kwwrrkkrrrwwk.','..ksskkkkyskswk.','...kRrrryrrrRk..',
+      '....kwwwwwwwk...','....kRrk.kRrk...','....kkkk.kkkkk..','................',
+    ],
+  },
+  Elf: {
+    pal: {k:'#16251d', g:'#29bc63', G:'#14763e', r:'#ed2940', w:'#fffbeb', t:'#ffbf82', e:'#291f23', y:'#ffd453'},
+    px: [
+      '....kyk.........','....kgkk........','...kggggk.......','..kggggggk..krk.',
+      '..krrrrrrk.kwwwk','.ktkytttyktkrkrk','..kttetetkkkwk..','...ktttttk.krk..',
+      '..kGkrrrkGkwk...','.kgggyggggkrk...','.ktkgggggktyyk..','..kkkkykkk.k....',
+      '...kGGkGGk......','...krwkkrwk.....','..kGGGkkGGGk....','..kkkk..kkkk....',
+    ],
+  },
   Peanut: {
     pal: {k: '#211c26', d: '#483530', b: '#785037', t: '#c48b51', l: '#edbc80', w: '#fff3de',
       g: '#605b59', s: '#998981', e: '#100e16', n: '#383441', y: '#ffcb35', u: '#2858bc', r: '#ee4647'},

@@ -1,0 +1,19 @@
+[
+  {
+    "label": "Christmas",
+    "hash": "400766777f13ee46b137e528e6af7e566c6fde3c2a5cfd734caf8bb935b1c705",
+    "enabled": true,
+    "admin": false,
+    "pets": [
+      "Santa",
+      "Elf"
+    ]
+  },
+  {
+    "label": "Admin",
+    "hash": "243f7dc0ab98b5f41672ff1dd4ec6c850d292fa6d8c8632cdd02b5ab2b4f5cad",
+    "enabled": true,
+    "admin": true,
+    "pets": []
+  }
+]
