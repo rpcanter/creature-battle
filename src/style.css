@@ -156,9 +156,10 @@ button.delete-run:hover{background:#91363c}
 #nameHint{color:var(--mute)}
 .inventory-pet b,.mem .nm{overflow-wrap:anywhere}
 .inventory-actions select{max-width:100%}
-.inventory-pet{padding:10px;border-left:4px solid var(--rc);border-radius:8px;background:var(--panel2)}
+.inventory-pet{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 12px;align-items:center;align-content:start;padding:10px;border-left:4px solid var(--rc);border-radius:8px;background:var(--panel2)}
+.inventory-pet .fr{width:56px;height:56px}
 .inventory-pet small{display:block;color:var(--mute)}
-.inventory-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.inventory-actions{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .inventory-actions button,.inventory-actions select{margin:0;min-height:36px;padding:0 10px;font-size:13px}
 .inventory-actions select{background:#24563a;color:var(--ink);border:0;border-radius:8px;font-family:inherit}
 .oops{background:var(--gold);color:#241a00;padding:12px 14px;border-radius:10px;margin:16px 0 0;font-weight:800}

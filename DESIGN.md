@@ -422,8 +422,8 @@ pets). The numbers in the tips and the pop-up (spins, coins, team size,
 unlock level) come from the game's settings, so they stay right when those
 change.
 
-Creature info card: tapping a creature's picture, in a team list or on
-the stage, opens a card with its rarity, class, pet level, HP, damage,
+Creature info card: tapping a creature's picture, in a team list, in the
+pet inventory or on the stage, opens a card with its rarity, class, pet level, HP, damage,
 what each ability does (and whether it is unlocked yet), and what is
 happening to it right now. The card stays up to date during a battle.
 
