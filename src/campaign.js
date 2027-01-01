@@ -26,6 +26,13 @@ export function buyPerk(run, kind) {
   return true;
 }
 
+// How special a spun creature is: 0 for Common to Epic, then 1 Legendary,
+// 2 Exotic, 3 Mythic, 4 Eternal. Only for the sound and sparks, not the odds.
+export function findTier(rarity) {
+  const index = RARITIES.findIndex(r => r.n === rarity);
+  return Math.max(0, index - RARITIES.findIndex(r => r.n === 'Legendary') + 1);
+}
+
 // Which tip a new player needs right now. The tips follow the first two waves
 // and are over ('done') from wave 3. '' means: nothing to explain at this moment.
 export function nextTip({wave, round, over, spins, canUpgrade}) {
