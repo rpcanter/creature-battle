@@ -3,7 +3,7 @@
 import './style.css';
 import {PERKS, PERK_SLOTS, GHOST_HP} from './config.js';
 import {attackDamage, syncPerks, petName} from './battle.js';
-import {buyPerk, canRetryWave, lossAdvice} from './campaign.js';
+import {buyPerk, canRetryWave, lossAdvice, nextTip} from './campaign.js';
 import {adminAmount, bestWave, spawnPet, switchMatch} from './campaign.js';
 import {
   ALL_RARITIES, RARITIES, CLASSES, ROUND_MS, POUNCE_CHANCE, BLIND_MISS_CHANCE, THORNS_ROUNDS, DRAGON_EVOLUTIONS,
@@ -312,6 +312,38 @@ $('perkOffers').onclick = event => {
   render();
 };
 
+// ===== TIPS FOR NEW PLAYERS =====
+// One short tip at a time, next to the buttons, at the moment it is useful.
+// (Players who saw the old How to play pop-up have this key too, so they get no tips.)
+const INTRO_KEY = 'creatureBattle.seenIntro';
+let coaching = false;
+try { coaching = localStorage.getItem(INTRO_KEY) !== 'yes'; } catch { /* no storage: no tips, or they'd return every visit */ }
+const TIPS = {
+  spin: `Press <b>Spin all</b> to get your first creatures. You get ${WAVE_SPINS} spins every wave.`,
+  order: 'Only the <b>front</b> creature fights. Put a strong one first with the arrows in your team. Then press <b>Start</b>.',
+  watch: `Your creatures are <b>Blue</b> and fight by themselves. Every Red creature you defeat earns ${ELIMINATION_COINS} coins.`,
+  newSpins: `${WAVE_SPINS} new spins! Up to ${TEAM_LIMIT} creatures can fight, so make your team bigger.`,
+  upgrade: `You have enough coins to <b>upgrade</b> a creature in your team. At level ${ABILITY_PET_LEVEL} its special abilities switch on.`,
+};
+function stopTips() {
+  coaching = false;
+  try { localStorage.setItem(INTRO_KEY, 'yes'); } catch { /* not saved */ }
+}
+function showTip() {
+  const active = coaching && g.mode === 'cpu' && S.run && !S.choosingLives;
+  const tip = active ? nextTip({
+    wave: S.level, round: g.round, over: g.over, spins: S.spinsLeft, canUpgrade: g.teams.blue.some(canUpgrade),
+  }) : '';
+  if (tip === 'done') stopTips();
+  const text = TIPS[tip] ?? '';
+  $('coach').hidden = !text;
+  $('lockNote').hidden = !!text; // it says nearly the same
+  document.body.dataset.tip = text ? tip : '';
+  // Only change the text when it is a new tip, so screen readers read it once
+  if ($('coachText').innerHTML !== text) $('coachText').innerHTML = text;
+}
+$('coachStop').onclick = () => { stopTips(); render(); };
+
 // What the player is doing now. The action bar on phones (style.css) shows
 // only the buttons that fit this moment.
 function phase() {
@@ -328,6 +360,7 @@ function render() {
   if (canManage()) grantPets(S.run, ROSTER, owned, name => S.reserve.push(newMember(g, name)));
   if (S.run) syncPerks(g, S.run.perks);
   showUndo();
+  showTip();
   renderPerks();
   renderTeam('blue'); renderTeam('red');
   renderInventory();
@@ -714,6 +747,7 @@ function deleteButton(group, index, name) {
 
 function showMatches() {
   const list = $('otherMatches');
+  $('matchOptions').open = owned.admin; // players with Admin need this every time
   list.replaceChildren();
   $('matchName').placeholder = 'Match ' + (saved.others.length + S.history.length + (S.run && !finishedRun() ? 2 : 1));
   if (S.run && !finishedRun()) {
@@ -1276,7 +1310,6 @@ if (import.meta.env.DEV) {
 
 // ===== HOW TO PLAY =====
 // The numbers come from config.js, so the intro stays right when they change.
-const INTRO_KEY = 'creatureBattle.seenIntro';
 $('introSteps').innerHTML = [
   ['Start a match', 'Choose <b>Infinite lives</b> to keep going after a loss, or <b>One life</b> for a run that ends at your first loss.'],
   ['Spin for creatures', `Each wave gives you ${WAVE_SPINS} spins. The rarity wheel picks how rare, the class wheel picks which kind. Up to ${TEAM_LIMIT} pets fight; the rest wait in your inventory.`],
@@ -1284,9 +1317,6 @@ $('introSteps').innerHTML = [
   ['Battle', `Press <b>Start</b>. Every Red creature you defeat earns ${ELIMINATION_COINS} coins. Win the wave to get new spins.`],
   ['Grow your pets', `Spend coins on upgrades. At pet level ${ABILITY_PET_LEVEL} a pet's special abilities switch on (Ranged works from the start).`],
 ].map(([title, text]) => `<li><b>${title}</b><span>${text}</span></li>`).join('');
-function seenIntro() {
-  try { return localStorage.getItem(INTRO_KEY) === 'yes'; } catch { return true; } // no storage: don't nag every visit
-}
 // Opening focuses the button at the bottom; scroll back so step 1 shows on phones
 function openIntro() {
   $('introDialog').showModal();
@@ -1294,11 +1324,13 @@ function openIntro() {
 }
 $('help').onclick = openIntro;
 $('introDone').onclick = () => $('introDialog').close();
-$('introDialog').addEventListener('close', () => {
-  try { localStorage.setItem(INTRO_KEY, 'yes'); } catch { /* not saved, it shows again next visit */ }
+
+// The title screen comes first. A new player then goes straight into a first
+// match; the tips explain each step when it comes up.
+showTitle(() => {
+  const newPlayer = coaching && !saved.active && !saved.others.length && !S.history.length;
+  if (newPlayer && g.mode === 'cpu') startCpu('infinite');
 });
-// The title screen comes first; How to play opens after Play on a first visit
-showTitle(() => { if (!seenIntro()) openIntro(); });
 
 // Sound on/off button in the header; the choice is remembered
 function showSoundButton() {

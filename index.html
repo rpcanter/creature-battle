@@ -47,17 +47,20 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   <div class="run-panel" id="runSetup" hidden>
     <div id="otherMatches"></div>
     <h2>New match</h2>
-    <div class="match-fields">
-      <label>Save name <input id="matchName" maxlength="32" placeholder="My match"></label>
-      <label><input id="testing" type="checkbox" autocomplete="off"> Admin <span id="adminHint">· redeem a code to unlock</span></label>
-    </div>
-    <p>Admin is locked on or off for this match. Starting a match keeps your other saves.</p>
-    <p>One life ends when Red wins. In Infinite lives, a loss costs up to 5 coins and you can retry the same wave against the same or a new team.</p>
     <div class="run-options">
-      <button type="button" data-lives="infinite">Infinite lives</button>
-      <button type="button" data-lives="one">One life</button>
-      <button type="button" id="cancelRun" hidden>Cancel</button>
+      <button type="button" data-lives="infinite"><b>Infinite lives</b><small>A loss costs up to 5 coins. Then you try again.</small></button>
+      <button type="button" data-lives="one"><b>One life</b><small>Your first loss ends the run.</small></button>
     </div>
+    <details class="match-options" id="matchOptions">
+      <summary>Name and Admin</summary>
+      <div class="match-fields">
+        <label>Save name <input id="matchName" maxlength="32" placeholder="My match"></label>
+        <label><input id="testing" type="checkbox" autocomplete="off"> Admin <span id="adminHint">· redeem a code to unlock</span></label>
+      </div>
+      <p>Admin is locked on or off for this match.</p>
+    </details>
+    <p>Starting a match keeps your other saves.</p>
+    <button type="button" id="cancelRun" hidden>Cancel</button>
   </div>
   <p id="saveWarning" role="alert" hidden>Browser storage unavailable or full. Changes may be lost when you reload.</p>
   <details class="run-panel admin-tools" id="spawnPanel" hidden>
@@ -127,6 +130,11 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
     <div class="mid">
       <!-- On a narrow screen this block is a bar fixed to the bottom (style.css, ACTION BAR) -->
       <div class="controls" id="controls">
+      <!-- Tips for a new player's first waves, one at a time -->
+      <div class="coach" id="coach" hidden>
+        <span id="coachText" role="status"></span>
+        <button type="button" id="coachStop">Hide tips</button>
+      </div>
       <!-- Shows for a few seconds after selling a pet -->
       <div class="undo" id="undoSale" hidden>
         <span id="undoText" role="status"></span>
@@ -209,7 +217,6 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   </form>
 </dialog>
 
-<!-- Opens on a player's first visit, and again from "How to play" in the header -->
 <!-- The title screen: shows once per browser tab, before the game -->
 <dialog class="title-screen" id="titleScreen" aria-label="Creature Battle">
   <img id="titleArt" alt="Creature Battle: an Ice Dragon and a Fire Dragon breathe frost and fire at each other in a night arena" width="320" height="180">
@@ -233,6 +240,7 @@ addEventListener('error', e => oops(`The game hit an error: ${e.message} (${(e.f
   </form>
 </dialog>
 
+<!-- Opens from "How to play" in the header -->
 <dialog class="spin-dialog intro" id="introDialog" aria-labelledby="introTitle">
   <h2 id="introTitle">How to play</h2>
   <ol class="intro-steps" id="introSteps"></ol>

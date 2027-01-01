@@ -139,6 +139,11 @@ button.delete-run:hover{background:#91363c}
 #saveWarning{color:#ffd47d}
 .run-options{display:flex;flex-wrap:wrap;gap:8px}
 .run-options button[data-lives=one]{background:#5b2626}
+.run-options button{flex:1 1 220px;padding:10px 16px;text-align:left}
+.run-options b,.run-options small{display:block}
+.run-options b{font-size:18px}
+.match-options{margin:12px 0}
+.match-options summary{cursor:pointer;font-weight:800;padding:8px 0}
 .run-history summary{cursor:pointer;font-weight:800}
 .run-history p{margin:8px 0 0}
 .run-history li{padding:8px 0;border-top:1px solid var(--line);font-size:14px}
@@ -389,11 +394,19 @@ img.possessed{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #000) drop-sh
 .undo:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;position:fixed;left:50%;bottom:20px;translate:-50%;z-index:30;width:min(420px,92vw);padding:8px 8px 8px 16px;background:var(--panel2);border:2px solid var(--gold);border-radius:12px;font-weight:800}
 .undo button{background:var(--gold);color:#241a00}
 
+/* ===== TIPS FOR NEW PLAYERS ===== */
+.coach:not([hidden]){display:flex;align-items:center;gap:12px;padding:10px 12px;background:#1c3a24;border:2px solid var(--gold);border-radius:12px;font-size:15px;line-height:1.35}
+.coach span{flex:1}
+.coach b{color:var(--gold)}
+.coach button{flex:none;font-size:13px;padding:0 10px;background:transparent;border:2px solid var(--line)}
+
 /* ===== ACTION BAR =====
    Wide screens: the controls are part of the middle column. Narrow screens:
    they stick to the bottom, so the button you need is always within reach. */
 .controls{display:contents}
 .bar-only{display:none}
+/* A new player gets the Spin button next to the tip on wide screens too */
+[data-tip=spin] .bar-only:not([hidden]),[data-tip=newSpins] .bar-only:not([hidden]){display:block;background:var(--blue);color:#fff}
 .stage{scroll-margin-top:8px}
 @media(max-width:900px){
   body[data-phase]{padding-bottom:190px}

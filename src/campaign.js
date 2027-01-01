@@ -26,6 +26,16 @@ export function buyPerk(run, kind) {
   return true;
 }
 
+// Which tip a new player needs right now. The tips follow the first two waves
+// and are over ('done') from wave 3. '' means: nothing to explain at this moment.
+export function nextTip({wave, round, over, spins, canUpgrade}) {
+  if (wave > 2) return 'done';
+  if (over) return '';
+  if (round > 0) return wave === 1 ? 'watch' : '';
+  if (wave === 1) return spins ? 'spin' : 'order';
+  return spins ? 'newSpins' : canUpgrade ? 'upgrade' : '';
+}
+
 // What a player can still do to get stronger after losing a wave
 export function lossAdvice(run, spins, equipped, reserve) {
   const canLevelUp = m => !m.loaner && m.petLevel < MAX_PET_LEVEL && run.coins >= UPGRADE_COST[m.petLevel + 1];

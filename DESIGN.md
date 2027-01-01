@@ -410,11 +410,17 @@ The wheel interface should:
 -   Be viewable without spinning ("Wheels & odds"), with the odds and each
     team's last spin.
 
-How to play: on a player's first visit a short "How to play" pop-up
-explains the five steps of You vs Computer (start a match, spin, set the
-order, battle, grow your pets). A "How to play" button in the header opens
-it again. Its numbers (spins, coins, team size, unlock level) come from the
-game's settings, so the text stays right when they change.
+First visit: a new player goes from the title screen straight into an
+Infinite lives match on wave 1. During the first two waves one short tip at
+a time explains the next step (spin, set the order, battle, new spins,
+upgrade), right next to the buttons. **Hide tips** stops them. From wave 3
+they are over. Players who have played before get no tips.
+
+How to play: a button in the header opens a pop-up with the five steps of
+You vs Computer (start a match, spin, set the order, battle, grow your
+pets). The numbers in the tips and the pop-up (spins, coins, team size,
+unlock level) come from the game's settings, so they stay right when those
+change.
 
 Creature info card: tapping a creature's picture, in a team list or on
 the stage, opens a card with its rarity, class, pet level, HP, damage,
