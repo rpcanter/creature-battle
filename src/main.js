@@ -271,9 +271,11 @@ function renderInventory() {
     const upgrade = active || m.loaner || m.petLevel === MAX_PET_LEVEL ? '' :
       `<button class="upgrade" data-upgrade="${m.id}" ${canUpgrade(m) ? '' : 'disabled'} aria-label="Upgrade ${name}">Upgrade · ${UPGRADE_COST[m.petLevel + 1]}</button>`;
     const unlockNote = abilityUnlockNote(m, c);
-    return `<li class="inventory-pet" style="--rc:${rarityColor(c.rarity)}"><b>${name}</b>
+    return `<li class="inventory-pet" style="--rc:${rarityColor(c.rarity)}">
+      <button type="button" class="info-btn" data-info="${m.id}" aria-label="What ${name} does">${portrait(m.name, c.rarity)}</button>
+      <div><b>${name}</b>
       <small>${m.nickname ? esc(m.name) + ' · ' : ''}${c.rarity} · Lv ${m.petLevel} · ${active ? 'Equipped' : 'Reserve'}${m.loaner ? ' · Loaner' : ''}</small>
-      ${unlockNote ? `<small>${unlockNote}</small>` : ''}
+      ${unlockNote ? `<small>${unlockNote}</small>` : ''}</div>
       <div class="inventory-actions">${action}${m.loaner ? '' : `<button data-rename="${m.id}" ${disabled}>${m.nickname ? 'Rename' : 'Name'}</button>`}${sale}${upgrade}</div></li>`;
   }).join('');
 }
