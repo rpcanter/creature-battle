@@ -39,7 +39,7 @@ The base Dragon stays at level 2 or below so you get all three forms.
 
 ## Reward codes
 
-Open **Redeem code** in the game. The Christmas reward unlocks Santa and Elf.
+Open **More → Redeem code** in the game. The Christmas reward unlocks Santa and Elf.
 Redeem Admin before using Admin creatures or starting an Admin save.
 
 In the local roster editor, expand **Reward codes**. Click **Add code**, enter
